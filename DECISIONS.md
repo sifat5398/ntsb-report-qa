@@ -58,3 +58,17 @@ Format: requests/min, requests/day, tokens/min, tokens/day (chat models only).
 - **Decision:** judge model = openai/gpt-oss-120b on Groq (different provider and family from the Gemini answer model). qwen/qwen3.8-27b is the second judge for cross-checks.
 - **Constraint:** 200K tokens/day and 8K tokens/min. A full judged eval run may need 2 days and must be cached. Token cost per judge call is an estimate until measured in Phase 6.
 - **Open idea:** test the Groq prompt-guard models as an input guard in Phase 7 and measure them; do not assume they work.
+
+## D-011: Tooling = uv, ruff, mypy (strict), pytest (2026-12-04)
+- **Why:** Fast setup (helps the "under 5 minutes" goal), one tool for lint and format, strict types catch bugs early.
+- **Trade-off:** mypy strict needs type hints everywhere. We accept this.
+- Python 3.12 is pinned (`backend/.python-version`) and used in CI.
+
+## D-012: Integration tests run against a real Postgres, never mocks (2026-12-04)
+- Local: `docker-compose.yml` with `pgvector/pgvector:pg16`. CI: the same image as a service container.
+- Tests fail loudly if `TEST_DATABASE_URL` is missing, so CI cannot pass by accident.
+- **What was actually verified (Phase 2):** the integration tests passed against a local Postgres 16.15 with pgvector 0.6.0 (installed from apt, not Docker). The compose file passed `docker compose config`. The pgvector Docker image and the CI workflow were NOT run in this workspace (Docker Hub is blocked here). They are verified only when you push and CI runs.
+- **Known gap:** pgvector 0.6.0 locally vs the latest in the Docker image. We will not use features that need a newer version without checking.
+
+## D-013: Commits authored as the repo owner, with Claude as co-author (2026-12-04)
+- Local git identity is `sifat5398 <sifat5398@users.noreply.github.com>`. Change it with `git config user.email` before pushing if your GitHub no-reply address is different.
