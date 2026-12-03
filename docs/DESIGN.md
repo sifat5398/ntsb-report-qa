@@ -1,0 +1,421 @@
+# System Design: NTSB Report Q&A (RAG with measurable quality)
+
+Status: Draft v1 (Phase 1). Nothing in this file is a measured result. Numbers marked **TARGET** are goals. Real numbers come from the evaluation suite (Phase 6) and will be added to the README.
+
+---
+
+## 1. Goal
+
+Users upload aviation accident reports (PDF / Markdown / text) and ask questions.
+The app must:
+
+1. Answer using **only** the uploaded documents.
+2. Show **exact source passages** (citations) for every claim.
+3. Say **"I don't know"** when the documents do not contain the answer.
+4. Prove its quality with an **automated evaluation suite** that prints real numbers.
+
+The public demo comes pre-loaded with a set of NTSB final reports (public domain, text only, no photos).
+
+### Non-goals (what we will NOT build)
+
+- No user accounts or login (v1 uses an anonymous session).
+- No OCR for scanned PDFs (we detect them and reject them with a clear message).
+- No fine-tuning of models.
+- No chat memory across questions (each question is independent; this keeps evaluation clean).
+
+---
+
+## 2. Requirements
+
+### Functional
+
+| ID | Requirement |
+|----|-------------|
+| F1 | Upload PDF / .md / .txt (size and page limits apply) |
+| F2 | Ask a question, get an answer with citations (document, page, quote) |
+| F3 | Click a citation to see the full source passage |
+| F4 | Refuse when there is no support in the documents |
+| F5 | Choose the retrieval strategy per request (for comparison and demo) |
+| F6 | Every request is logged: retrieved chunks, latency, tokens |
+
+### Quality (TARGETS, to be measured, not promised)
+
+| Metric | Meaning |
+|--------|---------|
+| Recall@k | Is a correct source passage inside the top-k results? |
+| Faithfulness | Is every claim in the answer supported by the cited text? |
+| Citation accuracy | Does the quoted text really exist in the cited chunk, and does it support the claim? |
+| Refusal accuracy | Refuses unanswerable questions, does NOT refuse answerable ones |
+
+### Safety
+
+- Prompt injection inside uploaded documents must not change app behavior.
+- No answer without at least one valid citation.
+- Rate limiting per IP / session.
+
+### Constraints
+
+- Free tiers only (see section 4).
+- Must run on small machines (512 MB RAM class).
+
+---
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    U[User browser<br/>Next.js UI] -->|upload file| API[FastAPI backend]
+    U -->|ask question| API
+
+    subgraph Ingestion
+      API --> P[Parse<br/>PDF / MD / TXT]
+      P --> C[Clean + chunk<br/>keep page numbers]
+      C --> E[Embed chunks]
+      E --> DB[(Supabase Postgres<br/>pgvector + full-text)]
+    end
+
+    subgraph Query
+      API --> G1[Input guards<br/>rate limit, length check]
+      G1 --> R[Retrieve<br/>vector / hybrid / hybrid+rerank]
+      R --> DB
+      R --> TH{Enough<br/>evidence?}
+      TH -- no --> REF[Refuse:<br/>I don't know]
+      TH -- yes --> GEN[LLM answer<br/>JSON with quotes]
+      GEN --> V[Validate citations<br/>quote must exist in chunk]
+      V -- invalid --> REF
+      V -- valid --> OUT[Answer + citations]
+    end
+
+    API --> LOG[(request_logs<br/>chunks, latency, tokens)]
+    OUT --> U
+    REF --> U
+
+    subgraph Evaluation offline
+      GS[Golden set<br/>answerable + unanswerable] --> EV[Eval runner]
+      EV --> R
+      EV --> GEN
+      EV --> J[Judge LLM<br/>different model]
+      J --> REP[Results report<br/>tables + CIs]
+    end
+```
+
+### How to read it
+
+1. **Ingestion** runs once per document: parse, split into chunks, embed, store.
+2. **Query** runs per question: retrieve, check evidence, generate, validate, return.
+3. **Evaluation** runs offline and reuses the same retrieval and generation code. This is important: we measure the real code path, not a copy.
+
+---
+
+## 4. Tech stack and trade-offs
+
+Limits below come from the sources listed in section 15. Free tiers change often, so we re-check before deploy (Phase 10).
+
+| Part | Choice | Why | Trade-off / risk |
+|------|--------|-----|------------------|
+| Backend | Python 3.12 + FastAPI | Best tools for parsing and evaluation; you know it | Two languages in the repo (Python + TypeScript) |
+| Frontend | Next.js + TypeScript | You know it; easy free deploy on Vercel | Needs CORS and API URL config |
+| Database | Supabase Postgres + `pgvector` | One store for text, vectors, and keyword search; free 500 MB per project | Free projects pause after 1 week of inactivity; 2 active projects max |
+| Vector search | `pgvector` (HNSW index) | No extra service | Fine for thousands of chunks, not millions (we do not need millions) |
+| Keyword search | Postgres full-text (`tsvector`) | Same DB, no extra service | Weaker than BM25 libraries; we measure if it is good enough |
+| Embeddings | Candidate: `gemini-embedding-001` (API) | No RAM used on the small host | Free limits are low (see below); decided in Phase 3 by test |
+| Answer LLM | Candidate: Gemini or Groq model | Free tiers exist | Daily limits can block eval runs |
+| Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
+| Reranker | Decided in Phase 4 (small cross-encoder vs LLM rerank) | Reranking often helps recall at the top | A local model needs RAM and CPU; free hosts are weak |
+| Backend host | Candidate: Render free web service | Simple Python deploy | Sleeps after inactivity (cold start of tens of seconds); 512 MB RAM, 0.1 vCPU |
+| Frontend host | Vercel | Free, fast | None important |
+| CI | GitHub Actions | Free for public repos | Eval smoke test must be tiny and use no paid calls |
+
+### Free-tier facts that shape the design
+
+- **Gemini embedding free limits** reported in a Google forum reply: 100 requests/min, 30k tokens/min, 1k requests/day. This is a forum post, not official docs. We confirm in AI Studio before relying on it. (Source 1)
+- **Groq free tier**: limits are per model and per organization; exact values are on the Limits page in your console. Blog numbers are not reliable. (Source 2)
+- **OpenRouter free models**: 20 requests/min and 50 requests/day (1,000/day after a lifetime purchase of 10 credits or more). 50/day is too small for evaluation, so OpenRouter is a **fallback only**. (Source 3)
+- **Supabase free**: 500 MB database, 2 active projects, projects pause after 1 week of inactivity. (Source 4)
+- **Free backend hosts sleep.** Render's free tier sleeps after 15 minutes. Some other hosts no longer have free tiers for new users. (Source 5)
+
+### What this means for the design
+
+1. **The embedder and the LLM sit behind small interfaces.** We can switch provider without touching the pipeline. This also protects us when a free tier changes.
+2. **Evaluation must cache.** Every model call in the eval is cached on disk by (model, prompt hash), so re-runs cost nothing and results are repeatable.
+3. **Ingestion must be resumable.** If the daily embedding quota ends, ingestion stops and continues the next day.
+4. **A keep-alive plan** is needed so Supabase does not pause before demos (see section 13).
+
+---
+
+## 5. Data model
+
+All tables live in Supabase Postgres. SQL below is a design sketch; final migrations come in Phase 3.
+
+```sql
+-- A collection groups documents. Pre-loaded NTSB set = one public read-only collection.
+-- Each anonymous visitor gets a private collection for their uploads.
+collections(
+  id uuid pk,
+  kind text check (kind in ('public','session')),
+  session_token_hash text null,      -- hash only, never the raw token
+  created_at timestamptz,
+  expires_at timestamptz null        -- session data is deleted after expiry
+)
+
+documents(
+  id uuid pk,
+  collection_id uuid fk,
+  title text,
+  source_url text null,              -- e.g. NTSB report link (for attribution)
+  accident_number text null,         -- e.g. ANC21LA073
+  content_hash text,                 -- dedupe: same file is not ingested twice
+  page_count int,
+  status text check (status in ('processing','ready','failed')),
+  error text null,
+  created_at timestamptz
+)
+
+chunks(
+  id uuid pk,
+  document_id uuid fk,
+  chunk_index int,
+  page_start int,
+  page_end int,
+  section text null,                 -- e.g. 'Probable Cause', if detected
+  text text,
+  token_count int,
+  embedding vector(768),             -- dimension fixed in Phase 3 after testing
+  tsv tsvector                       -- for keyword search
+)
+-- indexes: HNSW on embedding, GIN on tsv, btree on (document_id, chunk_index)
+
+request_logs(
+  id uuid pk,
+  created_at timestamptz,
+  collection_id uuid,
+  question text,
+  strategy text,                     -- 'vector' | 'hybrid' | 'hybrid_rerank'
+  refused boolean,
+  refusal_reason text null,          -- 'low_evidence' | 'invalid_citation' | 'model_refused' | 'guard'
+  answer text null,
+  latency_ms_total int,
+  latency_ms_retrieve int,
+  latency_ms_generate int,
+  tokens_in int,
+  tokens_out int,
+  model text,
+  error text null
+)
+
+request_chunks(                      -- what was retrieved for each request
+  request_id uuid fk,
+  chunk_id uuid fk,
+  stage text,                        -- 'vector' | 'keyword' | 'fused' | 'reranked'
+  rank int,
+  score real,
+  used_in_answer boolean
+)
+```
+
+**Why store retrieved chunks per request?** Without this you cannot debug a wrong answer. You cannot tell if retrieval failed or generation failed.
+
+**Size check (a plan, not a result):** one 768-dim float32 vector is about 3 KB. We will measure the real database size after ingestion and keep it well under the 500 MB limit.
+
+---
+
+## 6. API design
+
+Base path: `/v1`. All responses are JSON. Every response includes `request_id`.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/v1/documents` | Upload a file (multipart). Returns `document_id` and `status` |
+| GET | `/v1/documents` | List documents in the caller's collections |
+| GET | `/v1/documents/{id}` | Status of one document (`processing`, `ready`, `failed`) |
+| DELETE | `/v1/documents/{id}` | Delete a session document |
+| POST | `/v1/ask` | Ask a question |
+| GET | `/v1/chunks/{id}` | Full text of a chunk (source viewer) |
+| GET | `/healthz` | Liveness check (also used by keep-alive) |
+
+### `POST /v1/ask`
+
+Request:
+
+```json
+{
+  "question": "What was the probable cause of accident ANC21LA073?",
+  "document_ids": ["optional list; empty = all documents in scope"],
+  "strategy": "hybrid_rerank"
+}
+```
+
+Response (answered):
+
+```json
+{
+  "request_id": "…",
+  "refused": false,
+  "answer": "…",
+  "citations": [
+    {
+      "chunk_id": "…",
+      "document_id": "…",
+      "document_title": "…",
+      "page_start": 6,
+      "page_end": 6,
+      "quote": "exact words copied from the chunk"
+    }
+  ],
+  "usage": { "tokens_in": 0, "tokens_out": 0, "latency_ms": 0 }
+}
+```
+
+Response (refused):
+
+```json
+{
+  "request_id": "…",
+  "refused": true,
+  "answer": "I don't know. The uploaded documents do not contain this information.",
+  "citations": [],
+  "refusal_reason": "low_evidence"
+}
+```
+
+Errors use normal HTTP codes: `400` (bad input), `413` (file too large), `415` (bad file type), `422` (scanned PDF with no text), `429` (rate limit), `503` (model provider down). The body always has `error.code` and `error.message` in plain words.
+
+---
+
+## 7. Ingestion and chunking
+
+Pipeline: **parse, clean, chunk, embed, store.**
+
+- **Parse:** PDF text extraction keeps page numbers. If a PDF has almost no extractable text, mark it `failed` with a clear message (no OCR in v1).
+- **Clean:** remove repeated headers/footers, fix hyphenated line breaks.
+- **Chunk:** the first strategy is structure-aware. Split by detected sections, then by size with a small overlap. Each chunk keeps `page_start`, `page_end`, and `section`.
+- **Chunk size is an experiment, not a guess.** In Phase 3/6 we compare at least two settings on the golden set and keep the better one.
+- **Dedupe:** `content_hash` stops the same file being ingested twice.
+- **Limits:** max file size, max pages, max documents per session (exact values set in Phase 9).
+
+---
+
+## 8. Retrieval strategies (the comparison we must measure)
+
+| Strategy | How it works |
+|----------|--------------|
+| **A. vector** (baseline) | Embed the question, take top-k by cosine similarity |
+| **B. hybrid** | Vector top-N + keyword top-N, merged with Reciprocal Rank Fusion (RRF) |
+| **C. hybrid + rerank** | Take B's top-N, rerank with a stronger model, keep top-k |
+
+**Why hybrid?** Accident reports contain exact tokens such as registration numbers (`N97HA`), accident numbers, and aircraft models. Pure vector search is often weak on these. Keyword search is strong on them. This is a hypothesis; the eval will show if it is true.
+
+**Why rerank?** The first stage is fast but rough. A second, slower stage reads the question and the chunk together. It costs latency and RAM, so we report latency next to quality.
+
+All three strategies run through the same function with a `strategy` argument, so the eval can compare them fairly.
+
+---
+
+## 9. Generation and refusal
+
+Refusal has **three layers**. Any layer can stop the answer.
+
+1. **Evidence check (before the LLM):** if the best retrieval score is below a threshold, refuse. The threshold is tuned on the *dev* part of the golden set only, and reported on the *test* part.
+2. **Prompt rules:** the LLM must answer only from the given chunks and return structured JSON: `answerable` (true/false), `answer`, and `citations` (chunk id + exact quote). If `answerable` is false, we refuse.
+3. **Citation validation (after the LLM, in plain code):** every quote must appear in the cited chunk text (after whitespace normalization). If any quote is not found, or there are no citations, we refuse. The model cannot fake a source.
+
+**Why code-level validation?** Prompts are requests, not guarantees. A string check is a guarantee for "the quote exists". It does not prove the quote supports the claim; that part is measured by the judge in the eval.
+
+---
+
+## 10. Security and guardrails
+
+| Threat | Defense |
+|--------|---------|
+| Prompt injection in uploaded documents (e.g. "ignore previous instructions") | Document text is passed as **data** inside clear delimiters; the system prompt says text inside them is never an instruction; output must be the fixed JSON shape; citation validation blocks fake sources; we add injection test documents to the test suite (Phase 7) |
+| Answer without a source | Rejected by citation validation |
+| Abuse / cost attack | Rate limit per IP and per session; max question length; max upload size and count |
+| Data leaking between visitors | Session uploads live in a private collection; every query filters by `collection_id` on the server |
+| Malicious files | Check type and size; parse in a limited way; never execute content |
+| Secrets | API keys only in environment variables; never in the repo; `.env.example` has fake values |
+| Logs with private text | Session data and its logs expire; logs store a hash of the session token, never the raw token |
+
+**Honest limit:** prompt injection cannot be fully solved. We reduce it and measure it. The README will say so.
+
+---
+
+## 11. Observability
+
+Each request writes to `request_logs` and `request_chunks`: strategy, retrieved chunks with scores and ranks, latency by stage, tokens in/out, model name, refusal reason, errors. Logs are structured JSON, so they can also go to stdout for the host's log viewer. A small `/admin`-style view or SQL queries (Phase 9) show p50/p95 latency and refusal rate.
+
+---
+
+## 12. Evaluation plan
+
+### Golden set
+
+- **At least 40 questions** (required). I suggest **60**: about 40 answerable and 20 unanswerable, because 40 questions give very wide error ranges.
+- Each answerable question has: the question, the gold answer (short), and the **gold passage** (document + page + exact text span).
+- Unanswerable questions are of two kinds: (a) off-topic, (b) "near-miss", on-topic but the fact is not in the documents (for example asking about weather when the report does not mention it). Near-miss is the hard and honest test.
+- Questions are written by us from the documents. Every gold passage is checked by a human (you). Nothing is "invented by the model and trusted".
+- The set is split into **dev** (for tuning thresholds and chunk size) and **test** (touched only for final numbers). This prevents fooling ourselves.
+
+### Metrics
+
+| Metric | How it is computed |
+|--------|--------------------|
+| Recall@k (k = 3, 5, 10) | % of answerable questions where a gold passage is in the top-k chunks (overlap with gold span) |
+| MRR | Average of 1 / rank of the first gold chunk |
+| Faithfulness | Judge LLM checks each claim against the cited text. Score = % of claims supported. 20% of judgments are checked by a human to measure judge quality |
+| Citation accuracy | (a) mechanical: quote exists in the cited chunk; (b) judged: the quote supports the claim |
+| Refusal accuracy | On unanswerable: % refused. On answerable: % wrongly refused (false refusal). Report both |
+| Latency / tokens | p50 and p95 per strategy from the logs |
+
+### Rules to keep results honest
+
+1. Numbers come only from running the code. The README table is generated by a script from saved result files.
+2. The **judge uses a different model/provider** than the answer model.
+3. Small sample: report **95% bootstrap confidence intervals**, not only averages.
+4. All model calls are cached and seeds/temperatures are fixed (temperature 0), so a re-run gives the same table.
+5. Report failures too: a "known limitations" section built from the worst questions.
+6. Compare **A vs B vs C** on the same questions, and also report the cost in latency.
+
+### CI smoke test
+
+A tiny set (about 5 questions) with cached model responses runs in GitHub Actions. It checks the pipeline still works and metrics are computed. It does **not** produce the headline numbers.
+
+---
+
+## 13. Failure modes
+
+| Failure | What the user sees | Handling |
+|---------|--------------------|----------|
+| Scanned PDF, no text | 422 with clear message | Detect low text ratio; no OCR in v1 |
+| Weird layout (tables, columns) breaks text order | Worse retrieval | Measure per-document; list as known limitation |
+| Embedding quota used up | Upload stays `processing` | Resumable ingestion; retry next day; show status |
+| LLM provider down or 429 | 503 with retry hint | Retry with backoff; fall back to the second provider |
+| LLM returns invalid JSON | Refusal or retry once | Strict parse; one repair retry; then refuse with reason |
+| Quote not found in chunk | Refusal | Citation validation |
+| Prompt injection in document | Normal behavior | Delimiters + validation + tests |
+| No relevant chunk | "I don't know" | Evidence threshold + LLM `answerable=false` |
+| Supabase paused (7 days idle) | App errors | Scheduled keep-alive request (GitHub Actions cron calls `/healthz` which touches the DB); manual restore if needed |
+| Backend cold start (host sleeps) | First request is slow | UI shows "waking up the server"; keep-alive ping; documented in README |
+| Rate limit hit | 429 | Clear message with wait time |
+| Database full (500 MB) | Upload rejected | Cap documents per session; monitor size |
+
+---
+
+## 14. Open questions (decided in later phases, by measurement)
+
+1. Embedding model and vector size (Phase 3).
+2. Chunk size and overlap (Phase 3 / 6).
+3. Which reranker fits a 512 MB host (Phase 4).
+4. Refusal threshold value (Phase 5, tuned on dev set only).
+5. Exact upload limits and rate limits (Phase 9).
+6. Final backend host (Phase 10), after re-checking free tiers.
+
+---
+
+## 15. Sources for free-tier facts (checked 2026-12-03)
+
+1. Gemini embedding free limits (forum reply, unofficial): https://discuss.ai.google.dev/t/gemini-embedding-free-tier-documentation/112553 . Official limits: https://ai.google.dev/gemini-api/docs/rate-limits
+2. Groq rate limits: https://console.groq.com/docs/rate-limits (exact numbers are on your console Limits page)
+3. OpenRouter limits: https://openrouter.ai/docs/limits and https://openrouter.zendesk.com/hc/en-us/articles/39501163636379
+4. Supabase pricing and pausing: https://supabase.com/pricing and https://supabase.com/docs/guides/platform/free-project-pausing.md
+5. Free hosting state: https://snapdeploy.dev/state-of-free-hosting (third-party; verify on provider pages before deploy)
+6. NTSB public domain policy: https://www.ntsb.gov/about/Policies
