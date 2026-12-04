@@ -104,3 +104,8 @@ Measured with `scripts/audit_cleaning.py`, which prints every removed line.
 5. Hyphens at line ends are **not** changed. All 10 found in the 5 PDFs were real hyphens: `grass-covered`, `second-class`, `south-southeast`, `surveillance-broadcast`, `401-07`, `A-99-61`, `A-89-135`, `A-15-029`, `ft-per-minute`, `semi-circular`. Removing the hyphen would have broken 10 out of 10.
 - **Result on the 5 PDFs:** 55 lines removed, exactly the 55 `Page N of M` headers (one per page). Rule 3 removed nothing extra on these files; it is a safety net for other report layouts.
 - **Known limits (pinned by tests):** a real sentence that repeats at a page edge on >= half the pages is removed as a header, and edge lines that differ only in their numbers ("Climbed to 1,000 ft." vs "2,000 ft.") count as the same line. Every removal is listed in `CleanResult.removed` so it can be audited.
+
+## D-016: Parser hardening and page limit (2026-12-05)
+- `.md`/`.txt` must be UTF-8 (a byte-order mark is allowed). Other encodings and empty/whitespace-only files raise `ParseError` with a plain message instead of crashing.
+- `parse_pdf(max_pages=200)`: the page count is checked **before** text extraction, so a huge PDF is rejected cheaply. 200 is a default (real reports are 9-16 pages); final upload limits are set in Phase 9.
+- **Known limit:** the scanned-PDF check uses the **document average** (200 non-whitespace chars per page). A mostly scanned PDF with one text-heavy page can pass, and its scanned pages become empty pages. A per-page check is possible later if this shows up in real uploads.
