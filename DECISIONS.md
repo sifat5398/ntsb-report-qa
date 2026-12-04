@@ -72,3 +72,35 @@ Format: requests/min, requests/day, tokens/min, tokens/day (chat models only).
 
 ## D-013: Commits authored as the repo owner, with Claude as co-author (2026-12-04)
 - Local git identity is `sifat5398 <sifat5398@users.noreply.github.com>`. Change it with `git config user.email` before pushing if your GitHub no-reply address is different.
+
+## D-014: PDF parser = pypdf (not pdfplumber) (2026-12-04)
+Measured with `scripts/compare_pdf_parsers.py` on 5 real NTSB PDFs (55 pages) in `data/raw/samples/`:
+
+| Metric (5 files total) | pypdf 7.2.0 | pdfplumber 0.11.11 |
+|---|---|---|
+| Words extracted | 16,023 | 16,023 |
+| Words found by only one library | 0 | 0 |
+| Non-whitespace characters | 88,133 | 88,133 |
+| Blank lines (paragraph breaks) | 692 | 0 |
+| "Page N of M" header position | top of page (55/55) | bottom of page (55/55) |
+| Lines ending in "-" | 10 | 10 |
+| Extraction time | ~0.5 s | ~1.85 s |
+
+- **Why pypdf:** the text content is identical, so the choice is about layout and cost. pypdf keeps paragraph breaks (useful for chunking), is ~3.7x faster, and pdfplumber adds three more packages (pdfminer.six, pypdfium2, Pillow). On a two-column table (page 10 of ANC21LA073) pdfplumber merged the label "Additional Participating Persons:" with a value from the next column; pypdf kept the label together.
+- **Trade-off:** pypdf output has whitespace-only lines and trailing spaces (the cleaner removes them). Both libraries split some two-column table cells (e.g. "Airframe Total Time ... accident"); neither is perfect on tables.
+- pdfplumber stays a **dev-only** dependency so the comparison can be re-run.
+- Encrypted NTSB PDFs open with an empty password; this needs `cryptography`. Password-protected PDFs are rejected with a clear message.
+- **Scanned-PDF check:** fewer than 200 non-whitespace characters per page on average means "no text" (422 later). Real reports measured ~1,600 per page. 200 is a chosen default, not tuned.
+- Test PDFs are built by a ~50-line helper in `backend/tests/unit/pdf_fixtures.py` (raw PDF bytes, one standard font). **No new library was added.** Encryption in tests uses pypdf (BSD-3-Clause).
+- No Unicode normalization: the only non-ASCII characters found were curly quotes, dashes, "…" and "°" (no ligatures), and citations must later match the text exactly.
+
+## D-015: Cleaning rules (2026-12-04)
+Measured with `scripts/audit_cleaning.py`, which prints every removed line.
+
+1. Only the first 3 and last 3 **non-blank** lines of a page can be removed. (pypdf puts ~5 whitespace-only lines above the header, so raw line positions would miss it.)
+2. Edge line starting with `Page N of M` is removed. Needed because page 1 says `Page 1 of 10` while later pages say `Page 2 of 10 ANC21LA073`.
+3. Edge line whose digit-normalized form appears at the edge of >= half the pages (and >= 3 pages) is removed. Documents with fewer than 3 pages skip this rule.
+4. Whitespace is cleaned **inside** lines only; line breaks are kept for the chunker. Runs of blank lines become one blank line.
+5. Hyphens at line ends are **not** changed. All 10 found in the 5 PDFs were real hyphens: `grass-covered`, `second-class`, `south-southeast`, `surveillance-broadcast`, `401-07`, `A-99-61`, `A-89-135`, `A-15-029`, `ft-per-minute`, `semi-circular`. Removing the hyphen would have broken 10 out of 10.
+- **Result on the 5 PDFs:** 55 lines removed, exactly the 55 `Page N of M` headers (one per page). Rule 3 removed nothing extra on these files; it is a safety net for other report layouts.
+- **Known limits (pinned by tests):** a real sentence that repeats at a page edge on >= half the pages is removed as a header, and edge lines that differ only in their numbers ("Climbed to 1,000 ft." vs "2,000 ft.") count as the same line. Every removal is listed in `CleanResult.removed` so it can be audited.
