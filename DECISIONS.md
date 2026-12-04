@@ -109,3 +109,9 @@ Measured with `scripts/audit_cleaning.py`, which prints every removed line.
 - `.md`/`.txt` must be UTF-8 (a byte-order mark is allowed). Other encodings and empty/whitespace-only files raise `ParseError` with a plain message instead of crashing.
 - `parse_pdf(max_pages=200)`: the page count is checked **before** text extraction, so a huge PDF is rejected cheaply. 200 is a default (real reports are 9-16 pages); final upload limits are set in Phase 9.
 - **Known limit:** the scanned-PDF check uses the **document average** (200 non-whitespace chars per page). A mostly scanned PDF with one text-heavy page can pass, and its scanned pages become empty pages. A per-page check is possible later if this shows up in real uploads.
+
+## D-017: Chunks never join lines; reflow is a derived view (2026-12-05)
+- **Decision (owner):** chunk text is always an exact slice of the cleaned page text, line breaks included. This makes "chunk text is in its page" an exact check and avoids the hyphen problem in stored data.
+- `reflow(text)` (display and prompts only): single line breaks become spaces, blank lines stay paragraph breaks. A line ending in a hyphen right after a letter/digit is joined **without** a space (`twin-` + `engine` -> `twin-engine`), because all 10 measured line-end hyphens were real (D-015).
+- `normalize_ws(text)`: collapses all whitespace to single spaces, for the citation check.
+- **Rule for Phase 5:** the citation check must apply the same view the prompt showed, i.e. compare `normalize_ws(quote)` against `normalize_ws(reflow(chunk))`. Using `normalize_ws(chunk)` alone would reject a correct quote like "twin-engine" (pinned by a test).
