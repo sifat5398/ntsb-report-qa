@@ -115,3 +115,30 @@ Measured with `scripts/audit_cleaning.py`, which prints every removed line.
 - `reflow(text)` (display and prompts only): single line breaks become spaces, blank lines stay paragraph breaks. A line ending in a hyphen right after a letter/digit is joined **without** a space (`twin-` + `engine` -> `twin-engine`), because all 10 measured line-end hyphens were real (D-015).
 - `normalize_ws(text)`: collapses all whitespace to single spaces, for the citation check.
 - **Rule for Phase 5:** the citation check must apply the same view the prompt showed, i.e. compare `normalize_ws(quote)` against `normalize_ws(reflow(chunk))`. Using `normalize_ws(chunk)` alone would reject a correct quote like "twin-engine" (pinned by a test).
+
+## D-018: Section headings and chunking presets (2026-12-05)
+Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measure_chunks.py` (local only; the PDFs are git-ignored).
+
+**Headings**
+- **Rule 1, template headings:** the whole line equals one of 18 known NTSB template headings (optional ` (A1)`/` (A2)` suffix). **No blank-line condition.** Counts on the 5 PDFs: 69 exact matches; with a blank line required before AND after only 17 survived; with a blank line before only, 62 (it lost `Analysis` in all 5 reports). Template headings are usually followed directly by text, so the owner chose exact match with no blank-line rule.
+- Every template heading matched once per report, twice in the two-aircraft report CEN23FA333 ((A1)/(A2)), with one exception: `Pilot Information` matches twice in ANC10FA064, which involves only one aircraft. Both are real headings: one is a sub-heading in the old narrative right after `PERSONNEL INFORMATION`, the other is the template table on page 8.
+- **Rule 2, ALL-CAPS narrative headings:** all letters uppercase, >= 4 letters, <= 6 words, no digits, AND a blank line or page edge before and after. Found 10 distinct headings (e.g. `PERSONNEL INFORMATION`, `SEARCH & RESCUE`). The blank-line condition rejects the 4 uppercase fragments seen (`ENTERPRISES LLC`, `(35ME)`, `WI (A2)`, `/ N/A`).
+- **Rule 3:** Markdown `#` headings, only for Markdown/text uploads.
+- Short lines are NOT headings by default: pypdf output has 38 short lowercase fragment lines and many table labels (`Held:`, `Persons:`).
+- **Two headings in a row are legal.** In ANC10FA064, `PERSONNEL INFORMATION` is directly followed by `Pilot Information`; the first section is empty and produces no chunk (pinned by a test).
+- **Known limit:** the heading list comes from 5 reports. An unknown heading (e.g. `ADS-B / Capstone Technology` in ANC15FA032) is treated as body text, and its text stays in the previous section. On the samples this produced one 27-character chunk.
+
+**Chunking**
+- Split by section first (a chunk never crosses a section), then pack whole paragraphs up to `max_chars`, then whole lines, and split inside a line (at a space) only when one line is longer than `max_chars`.
+- Chunks may cross a page break, because paragraphs continue across pages. Each chunk keeps `spans` (page, start, end); `page_start`/`page_end` are the first/last span's pages, and the text is the span slices joined by `"\n"`.
+- Presets, sizes in characters (paragraphs measured: median 292, p90 821; sections: median 712, p75 1,621):
+
+| Preset | max / overlap | Chunks (5 PDFs) | Size min / median / p90 / max | Under 100 chars | With overlap | Cross-page |
+|---|---|---|---|---|---|---|
+| small | 800 / 100 | 192 | 27 / 610 / 768 / 798 | 2 | 92 (48%) | 25 |
+| large | 2,000 / 200 | 109 | 75 / 790 / 1,960 / 1,998 | 1 | 30 (28%) | 26 |
+
+- On all 5 PDFs and both presets: every chunk is an exact slice and 0 body characters are lost.
+- **Overlap is not rare and not tuned.** Lines are short (~80-100 chars), so one or two whole lines usually fit: 48% of small and 28% of large chunks start with repeated text (median 78 / 163 chars). The overlap values are defaults, not a tuned setting. Overlap creates **near-duplicate text** in neighbouring chunks, which retrieval must handle later (e.g. avoid showing two overlapping chunks as separate evidence).
+- Which preset is better is decided by the Phase 6 evaluation, not here.
+- **Searchability of headings (to implement in Step 4/5, not now):** heading text is NOT in the stored chunk text (keeps the exact-slice rule). The text sent to the embedder and the text used for full-text search (`tsv`) should include the section name and the accident number (e.g. `ANC21LA073 | Probable Cause and Findings`), so a question like "what was the probable cause" can still match. The stored `text` stays exact.
