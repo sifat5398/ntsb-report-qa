@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int run db-up db-down
+.PHONY: setup lint format test test-int run db-up db-down migrate
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -24,6 +24,10 @@ test-int:
 
 run:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000
+
+# Apply SQL migrations to DATABASE_URL (from backend/.env or the environment)
+migrate:
+	cd backend && uv run python -m app.db.migrate
 
 db-up:
 	docker compose up -d db
