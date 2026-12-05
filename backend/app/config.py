@@ -4,6 +4,7 @@ Secrets never live in the repo. See .env.example for the names.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +19,9 @@ class Settings(BaseSettings):
     # Embeddings (D-020). The key is a SecretStr: it prints as '**********'.
     gemini_api_key: SecretStr | None = None
     embedding_max_requests_per_run: int = 50
+    # What the embedder sees: "ANC21LA073 | Section\n\n<chunk text>" or the chunk text only.
+    # The stored chunk text is identical either way. Compared in Phase 6 (D-020).
+    embed_input: Literal["with_context", "text_only"] = "with_context"
 
 
 @lru_cache
