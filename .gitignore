@@ -28,3 +28,6 @@ eval/cache/
 .DS_Store
 .idea/
 .vscode/
+
+# Local embedding cache (SQLite). Re-creatable, may be large.
+data/cache/
