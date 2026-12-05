@@ -48,7 +48,8 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ntsb_rag
+      # A separate _test database; the test fixture creates it (D-021).
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ntsb_rag_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

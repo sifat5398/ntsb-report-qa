@@ -14,10 +14,13 @@ format:
 test:
 	cd backend && uv run pytest
 
-# Integration tests: need Postgres with pgvector. Example:
-#   make db-up && TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ntsb_rag make test-int
+# Integration tests: need Postgres with pgvector (make db-up). They use a SEPARATE
+# database ending in _test (created automatically), never the dev DB ntsb_rag.
+# Override with: TEST_DATABASE_URL=postgresql://... make test-int
+TEST_DATABASE_URL ?= postgresql://postgres:postgres@localhost:5432/ntsb_rag_test
+
 test-int:
-	cd backend && uv run pytest -m integration
+	cd backend && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" uv run pytest -m integration
 
 run:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000
