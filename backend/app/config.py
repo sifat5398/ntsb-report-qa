@@ -5,6 +5,7 @@ Secrets never live in the repo. See .env.example for the names.
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://postgres:postgres@localhost:5432/ntsb_rag"
     log_level: str = "INFO"
+
+    # Embeddings (D-020). The key is a SecretStr: it prints as '**********'.
+    gemini_api_key: SecretStr | None = None
+    embedding_max_requests_per_run: int = 50
 
 
 @lru_cache
