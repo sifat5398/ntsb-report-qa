@@ -16,7 +16,11 @@ DEFAULT_MAX_TOKENS_PER_MIN = 25_000
 
 
 def estimate_tokens(text: str) -> int:
-    """Deliberately high estimate: ~3 characters per token (English is closer to 4)."""
+    """Deliberately high estimate: 3 characters per token.
+
+    Measured on NTSB text: ~4.4 characters per token (D-020). The API returns no
+    token counts, so this estimate is all we have; overestimating only slows us down.
+    """
     return len(text) // 3 + 1
 
 

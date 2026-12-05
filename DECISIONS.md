@@ -44,7 +44,7 @@ Project "ecommerce", Free tier, 28-day view. Format: requests/min, tokens/min, r
 - Gemini 3.8 Flash, 3.6 Flash, 3 Flash: 5 / 250K / 20
 - Gemini 3.1 Pro: 0 (not available on free)
 - Gemma 4 26B and 31B: 30 / 16K / 14.4K
-- **Decision:** candidate answer model = Gemini Flash Lite class (500 requests/day). Judge model = Groq (different provider). Embedding quota (1K requests/day) must be tested in Phase 3: does one batched call count as one request or one per text?
+- **Decision:** candidate answer model = Gemini Flash Lite class (500 requests/day). Judge model = Groq (different provider). Embedding quota (1K requests/day) must be tested in Phase 3: does one batched call count as one request or one per text? **Answered 2026-12-06 (D-020): one batch call = 1 request.**
 - **Why:** these are the real numbers for this account. They can change, so we re-check before deploy.
 
 ## D-010: Groq free limits read from the owner's console (2026-12-04)
@@ -164,7 +164,14 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Cache:** SQLite file `data/cache/embeddings.sqlite` (git-ignored), key `(model, dimensions, task type, sha256(text))`, value = raw float32 vector. A second run costs 0 requests; identical texts are sent once.
 - **Embedding input is a setting** `EMBED_INPUT = with_context | text_only` (default `with_context` = `"ANC21LA073 | Section\n\n" + text`). `embed_hash` records the exact input, so switching only re-embeds what changed, and switching back is served from the cache. **We do not claim that `with_context` helps**: the Phase 6 evaluation compares both.
 - **Resumability:** `save_document` writes the document and both presets' chunks in **one transaction**; `embed_pending` commits after every batch. `documents.status = 'ready'` means **no chunk of the document has `embedding IS NULL`**; `save_document` refuses a preset with zero chunks so `ready` is never true for an empty document. A `failed` status is never overwritten.
-- **Quota question still open:** whether a batch of 5 counts as 1 or 5 requests against 1,000/day. To be measured with `scripts/gemini_quota_probe.py` (7 requests) and the AI Studio dashboard. If it counts per text, 1,000/day is about 1,000 chunks/day (~25 reports/day on the small preset).
+- **Measured with `scripts/gemini_quota_probe.py` on 2026-12-06** (project ntsb-report-qa, real free tier; the owner ran it and read the AI Studio dashboard):
+  - 7 HTTP requests sent (1 batch of 5 texts, 5 single calls with the same texts, 1 query), all HTTP 200, no retries. Our own count was 7.
+  - Dashboard: 0 requests before, **7 requests and 1,583 input tokens after**. So **one `batchEmbedContents` call with N texts counts as 1 request** against the 1,000 requests/day limit. The request limit is therefore not the bottleneck for ingestion; tokens per minute are.
+  - Raw vector length (768 dims) was about **0.58** for every vector, and 1.0000 after normalization. **Normalization is required**, not optional.
+  - Batch and single calls gave **identical vectors** (max difference 0), so batching does not change results.
+  - The response contains only `embeddings[].values`. **There is no `usageMetadata`**, so we never get token counts per call: all token numbers in our code are estimates.
+  - Real ratio from the dashboard: 6,954 characters sent / 1,583 tokens = **about 4.4 characters per token**. Our limiter assumes 3, which overestimates tokens by ~45%. That is a safe choice: it only makes ingestion slower, never over the 30K tokens/min limit. We keep it.
+  - Cosine (raw, before any threshold) between one query and 5 chunks of the same report was **0.66 to 0.71**: raw scores sit close together. **The Phase 5 refusal threshold must not be set from this**; it is tuned on the dev split of the golden set (DESIGN §9).
 
 ## D-021: Separate test database (2026-12-05)
 - Integration tests use `ntsb_rag_test`, never the dev database `ntsb_rag`. `make test-int` sets `TEST_DATABASE_URL` to it by default (override with your own value); CI uses the same name.

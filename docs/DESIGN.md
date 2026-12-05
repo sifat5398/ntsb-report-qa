@@ -118,7 +118,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Database | Supabase Postgres + `pgvector` | One store for text, vectors, and keyword search; free 500 MB per project | Free projects pause after 1 week of inactivity; 2 active projects max |
 | Vector search | `pgvector` (HNSW index) | No extra service | Fine for thousands of chunks, not millions (we do not need millions) |
 | Keyword search | Postgres full-text (`tsvector`) | Same DB, no extra service | Weaker than BM25 libraries; we measure if it is good enough |
-| Embeddings | Candidate: `gemini-embedding-001` (API) | No RAM used on the small host | Free limits are low (see below); decided in Phase 3 by test |
+| Embeddings | `gemini-embedding-001` (API), 768 dims, L2-normalized (D-020) | No RAM used on the small host | Free limits are low (see below); one batch call = 1 request (measured, D-020) |
 | Answer LLM | Candidate: Gemini or Groq model | Free tiers exist | Daily limits can block eval runs |
 | Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
 | Reranker | Decided in Phase 4 (small cross-encoder vs LLM rerank) | Reranking often helps recall at the top | A local model needs RAM and CPU; free hosts are weak |
@@ -128,7 +128,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 
 ### Free-tier facts that shape the design
 
-- **Gemini embedding free limits** reported in a Google forum reply: 100 requests/min, 30k tokens/min, 1k requests/day. This is a forum post, not official docs. We confirm in AI Studio before relying on it. (Source 1)
+- **Gemini embedding free limits** reported in a Google forum reply: 100 requests/min, 30k tokens/min, 1k requests/day. This is a forum post, not official docs. (Source 1) **Confirmed in the AI Studio dashboard** (2026-12-03/04), and measured on 2026-12-06: one batch call with N texts counts as **1 request**, so tokens/min (not requests/day) limits ingestion speed. The API returns no token counts; we estimate them (D-020).
 - **Groq free tier**: limits are per model and per organization; exact values are on the Limits page in your console. Blog numbers are not reliable. (Source 2)
 - **OpenRouter free models**: 20 requests/min and 50 requests/day (1,000/day after a lifetime purchase of 10 credits or more). 50/day is too small for evaluation, so OpenRouter is a **fallback only**. (Source 3)
 - **Supabase free**: 500 MB database, 2 active projects, projects pause after 1 week of inactivity. (Source 4)
@@ -145,7 +145,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 
 ## 5. Data model
 
-All tables live in Supabase Postgres. SQL below is a design sketch; final migrations come in Phase 3.
+All tables live in Supabase Postgres. SQL below is the original design sketch. **The real `documents` and `chunks` tables are in `backend/migrations/002_documents_and_chunks.sql` (D-019)** and differ: both chunk presets share one table (`chunk_config`), chunks have `context`, `spans`, `overlap_chars` and embedding bookkeeping columns, there is no `token_count` (the embedding API returns no token counts), and `collections` is added by a later migration.
 
 ```sql
 -- A collection groups documents. Pre-loaded NTSB set = one public read-only collection.
@@ -287,7 +287,7 @@ Errors use normal HTTP codes: `400` (bad input), `413` (file too large), `415` (
 Pipeline: **parse, clean, chunk, embed, store.**
 
 - **Parse:** PDF text extraction keeps page numbers. If a PDF has almost no extractable text, mark it `failed` with a clear message (no OCR in v1).
-- **Clean:** remove repeated headers/footers, fix hyphenated line breaks.
+- **Clean:** remove repeated headers/footers. Line breaks are kept and hyphenated line ends are never changed in stored text; `reflow()` joins lines only for display and prompts (D-015, D-017).
 - **Chunk:** the first strategy is structure-aware. Split by detected sections, then by size with a small overlap. Each chunk keeps `page_start`, `page_end`, and `section`.
 - **Chunk size is an experiment, not a guess.** In Phase 3/6 we compare at least two settings on the golden set and keep the better one.
 - **Dedupe:** `content_hash` stops the same file being ingested twice.

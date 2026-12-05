@@ -33,7 +33,7 @@ Read `docs/DESIGN.md` (system design) and `DECISIONS.md` (decision log) before b
 - Typical general-aviation report: 9 to 16 pages, about 20,000 characters. Each page has a "Page N of M" header.
 
 ## Free-tier limits (read from the owner's dashboards on 2026-12-03/04)
-- Gemini Embedding: 100 requests/min, 30K tokens/min, **1K requests/day**. Test whether one batch call counts as 1 request.
+- Gemini Embedding: 100 requests/min, 30K tokens/min, **1K requests/day**. Measured 2026-12-06: one batch call (N texts) counts as **1 request**; responses have no token counts (estimate ~4.4 chars/token). See D-020.
 - Gemini 3.5 / 3.1 Flash Lite: 15 req/min, 250K tokens/min, **500 req/day** (answer model candidate).
 - Groq `openai/gpt-oss-120b`: 30 req/min, 1K req/day, 8K tokens/min, **200K tokens/day** (judge model; must be a different provider from the answer model).
 - OpenRouter free models: about 50 req/day, fallback only.

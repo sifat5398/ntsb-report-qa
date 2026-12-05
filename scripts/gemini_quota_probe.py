@@ -11,6 +11,10 @@ SENDS; Google's count is only on the AI Studio usage dashboard. So:
   4. Run:   cd backend && uv run python ../scripts/gemini_quota_probe.py --from-cache
      Must print "HTTP requests sent: 0" (request cap 0: it CANNOT spend quota).
 
+RESULT (2026-12-06, D-020): dashboard went from 0 to 7 requests, so one batch
+call counts as 1 request. Responses contain only `embeddings[].values`; there is
+no usageMetadata (no token counts).
+
 Run 1 never reads the cache (otherwise single calls could be cache hits and the
 count would be meaningless); it only writes the results to the cache at the end.
 The key is read from backend/.env (GEMINI_API_KEY) and is never printed.
@@ -83,8 +87,6 @@ class Log:
             embeddings = data.get("embeddings") or []
             if embeddings and isinstance(embeddings[0], dict):
                 line += f"; keys per embedding: {sorted(embeddings[0])}"
-            if "usageMetadata" in data:
-                line += f"; usageMetadata: {data['usageMetadata']}"
             if "error" in data:
                 line += f"; error status: {data['error'].get('status')}"
         print(line)
