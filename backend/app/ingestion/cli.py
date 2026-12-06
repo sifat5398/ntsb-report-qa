@@ -32,6 +32,7 @@ from app.embedding.cache import DEFAULT_CACHE_PATH, CachedEmbedder, EmbeddingCac
 from app.embedding.gemini import GeminiEmbedder
 from app.ingestion.parser import ParseError
 from app.ingestion.pipeline import (
+    MEASURED_CHARS_PER_TOKEN,
     Estimate,
     embed_all,
     embed_inputs,
@@ -74,7 +75,7 @@ def describe(est: Estimate, max_requests: int) -> str:
         f"  chunk inputs to embed: {est.texts} ({est.unique} unique, {est.cached} already cached)",
         f"  characters to send: {est.chars:,}",
         f"  HTTP requests: {est.requests} (1 batch call = 1 request, measured D-020)",
-        f"  tokens: ~{est.tokens_measured:,} at the measured 4.4 chars/token "
+        f"  tokens: ~{est.tokens_measured:,} at {MEASURED_CHARS_PER_TOKEN} chars/token (measured) "
         f"(limiter assumes {est.tokens_limiter:,})",
         f"  time: at least {est.minutes_at_limit:.1f} min (limiter: 25K estimated tokens/min)",
     ]

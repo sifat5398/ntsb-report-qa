@@ -36,7 +36,9 @@ from app.ingestion.store import (
 # NTSB accident numbers, e.g. ANC21LA073, CEN23FA333 (an optional trailing letter
 # appears on some multi-aircraft dockets).
 ACCIDENT_NUMBER = re.compile(r"^[A-Z]{3}\d{2}[A-Z]{2}\d{3}[A-Z]?$")
-MEASURED_CHARS_PER_TOKEN = 4.4  # D-020, from the AI Studio dashboard
+# D-020: measured 4.2 (full reports) to 4.4 (probe) on the AI Studio dashboard. The lower
+# end gives the higher token estimate, so the printed estimate does not undercount.
+MEASURED_CHARS_PER_TOKEN = 4.2
 
 Log = Callable[[str], None]
 
@@ -64,7 +66,7 @@ class Estimate:
     chars: int  # characters that will really be sent
     requests: int
     tokens_limiter: int  # our deliberately high estimate (chars / 3)
-    tokens_measured: int  # chars / 4.4, the ratio measured on the dashboard
+    tokens_measured: int  # chars / 4.2, the ratio measured on the dashboard
     minutes_at_limit: float  # lower bound on time, from the limiter's token budget
 
 

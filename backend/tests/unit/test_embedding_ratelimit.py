@@ -63,5 +63,5 @@ def test_never_more_than_max_requests_in_any_60s_window() -> None:
 
 
 def test_token_estimate_is_on_the_high_side() -> None:
-    # Measured ~4.4 chars/token on NTSB text (D-020); we assume 3 so we never underestimate.
+    # Measured 4.2-4.4 chars/token on NTSB text (D-020); we assume 3 so we never underestimate.
     assert estimate_tokens("x" * 300) == 101

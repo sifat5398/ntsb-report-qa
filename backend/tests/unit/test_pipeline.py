@@ -64,7 +64,7 @@ def test_estimate_counts_requests_tokens_and_skips_cache_and_duplicates(tmp_path
     assert (est.texts, est.unique, est.cached) == (152, 151, 1)
     assert est.requests == len(plan_batches(to_send))
     assert est.chars == sum(len(t) for t in to_send)
-    assert est.tokens_measured == round(est.chars / 4.4)
+    assert est.tokens_measured == round(est.chars / 4.2)
     assert est.tokens_limiter > est.tokens_measured  # the limiter overestimates on purpose
 
 
