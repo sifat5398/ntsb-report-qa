@@ -128,15 +128,29 @@ def estimate(
     *,
     model: str = "gemini-embedding-001",
     dimensions: int = 768,
+    batch_size: int = DEFAULT_BATCH_SIZE,
 ) -> Estimate:
-    """What embedding `texts` will cost. Cached texts and duplicates cost nothing."""
+    """What embedding `texts` (in embedding order) will cost.
+
+    Follows the real path exactly: embed_pending cuts the texts into store
+    batches of `batch_size`; for each, the cache sends only texts it has not
+    seen; GeminiEmbedder splits those into requests (plan_batches). Cached texts
+    and duplicates cost nothing.
+    """
     unique = list(dict.fromkeys(texts))
     cached: set[str] = set()
     if cache is not None:
         hashes = [text_hash(t) for t in unique]
         hits = cache.get_many(model, dimensions, "RETRIEVAL_DOCUMENT", hashes)
         cached = {t for t in unique if text_hash(t) in hits}
-    to_send = [t for t in unique if t not in cached]
+    seen = set(cached)
+    requests = 0
+    to_send: list[str] = []
+    for start in range(0, len(texts), batch_size):
+        new = [t for t in dict.fromkeys(texts[start : start + batch_size]) if t not in seen]
+        seen.update(new)
+        to_send += new
+        requests += len(plan_batches(new))
     chars = sum(len(t) for t in to_send)
     tokens_limiter = sum(estimate_tokens(t) for t in to_send)
     return Estimate(
@@ -144,7 +158,7 @@ def estimate(
         unique=len(unique),
         cached=len(cached),
         chars=chars,
-        requests=len(plan_batches(to_send)),
+        requests=requests,
         tokens_limiter=tokens_limiter,
         tokens_measured=round(chars / MEASURED_CHARS_PER_TOKEN),
         minutes_at_limit=tokens_limiter / DEFAULT_MAX_TOKENS_PER_MIN,

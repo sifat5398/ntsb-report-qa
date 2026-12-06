@@ -68,6 +68,14 @@ def test_estimate_counts_requests_tokens_and_skips_cache_and_duplicates(tmp_path
     assert est.tokens_limiter > est.tokens_measured  # the limiter overestimates on purpose
 
 
+def test_estimate_counts_one_request_per_store_batch_at_least() -> None:
+    texts = [f"chunk {i}" for i in range(10)]
+    assert estimate(texts, batch_size=100).requests == 1
+    assert estimate(texts, batch_size=2).requests == 5
+    # a text repeated in a later store batch is already cached by then: no new request
+    assert estimate(["a", "b", "a", "a"], batch_size=2).requests == 1
+
+
 def test_estimate_of_nothing_is_zero() -> None:
     est = estimate([])
     assert (est.requests, est.chars, est.tokens_limiter) == (0, 0, 0)

@@ -85,7 +85,7 @@ def describe(est: Estimate, max_requests: int) -> str:
     return "\n".join(lines)
 
 
-def dry_run(files: list[Path], mode: EmbedInputMode, cache: EmbeddingCache) -> int:
+def dry_run(files: list[Path], mode: EmbedInputMode, cache: EmbeddingCache, batch_size: int) -> int:
     texts: list[str] = []
     failed = 0
     for path in files:
@@ -99,8 +99,9 @@ def dry_run(files: list[Path], mode: EmbedInputMode, cache: EmbeddingCache) -> i
         print(f"{path.name}: {prepared.doc.page_count} pages, chunks: {counts}")
         texts += embed_inputs(prepared, mode)
     print(f"\nDRY RUN (no database writes, no API calls), embed input = {mode}:")
-    print(describe(estimate(texts, cache), max_requests=10**9))
-    print("  (assumes none of these files is in the database yet)")
+    print(describe(estimate(texts, cache, batch_size=batch_size), max_requests=10**9))
+    print("  (assumes none of these files is in the database yet; the real run orders")
+    print("   chunks by document id, so batch boundaries and the request count can differ by 1-2)")
     return EXIT_FAILED if failed else EXIT_OK
 
 
@@ -121,7 +122,7 @@ def main(
     cache = EmbeddingCache(cache_path)
     try:
         if args.dry_run:
-            return dry_run(files, mode, cache)
+            return dry_run(files, mode, cache, args.batch_size)
         url = database_url or get_settings().database_url
         with psycopg.connect(url, autocommit=True) as conn:
             print(f"Saving {len(files)} file(s):")
@@ -159,7 +160,9 @@ def embed_step(
         print("Nothing to embed: every chunk is already embedded with this model and mode.")
         report(conn, embedder.model_id, mode)
         return EXIT_OK
-    est = estimate(texts, cache, model=raw.model, dimensions=raw.dimensions)
+    est = estimate(
+        texts, cache, model=raw.model, dimensions=raw.dimensions, batch_size=args.batch_size
+    )
     print(f"\nEmbedding with {model_id(raw)}, embed input = {mode}:")
     print(describe(est, args.max_requests))
     needs_ok = est.requests > 0 and not args.yes

@@ -222,6 +222,9 @@ def test_request_cap_stops_with_code_2_and_next_run_resumes(
     assert code1 == EXIT_STOPPED
     assert "Request cap reached (1 per run)" in out1
     assert requests_run1 == 1  # the cap: exactly one HTTP request
+    # The estimate printed before run 1 must equal what runs 1 + 2 really sent.
+    assert "HTTP requests: 2 (" in out1
+    assert len(seen) == 2
     assert 0 < left < count(conn, "SELECT count(*) FROM chunks")
     assert code2 == EXIT_OK
     assert count(conn, "SELECT count(*) FROM chunks WHERE embedding IS NULL") == 0
