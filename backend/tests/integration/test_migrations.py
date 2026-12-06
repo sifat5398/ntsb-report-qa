@@ -27,9 +27,14 @@ def test_apply_to_empty_db_then_rerun_changes_nothing(fresh_db: str) -> None:
     first = apply_migrations(fresh_db)
     second = apply_migrations(fresh_db)
     print(f"\nfirst run applied: {first}\nsecond run applied: {second}")
-    assert first == ["001_extensions.sql", "002_documents_and_chunks.sql"]
+    assert first == [m.path.name for m in load_migrations()]
+    assert first[:3] == [
+        "001_extensions.sql",
+        "002_documents_and_chunks.sql",
+        "003_hnsw_per_config.sql",
+    ]
     assert second == []
-    assert _scalar(fresh_db, "SELECT count(*) FROM schema_migrations") == 2
+    assert _scalar(fresh_db, "SELECT count(*) FROM schema_migrations") == len(first)
 
 
 def test_expected_indexes_exist(migrated_db: str) -> None:
@@ -39,7 +44,12 @@ def test_expected_indexes_exist(migrated_db: str) -> None:
         ).fetchall()
     defs: dict[str, str] = dict(rows)
     print("\n" + "\n".join(f"{k}: {v}" for k, v in sorted(defs.items())))
-    assert "USING hnsw (embedding vector_cosine_ops)" in defs["chunks_embedding_hnsw"]
+    # 003 replaced the global HNSW index with one partial index per preset (D-022).
+    assert "chunks_embedding_hnsw" not in defs
+    for config in ("small", "large"):
+        definition = defs[f"chunks_embedding_hnsw_{config}"]
+        assert "USING hnsw (embedding vector_cosine_ops)" in definition
+        assert f"WHERE (chunk_config = '{config}'::text)" in definition
     assert "USING gin (tsv)" in defs["chunks_tsv_gin"]
     assert "WHERE (embedding IS NULL)" in defs["chunks_not_embedded"]
 
@@ -58,12 +68,13 @@ def test_edited_applied_migration_is_refused(fresh_db: str, tmp_path: Path) -> N
 def test_failed_migration_rolls_back_and_is_not_recorded(fresh_db: str, tmp_path: Path) -> None:
     for path in MIGRATIONS_DIR.glob("*.sql"):
         shutil.copy(path, tmp_path / path.name)
-    (tmp_path / "003_broken.sql").write_text(
+    applied = len(load_migrations())
+    (tmp_path / f"{applied + 1:03d}_broken.sql").write_text(
         "CREATE TABLE half_done (id int);\nSELECT this_is_not_valid_sql;\n"
     )
     with pytest.raises(psycopg.Error):
         apply_migrations(fresh_db, tmp_path)
-    assert _scalar(fresh_db, "SELECT count(*) FROM schema_migrations") == 2
+    assert _scalar(fresh_db, "SELECT count(*) FROM schema_migrations") == applied
     assert _scalar(fresh_db, "SELECT to_regclass('half_done') IS NULL") is True
 
 
