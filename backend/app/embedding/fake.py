@@ -23,6 +23,10 @@ class FakeEmbedder:
         self.texts_embedded = 0
         self.task_types: list[TaskType] = []
 
+    @property
+    def requests_sent(self) -> int:  # same name as GeminiEmbedder's counter
+        return self.requests
+
     def embed_raw(self, texts: Sequence[str], task_type: TaskType) -> list[Vector]:
         if self.fail_after_requests is not None and self.requests >= self.fail_after_requests:
             raise EmbeddingError("FakeEmbedder: simulated failure")

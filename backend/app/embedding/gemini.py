@@ -88,21 +88,7 @@ class GeminiEmbedder:
     # --- internals ----------------------------------------------------------
 
     def _batches(self, texts: Sequence[str]) -> list[list[str]]:
-        batches: list[list[str]] = []
-        current: list[str] = []
-        tokens = 0
-        for text in texts:
-            t = estimate_tokens(text)
-            if current and (
-                len(current) >= self.max_batch_texts or tokens + t > self.max_batch_tokens
-            ):
-                batches.append(current)
-                current, tokens = [], 0
-            current.append(text)
-            tokens += t
-        if current:
-            batches.append(current)
-        return batches
+        return plan_batches(texts, self.max_batch_texts, self.max_batch_tokens)
 
     def _embed_batch(self, batch: list[str], task_type: TaskType) -> list[Vector]:
         try:
@@ -190,6 +176,27 @@ class GeminiEmbedder:
     def _scrub(self, text: str) -> str:
         key = self._key.get_secret_value()
         return text.replace(key, "***") if key else text
+
+
+def plan_batches(
+    texts: Sequence[str],
+    max_texts: int = MAX_BATCH_TEXTS,
+    max_tokens: int = MAX_BATCH_TOKENS,
+) -> list[list[str]]:
+    """Split texts into request batches: at most max_texts and max_tokens (estimated)."""
+    batches: list[list[str]] = []
+    current: list[str] = []
+    tokens = 0
+    for text in texts:
+        t = estimate_tokens(text)
+        if current and (len(current) >= max_texts or tokens + t > max_tokens):
+            batches.append(current)
+            current, tokens = [], 0
+        current.append(text)
+        tokens += t
+    if current:
+        batches.append(current)
+    return batches
 
 
 class _BatchTooLarge(Exception):

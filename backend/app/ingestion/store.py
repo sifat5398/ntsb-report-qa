@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
@@ -173,11 +173,13 @@ def embed_pending(
     *,
     batch_size: int = DEFAULT_BATCH_SIZE,
     document_id: UUID | None = None,
+    on_batch: Callable[[int, int], None] | None = None,
 ) -> EmbedReport:
     """Embed every chunk that needs it, committing after each batch.
 
     Errors (request cap, daily quota, network) propagate AFTER the finished
     batches are committed, so a later run resumes where this one stopped.
+    `on_batch(done, total)` is called after each committed batch.
     """
     _require_autocommit(conn)
     todo = pending_chunks(conn, embedder.model_id, mode, document_id)
@@ -199,7 +201,28 @@ def embed_pending(
                 refresh_status(conn, doc_id)
         embedded += len(batch)
         batches += 1
+        if on_batch is not None:
+            on_batch(embedded, len(todo))
     return EmbedReport(embedded=embedded, batches=batches)
+
+
+def coverage(conn: Conn, model_id: str, mode: EmbedInputMode) -> dict[str, tuple[int, int]]:
+    """Per preset: (chunks embedded with exactly this model AND input mode, all chunks).
+
+    Used to report ingestion state and, in Phase 6, to check that every chunk of
+    the evaluated preset was embedded in the mode the run claims (D-022).
+    """
+    result: dict[str, tuple[int, int]] = {}
+    rows = conn.execute(
+        "SELECT chunk_config, context, text, embed_hash, embedding_model FROM chunks"
+    ).fetchall()
+    for config, context, text, stored_hash, stored_model in rows:
+        done, total = result.get(config, (0, 0))
+        current = stored_model == model_id and stored_hash == sha256(
+            embed_input(context, text, mode)
+        )
+        result[config] = (done + current, total + 1)
+    return dict(sorted(result.items()))
 
 
 def mark_failed(conn: Conn, document_id: UUID, error: str) -> None:
