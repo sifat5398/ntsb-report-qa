@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int run db-up db-down migrate
+.PHONY: setup lint format test test-int run db-up db-down migrate ingest
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -28,6 +28,12 @@ run:
 # Apply SQL migrations to DATABASE_URL (from backend/.env or the environment)
 migrate:
 	cd backend && uv run python -m app.db.migrate
+
+# Ingest report files. Examples:
+#   make ingest ARGS="../data/raw/samples --dry-run"   (no DB writes, no API calls)
+#   make ingest ARGS="../data/raw/samples"             (asks before spending quota)
+ingest:
+	cd backend && uv run python -m app.ingestion.cli $(ARGS)
 
 db-up:
 	docker compose up -d db

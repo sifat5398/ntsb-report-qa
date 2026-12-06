@@ -1,0 +1,206 @@
+"""Ingestion pipeline: files -> parse -> clean -> chunk (both presets) -> store -> embed.
+
+The CLI (app.ingestion.cli) wires in the real embedder and asks before spending
+quota; this module holds the logic so tests can run it with a fake embedder.
+See DECISIONS.md D-023.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.embedding.base import Embedder
+from app.embedding.cache import EmbeddingCache, text_hash
+from app.embedding.gemini import plan_batches
+from app.embedding.ratelimit import DEFAULT_MAX_TOKENS_PER_MIN, estimate_tokens
+from app.ingestion.chunker import PRESETS, Chunk, chunk_pages
+from app.ingestion.cleaner import clean_pages
+from app.ingestion.models import Page
+from app.ingestion.parser import SUPPORTED_SUFFIXES, ParseError, parse_pdf, parse_text
+from app.ingestion.store import (
+    DEFAULT_BATCH_SIZE,
+    Conn,
+    EmbedInputMode,
+    NewDocument,
+    build_context,
+    embed_input,
+    embed_pending,
+    pending_chunks,
+    save_document,
+)
+
+# NTSB accident numbers, e.g. ANC21LA073, CEN23FA333 (an optional trailing letter
+# appears on some multi-aircraft dockets).
+ACCIDENT_NUMBER = re.compile(r"^[A-Z]{3}\d{2}[A-Z]{2}\d{3}[A-Z]?$")
+MEASURED_CHARS_PER_TOKEN = 4.4  # D-020, from the AI Studio dashboard
+
+Log = Callable[[str], None]
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedFile:
+    path: Path
+    doc: NewDocument
+    chunks: dict[str, list[Chunk]]
+
+
+@dataclass
+class IngestSummary:
+    new: int = 0
+    existing: int = 0
+    failed: list[tuple[str, str]] = field(default_factory=list)  # (file name, error)
+    chunks_saved: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    texts: int  # chunk inputs that need embedding
+    unique: int  # identical inputs are sent once
+    cached: int  # unique inputs already in the disk cache (cost 0)
+    chars: int  # characters that will really be sent
+    requests: int
+    tokens_limiter: int  # our deliberately high estimate (chars / 3)
+    tokens_measured: int  # chars / 4.4, the ratio measured on the dashboard
+    minutes_at_limit: float  # lower bound on time, from the limiter's token budget
+
+
+def find_files(paths: Iterable[Path]) -> list[Path]:
+    """Folders give their supported files (sorted, recursive); files are kept as given."""
+    found: list[Path] = []
+    for path in paths:
+        if path.is_dir():
+            found += sorted(
+                p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_SUFFIXES
+            )
+        else:
+            found.append(path)
+    return list(dict.fromkeys(found))
+
+
+def file_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def accident_number_from_name(path: Path) -> str | None:
+    stem = path.stem.upper()
+    return stem if ACCIDENT_NUMBER.match(stem) else None
+
+
+def parse_bytes(path: Path, data: bytes) -> list[Page]:
+    suffix = path.suffix.lower()
+    if suffix == ".pdf":
+        return parse_pdf(data)
+    if suffix in {".md", ".txt"}:
+        return parse_text(data)
+    raise ParseError(f"Unsupported file type {suffix!r}. Use .pdf, .md or .txt.")
+
+
+def prepare_file(path: Path, data: bytes) -> PreparedFile:
+    pages = clean_pages(parse_bytes(path, data)).pages
+    markdown = path.suffix.lower() == ".md"
+    chunks = {name: chunk_pages(pages, cfg, markdown=markdown) for name, cfg in PRESETS.items()}
+    if not all(chunks.values()):
+        raise ParseError("No text left after cleaning; nothing to index.")
+    doc = NewDocument(
+        title=path.stem,
+        content_hash=file_hash(data),
+        page_count=len(pages),
+        accident_number=accident_number_from_name(path),
+    )
+    return PreparedFile(path, doc, chunks)
+
+
+def embed_inputs(prepared: PreparedFile, mode: EmbedInputMode) -> list[str]:
+    return [
+        embed_input(build_context(prepared.doc, c.section), c.text, mode)
+        for chunks in prepared.chunks.values()
+        for c in chunks
+    ]
+
+
+def estimate(
+    texts: Sequence[str],
+    cache: EmbeddingCache | None = None,
+    *,
+    model: str = "gemini-embedding-001",
+    dimensions: int = 768,
+) -> Estimate:
+    """What embedding `texts` will cost. Cached texts and duplicates cost nothing."""
+    unique = list(dict.fromkeys(texts))
+    cached: set[str] = set()
+    if cache is not None:
+        hashes = [text_hash(t) for t in unique]
+        hits = cache.get_many(model, dimensions, "RETRIEVAL_DOCUMENT", hashes)
+        cached = {t for t in unique if text_hash(t) in hits}
+    to_send = [t for t in unique if t not in cached]
+    chars = sum(len(t) for t in to_send)
+    tokens_limiter = sum(estimate_tokens(t) for t in to_send)
+    return Estimate(
+        texts=len(texts),
+        unique=len(unique),
+        cached=len(cached),
+        chars=chars,
+        requests=len(plan_batches(to_send)),
+        tokens_limiter=tokens_limiter,
+        tokens_measured=round(chars / MEASURED_CHARS_PER_TOKEN),
+        minutes_at_limit=tokens_limiter / DEFAULT_MAX_TOKENS_PER_MIN,
+    )
+
+
+def save_files(conn: Conn, files: Sequence[Path], log: Log = print) -> IngestSummary:
+    """Parse, chunk and save every file. A bad file is reported and skipped."""
+    summary = IngestSummary()
+    for i, path in enumerate(files, 1):
+        prefix = f"[{i}/{len(files)}] {path.name}:"
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            summary.failed.append((path.name, f"cannot read file ({exc.strerror})"))
+            log(f"{prefix} FAILED, cannot read file ({exc.strerror})")
+            continue
+        row = conn.execute(
+            "SELECT status FROM documents WHERE content_hash = %s", (file_hash(data),)
+        ).fetchone()
+        if row is not None:
+            summary.existing += 1
+            log(f"{prefix} already ingested (status: {row[0]}), skipped")
+            continue
+        try:
+            prepared = prepare_file(path, data)
+        except ParseError as exc:
+            summary.failed.append((path.name, str(exc)))
+            log(f"{prefix} FAILED, {exc}")
+            continue
+        _, created = save_document(conn, prepared.doc, prepared.chunks)
+        counts = {name: len(chunks) for name, chunks in prepared.chunks.items()}
+        summary.new += int(created)
+        summary.chunks_saved += sum(counts.values()) if created else 0
+        per_preset = ", ".join(f"{name} {n}" for name, n in counts.items())
+        log(f"{prefix} new, {prepared.doc.page_count} pages, chunks: {per_preset}")
+    return summary
+
+
+def pending_inputs(conn: Conn, model_id: str, mode: EmbedInputMode) -> list[str]:
+    return [p.input for p in pending_chunks(conn, model_id, mode)]
+
+
+def embed_all(
+    conn: Conn,
+    embedder: Embedder,
+    mode: EmbedInputMode,
+    *,
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    log: Log = print,
+    requests_sent: Callable[[], int] | None = None,
+) -> int:
+    """Embed every pending chunk (all documents). Returns how many were embedded."""
+
+    def progress(done: int, total: int) -> None:
+        sent = f", HTTP requests so far: {requests_sent()}" if requests_sent else ""
+        log(f"  embedded {done}/{total} chunks{sent}")
+
+    return embed_pending(conn, embedder, mode, batch_size=batch_size, on_batch=progress).embedded
