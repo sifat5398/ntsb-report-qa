@@ -117,7 +117,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Frontend | Next.js + TypeScript | You know it; easy free deploy on Vercel | Needs CORS and API URL config |
 | Database | Supabase Postgres + `pgvector` | One store for text, vectors, and keyword search; free 500 MB per project | Free projects pause after 1 week of inactivity; 2 active projects max |
 | Vector search | `pgvector` (HNSW index) | No extra service | Fine for thousands of chunks, not millions (we do not need millions) |
-| Keyword search | Postgres full-text (`tsvector`) | Same DB, no extra service | Weaker than BM25 libraries; we measure if it is good enough |
+| Keyword search | Postgres full-text (`tsvector`), OR of question stems, IDF-weighted ranking (D-022) | Same DB, no extra service | Not full BM25 (no term frequency or length normalization); we measure if it is good enough |
 | Embeddings | `gemini-embedding-001` (API), 768 dims, L2-normalized (D-020) | No RAM used on the small host | Free limits are low (see below); one batch call = 1 request (measured, D-020) |
 | Answer LLM | Candidate: Gemini or Groq model | Free tiers exist | Daily limits can block eval runs |
 | Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
