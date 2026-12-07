@@ -240,3 +240,39 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
   - **7 calls are still unexplained.** On a Pacific quota day, our known texts on the ingest day are 245 + 5 = 250, not 261. The missing 11 texts and 7 calls are exactly one more live run of `gemini_quota_probe.py` (without `--from-cache`) on 2026-12-06.
   - **Not proven.** There is no local trace (the cache keys would be identical, and the ledger did not exist yet). The dashboard's per-day chart is the way to check: one probe day should show 7 calls and 11 texts.
   - From now on, every real call goes through the ledger, which records texts and HTTP calls per quota day.
+
+## D-026: Corpus of ~25 reports: selection rules, download policy, manifest (Step 6, 2026-12-07)
+**Goal:** about 25 NTSB aviation final reports (the 5 samples included) for the golden set and the evaluation, chosen by **rules and a fixed seed, not by hand**, so the corpus is not cherry-picked toward easy documents.
+
+**Selection rules**
+- **Source:** the owner's CAROL export (CSV or JSON), downloaded on his Mac. The export itself is **not committed**; `data/corpus/selection.json` records its file name, its sha256 and the seed. The export's column names live in `data/corpus/carol_columns.json`. The scripts check every named column exists and print the real header if not, so nothing is guessed silently.
+- **Pool:** aviation final reports with event years 2008 to 2025 (plus any filters set in the columns file).
+- **Groups:** format era × fatal / non-fatal. **Targets (25 in total, the samples count):**
+
+  | | fatal | non-fatal | total |
+  |---|---|---|---|
+  | old ALL-CAPS style | 5 | 5 | 10 |
+  | new template | 8 | 7 | 15 |
+
+  Further limits: **at least 3 reports involving two aircraft** (if the pool has fewer, the run logs it and carries on), and **at most 3 reports per event year**.
+- **Era:** guessed from the year (2013 or earlier = old), then **measured from the text**. A report is old-format when at least 25% of its section headings are ALL CAPS. Measured on the samples: old ANC10FA064 6/16 and ERA12FA007 8/19; new ANC15FA032 1/14, ANC21LA073 0/11 and CEN23FA333 0/18. A report whose measured era differs from the guess moves to the right group, or is rejected if that group is full.
+- **Order:** candidates are sorted by accident number, then shuffled with **seed 20261207**. The seed is fixed and **must never change after seeing results**. It is a constant in the code, with no command-line flag. Same export + same seed = same corpus.
+- **Checks after download** (the export cannot tell us these): **at most 25 pages**, a **Probable Cause** section found by our heading detector (this drops data-only reports), and text that can be extracted (not scanned).
+- **Rejections:** every rejected candidate gets a row with its reason in the committed `data/corpus/rejected.csv`, and the next candidate in the seeded order is tried. Nothing is dropped silently. The rejected PDFs stay on disk so the owner can check them. The **first 3 "no Probable Cause" rejections are shown to the owner with their first 15 lines** before the corpus is accepted.
+- **What the corpus leaves out** (for the README): reports over 25 pages (most major investigations), data-only reports without a Probable Cause section, scanned reports without a text layer, events before 2008 or after 2025, and every non-aviation mode.
+
+**Download policy** (`scripts/download_reports.py`, runs only on the owner's Mac; tests never touch the network, see D-025)
+- One request every **5 s** plus up to 1 s of random extra. User-Agent `ntsb-report-qa/0.1 (portfolio research; +https://github.com/sifat5398/ntsb-report-qa)`, with no email.
+- It reads `robots.txt` first. A **404 means allowed**; a rule that disallows the path stops the run; any other error stops the run (we do not assume).
+- **Retries:** 429, 5xx and network errors, up to 4 retries waiting 5/10/20/40 s, or the server's `Retry-After` (above 300 s: stop). A 404 or another 4xx is not retried.
+- **Saving:** only a response that starts with `%PDF-` is saved. It is written to `*.part` and renamed when complete. A file already on disk is never downloaded again. **At most 20 new files per run** (`--max-files`), then exit code 2 ("run again").
+- PDFs go to `data/raw/corpus/` (git-ignored, like the samples in `data/raw/samples/`). **PDFs are never committed.**
+
+**Manifest** (`data/corpus/manifest.csv`, committed): accident number, title, event date, source URL, path under `data/raw/`, sha256, bytes, page count, measured format, fatal, aircraft count, group, rank in the seeded order, and the reason it was selected. `scripts/verify_corpus.py` checks every file against it (exists, sha256, page count) and lists PDFs that are not in it. Exit code 1 on any mismatch; no network.
+
+**Ingest of the corpus**
+- The documents table already has `title`, `source_url` and `accident_number` (migration 002), so **no migration is needed**. The ingest will fill them from the manifest.
+- The 5 samples are already embedded. Their context is the accident number, so the embedded text cannot change as long as the manifest's accident number equals the one taken from the file name. A test must show that the samples need **0 new texts** after the manifest is read. That test is shown to the owner before any ingest code changes.
+- **Over 2 days with the 900-texts/day budget (D-025):** about 20 new reports × ~49 texts ≈ 980 texts. Day 1: the ingest stops at the budget with exit code 2. Day 2: the same command finishes. Between the two runs, keyword search can already return chunks that have no vector yet.
+
+**Copyright:** NTSB report text is public domain (https://www.ntsb.gov/about/Policies). Photos in the reports may be copyrighted. We use text only and never commit PDFs. This note goes into the README in Phase 11.
