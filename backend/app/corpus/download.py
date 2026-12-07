@@ -2,14 +2,15 @@
 
 - robots.txt is read first: 404 = allowed, a Disallow for our path or any
   other error stops the run (we never assume).
-- One request every 5 s plus up to 1 s of random extra.
+- One request every 15 to 20 s (15 s plus up to 5 s of random extra; D-028).
 - 429, 5xx and network errors are retried 4 times, waiting 5/10/20/40 s or
   the server's Retry-After (above 300 s: stop). Other 4xx (e.g. 404) are not
   retried: the candidate is rejected with the reason.
 - Only a body that starts with %PDF- is saved, via a .part file then a
   rename, so a half-written file never looks finished. A file already on
   disk is never downloaded again.
-- At most `max_files` new files per run.
+- At most `max_files` new files per run, and at most `max_requests` HTTP requests
+  (every request counts: robots.txt, retries and failures).
 Tests use httpx.MockTransport; the test network guard blocks anything else.
 """
 
@@ -28,8 +29,8 @@ import httpx
 from app.corpus.carol import Candidate
 
 USER_AGENT = "ntsb-report-qa/0.1 (portfolio research; +https://github.com/sifat5398/ntsb-report-qa)"
-DELAY_S = 5.0
-JITTER_S = 1.0
+DELAY_S = 15.0  # D-028: slower after the 403 pattern (was 5 s)
+JITTER_S = 5.0
 BACKOFF_S = (5.0, 10.0, 20.0, 40.0)  # 4 retries
 MAX_RETRY_AFTER_S = 300.0
 MAX_FILES_PER_RUN = 20
@@ -40,6 +41,10 @@ TIMEOUT_S = 60.0
 
 class DownloadStop(RuntimeError):
     """Stop the whole run (robots.txt says no, or the server asks us to wait too long)."""
+
+
+class RequestCapReached(DownloadStop):
+    """The run has sent --max-requests HTTP requests: stop, run again later."""
 
 
 class DownloadFailed(RuntimeError):
@@ -53,6 +58,7 @@ class DownloadResult:
     failed: dict[str, str] = field(default_factory=dict)  # accident number -> reason
     requests: int = 0
     hit_file_cap: bool = False
+    stopped: str = ""  # why the run had to stop (robots.txt, Retry-After, request cap)
 
 
 def make_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
@@ -76,15 +82,22 @@ class Downloader:
         sleep: Callable[[float], None] = time.sleep,
         jitter: Callable[[], float] = random.random,
         log: Callable[[str], None] = print,
+        max_requests: int | None = None,
     ) -> None:
         self.client = client
         self.sleep = sleep
         self.jitter = jitter
         self.log = log
+        self.max_requests = max_requests
         self.requests = 0
         self._last_request = False
+        self._robots_checked = False  # once per run, not once per download() call
 
     def _get(self, url: str) -> httpx.Response:
+        if self.max_requests is not None and self.requests >= self.max_requests:
+            raise RequestCapReached(
+                f"reached --max-requests {self.max_requests}; run again later to continue"
+            )
         if self._last_request:  # polite gap between any two requests
             self.sleep(DELAY_S + JITTER_S * self.jitter())
         self._last_request = True
@@ -147,22 +160,26 @@ class Downloader:
                 result.already_on_disk.append(c.accident_number)
             else:
                 todo.append(c)
-        if todo:
-            self.check_robots(todo[0].source_url)
-        for c in todo:
-            if len(result.saved) + len(result.failed) >= max_files:
-                result.hit_file_cap = True
-                break
-            self.log(f"{c.accident_number}: {c.source_url}")
-            try:
-                data = self.fetch(c.source_url)
-            except DownloadFailed as exc:
-                result.failed[c.accident_number] = str(exc)
-                self.log(f"  {exc}")
-                continue
-            save(pdf_path(folder, c.accident_number), data)
-            result.saved.append(c.accident_number)
-            self.log(f"  saved, {len(data):,} bytes")
+        try:  # a stop keeps what this call already saved or failed (a 403 stays recorded)
+            if todo and not self._robots_checked:
+                self.check_robots(todo[0].source_url)
+                self._robots_checked = True
+            for c in todo:
+                if len(result.saved) + len(result.failed) >= max_files:
+                    result.hit_file_cap = True
+                    break
+                self.log(f"{c.accident_number}: {c.source_url}")
+                try:
+                    data = self.fetch(c.source_url)
+                except DownloadFailed as exc:
+                    result.failed[c.accident_number] = str(exc)
+                    self.log(f"  {exc}")
+                    continue
+                save(pdf_path(folder, c.accident_number), data)
+                result.saved.append(c.accident_number)
+                self.log(f"  saved, {len(data):,} bytes")
+        except DownloadStop as exc:
+            result.stopped = str(exc)
         result.requests = self.requests
         return result
 

@@ -63,6 +63,7 @@ class World:
         self.pdfs: dict[int, bytes] = {}
         self.not_found: set[int] = set()
         self.requests: list[str] = []
+        self.forbid_all = False  # answer 403 to every PDF request
         rows = []
         for i in range(1, 241):
             year, fatal = 2008 + i % 18, i % 3 == 0
@@ -103,6 +104,8 @@ class World:
         if request.url.path == "/robots.txt":
             return httpx.Response(404)
         mkey = int(request.url.path.split("/")[-2])
+        if self.forbid_all:
+            return httpx.Response(403)
         if mkey in self.not_found:
             return httpx.Response(404)
         return httpx.Response(200, content=self.pdfs[mkey])
@@ -182,3 +185,21 @@ def test_a_changed_export_stops_before_any_request(world: World) -> None:
     assert world.download() == EXIT_FAILED
     assert select_main([], paths=world.paths) == EXIT_FAILED
     assert world.requests == []
+
+
+def test_max_requests_stops_the_run_and_403s_before_the_stop_stay_rejected(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world.forbid_all = True
+    assert world.download("--max-requests", "3") == EXIT_AGAIN
+    assert len(world.requests) == 3  # robots.txt + 2 PDFs, then the cap
+    forbidden = world.requests[1:]
+    assert "Stopped: reached --max-requests 3" in capsys.readouterr().out
+    rejected = read_rejected(world.paths.out_dir / "rejected.csv")
+    assert [r.reason for r in rejected] == ["download failed: HTTP 403"] * 2
+
+    world.forbid_all = False
+    world.requests.clear()
+    assert world.download("--max-requests", "5") == EXIT_AGAIN
+    assert len(world.requests) == 5
+    assert not set(forbidden) & set(world.requests)  # a 403 is never asked again

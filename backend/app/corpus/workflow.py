@@ -25,7 +25,6 @@ from app.corpus.carol import EXPORTS, ExportError, Pool, load_exports
 from app.corpus.download import (
     MAX_FILES_PER_RUN,
     Downloader,
-    DownloadStop,
     make_client,
     pdf_path,
 )
@@ -260,6 +259,12 @@ def parse(argv: Sequence[str] | None, prog: str, downloads: bool = False) -> arg
     parser = argparse.ArgumentParser(prog=prog)
     if downloads:
         parser.add_argument("--max-files", type=int, default=MAX_FILES_PER_RUN)
+        parser.add_argument(
+            "--max-requests",
+            type=int,
+            default=None,
+            help="stop after N HTTP requests (robots.txt, retries and failures all count)",
+        )
     return parser.parse_args(argv)
 
 
@@ -294,7 +299,7 @@ def download_main(
         return EXIT_FAILED
     own_client = client is None
     client = client or make_client()
-    downloader = Downloader(client, sleep=sleep or time.sleep)
+    downloader = Downloader(client, sleep=sleep or time.sleep, max_requests=args.max_requests)
     left, code = args.max_files, EXIT_OK
     try:
         while True:
@@ -309,10 +314,11 @@ def download_main(
             left -= len(result.saved) + len(result.failed)
             for number in result.saved:
                 state.known[number] = inspect_file(pdf_path(paths.downloads, number))
-            state.known.update(result.failed)
-    except DownloadStop as exc:
-        print(f"Stopped: {exc}")
-        code = EXIT_AGAIN
+            state.known.update(result.failed)  # recorded even when the run stops right after
+            if result.stopped:
+                print(f"\nStopped: {result.stopped}")
+                code = EXIT_AGAIN
+                break
     finally:
         if own_client:
             client.close()
