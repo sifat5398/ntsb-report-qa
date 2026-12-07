@@ -269,6 +269,8 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Two aircraft:** only the PDF decides (the (A1)/(A2) tags). But only 370 rows (1.5%) list 2+ aircraft in the export (`Airplane; Airplane`), so picking at random would need about 130 downloads to find 2 more. So the walk first goes through the hinted candidates in the seeded order until 3 two-aircraft reports exist (CEN23FA333 is one). A hint the PDF does not confirm is rejected. Not yet checked: how old-format two-aircraft PDFs are tagged (no sample of that kind).
 - **Every download is checked against its page-1 header:** a PDF whose "Accident Number:" differs from the requested one is rejected. The header also gives date, title and fatal for any sample missing from the exports. All 5 samples are in the exports, so this is a fallback only.
 - **Event year** comes from EventDate, not from the accident number (ERA12FA007 happened on 2011-10-05; NTSB numbers use the fiscal year).
+- **A failed download stays rejected** (its row in rejected.csv is read back on the next run), so a run does not depend on network luck. To retry one, delete its row.
+- **Today's sample baseline (measured 2026-12-08, offline):** with `embed_input = with_context`, the 5 samples give 250 unique texts and all 250 are in the embedding cache, so 0 would be sent.
 - **Stable resume:** a candidate with a downloaded PDF is always either accepted or listed in rejected.csv with a reason. When a measured era moves a report into another group, the earlier seeded rank wins the slot.
 
 **Download policy** (`scripts/download_reports.py`, runs only on the owner's Mac; tests never touch the network, see D-025)
