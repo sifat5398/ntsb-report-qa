@@ -25,7 +25,7 @@ test-int:
 # Checks on the real local corpus (data/raw/, data/corpus/, data/cache/). No network.
 # Fails (never skips) when those files are missing.
 test-corpus:
-	cd backend && uv run pytest -m corpus
+	cd backend && uv run pytest -m corpus -s
 
 run:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000

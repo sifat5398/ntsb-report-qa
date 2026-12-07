@@ -73,6 +73,8 @@ def test_the_5_samples_need_0_new_texts_after_the_manifest_is_read() -> None:
     assert set(SAMPLES) <= entries.keys(), "manifest.csv must list the 5 samples"
     mode = get_settings().embed_input
     cache = EmbeddingCache(DEFAULT_CACHE_PATH)
+    print(f"\nembed_input = {mode}")  # shown by `make test-corpus` (pytest -s)
+    print(f"{'sample':<12}{'unique texts':>13}{'cached':>8}{'to send':>9}")
     try:
         for number in SAMPLES:
             path = RAW_ROOT / entries[number].path
@@ -81,6 +83,7 @@ def test_the_5_samples_need_0_new_texts_after_the_manifest_is_read() -> None:
             assert path.resolve() == real.resolve(), f"{number}: manifest points to {path}"
             prepared = prepare_file(path, path.read_bytes(), meta=entries[number])
             est = estimate(embed_inputs(prepared, mode), cache)
+            print(f"{number:<12}{est.unique:>13}{est.cached:>8}{est.send:>9}")  # before asserting
             assert est.texts > 0, f"{number}: no chunks"
             assert est.send == 0, f"{number}: {est.send} new texts would be sent"
             assert est.cached == est.unique
