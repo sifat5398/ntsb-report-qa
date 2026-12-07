@@ -118,7 +118,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Database | Supabase Postgres + `pgvector` | One store for text, vectors, and keyword search; free 500 MB per project | Free projects pause after 1 week of inactivity; 2 active projects max |
 | Vector search | `pgvector` (HNSW index) | No extra service | Fine for thousands of chunks, not millions (we do not need millions) |
 | Keyword search | Postgres full-text (`tsvector`), OR of question stems, IDF-weighted ranking (D-022) | Same DB, no extra service | Not full BM25 (no term frequency or length normalization); we measure if it is good enough |
-| Embeddings | `gemini-embedding-001` (API), 768 dims, L2-normalized (D-020) | No RAM used on the small host | Free limits are low (see below); one batch call = 1 request (measured, D-020) |
+| Embeddings | `gemini-embedding-001` (API), 768 dims, L2-normalized (D-020) | No RAM used on the small host | Free limits are low (see below): 1,000 texts/day, every text in a batch counts (measured, D-020/D-025) |
 | Answer LLM | Candidate: Gemini or Groq model | Free tiers exist | Daily limits can block eval runs |
 | Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
 | Reranker | Decided in Phase 4 (small cross-encoder vs LLM rerank) | Reranking often helps recall at the top | A local model needs RAM and CPU; free hosts are weak |
@@ -128,7 +128,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 
 ### Free-tier facts that shape the design
 
-- **Gemini embedding free limits** reported in a Google forum reply: 100 requests/min, 30k tokens/min, 1k requests/day. This is a forum post, not official docs. (Source 1) **Confirmed in the AI Studio dashboard** (2026-12-03/04), and measured on 2026-12-06: one batch call with N texts counts as **1 request**, so tokens/min (not requests/day) limits ingestion speed. The API returns no token counts; we estimate them (D-020).
+- **Gemini embedding free limits** reported in a Google forum reply: 100 requests/min, 30k tokens/min, 1k requests/day. This is a forum post, not official docs. (Source 1) **Confirmed in the AI Studio dashboard** (2026-12-03/04), and measured on the Rate Limit page on 2026-12-07: the per-minute and daily limits count **every text inside a batch** (RPD 261/1K for about 245 new texts); HTTP calls are counted separately. So batching saves HTTP calls, not quota: **1,000 texts/day** caps how much we can embed per day (the 5 sample reports needed 245 texts, about 49 per report with both presets, so our 900-text budget is about 18 reports of that size per day), and texts/min and tokens/min limit speed. (An earlier reading on 2026-12-06, "one batch = 1 request", came from the Total requests chart, which counts HTTP calls; it was wrong for the limits.) The API returns no token counts; we estimate them (D-020).
 - **Groq free tier**: limits are per model and per organization; exact values are on the Limits page in your console. Blog numbers are not reliable. (Source 2)
 - **OpenRouter free models**: 20 requests/min and 50 requests/day (1,000/day after a lifetime purchase of 10 credits or more). 50/day is too small for evaluation, so OpenRouter is a **fallback only**. (Source 3)
 - **Supabase free**: 500 MB database, 2 active projects, projects pause after 1 week of inactivity. (Source 4)
