@@ -26,10 +26,15 @@ ERAS: tuple[Era, ...] = ("old_caps", "new_template")
 # Measured on the 5 samples: old 6/16 and 8/19 headings in CAPS; new 1/14, 0/11, 0/18.
 OLD_FORMAT_MIN_CAPS_SHARE = 0.25
 PREVIEW_LINES = 15
-# Two-aircraft reports tag each aircraft: "Registration: N193AZ (A1); N221EL (A2)" on page 1
-# and "Aircraft and Owner/Operator Information (A2)" later (CEN23FA333). One aircraft: no tag.
+# Two layouts for reports with 2+ aircraft:
+# - tagged (CEN23FA333): "Registration: N193AZ (A1); N221EL (A2)" on page 1 and
+#   "Aircraft and Owner/Operator Information (A2)" later;
+# - one full report copy per aircraft, no tags (LAX08FA265, DCA12CA021): each copy has
+#   its own "Aircraft Make: Cessna Registration: N758NH" line.
+# The count is the larger of the two signals; one aircraft has no tag and one registration.
 AIRCRAFT_TAG = re.compile(r"\(A(\d{1,2})\)")
 HEADING_TAG = re.compile(r"Information\s*\(A(\d{1,2})\)")
+MAKE_REGISTRATION = re.compile(r"Aircraft Make:.*?Registration:\s*(\S+)")
 
 
 HEADER_FIELDS = {
@@ -100,7 +105,8 @@ def count_aircraft(text: str) -> int:
     for line in text.splitlines():
         if "Registration:" in line:
             tags.update(AIRCRAFT_TAG.findall(line.split("Registration:", 1)[1]))
-    return max(len({int(n) for n in tags}), 1)
+    registrations = set(MAKE_REGISTRATION.findall(text))
+    return max(len({int(n) for n in tags}), len(registrations), 1)
 
 
 def inspect_pdf(data: bytes) -> PdfFacts:

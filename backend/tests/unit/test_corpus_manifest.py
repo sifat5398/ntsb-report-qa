@@ -111,6 +111,19 @@ def test_inspect_pdf_end_to_end() -> None:
         ("Aircraft and Owner/Operator Information (A1)\n...\nOwner/Operator Information (A2)", 2),
         ("Aircraft and Owner/Operator Information\nRegistration: N9290Z", 1),  # one aircraft
         ("The fuel was grade (A1) and the pilot held class (A2) medical", 1),  # not aircraft tags
+        # Older layout (LAX08FA265, DCA12CA021): no tags, one full report copy per aircraft,
+        # each with its own "Aircraft Make: ... Registration: ..." line.
+        (
+            "Aircraft and Owner/Operator Information\nAircraft Make: Cessna Registration: N758NH\n"
+            "...\nAircraft and Owner/Operator Information\n"
+            "Aircraft Make: Cirrus Design Corp. Registration: N8341",
+            2,
+        ),
+        (  # the same registration twice is still one aircraft
+            "Aircraft Make: Boeing Registration: N583NW\n"
+            "Aircraft Make: Boeing Registration: N583NW",
+            1,
+        ),
     ],
 )
 def test_aircraft_count_from_the_text(text: str, count: int) -> None:
