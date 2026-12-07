@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int run db-up db-down migrate ingest
+.PHONY: setup lint format test test-int test-corpus run db-up db-down migrate ingest
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -21,6 +21,11 @@ TEST_DATABASE_URL ?= postgresql://postgres:postgres@localhost:5432/ntsb_rag_test
 
 test-int:
 	cd backend && TEST_DATABASE_URL="$(TEST_DATABASE_URL)" uv run pytest -m integration
+
+# Checks on the real local corpus (data/raw/, data/corpus/, data/cache/). No network.
+# Fails (never skips) when those files are missing.
+test-corpus:
+	cd backend && uv run pytest -m corpus
 
 run:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000
