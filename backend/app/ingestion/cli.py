@@ -21,6 +21,7 @@ from typing import cast
 import psycopg
 
 from app.config import get_settings
+from app.corpus.manifest import read_manifest
 from app.embedding.base import (
     DailyBudgetExceeded,
     DailyQuotaExceeded,
@@ -46,7 +47,7 @@ from app.ingestion.pipeline import (
     prepare_file,
     save_files,
 )
-from app.ingestion.store import DEFAULT_BATCH_SIZE, Conn, EmbedInputMode, coverage
+from app.ingestion.store import DEFAULT_BATCH_SIZE, Conn, DocumentMeta, EmbedInputMode, coverage
 
 EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
 RawFactory = Callable[[int, DailyBudget], RawEmbedder]  # (request cap, budget) -> embedder
@@ -71,6 +72,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         "--embed-input", choices=["with_context", "text_only"], default=settings.embed_input
     )
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="data/corpus/manifest.csv: set title and source_url (never the embedded text)",
+    )
     return parser.parse_args(argv)
 
 
@@ -105,19 +111,24 @@ def describe(est: Estimate, max_requests: int, budget: DailyBudget) -> str:
     return "\n".join(lines)
 
 
+def load_metadata(path: Path | None) -> dict[str, DocumentMeta]:
+    return {e.accident_number: e for e in read_manifest(path)} if path else {}
+
+
 def dry_run(
     files: list[Path],
     mode: EmbedInputMode,
     cache: EmbeddingCache,
     batch_size: int,
     budget: DailyBudget,
+    metadata: dict[str, DocumentMeta],
 ) -> int:
     texts: list[str] = []
     failed = 0
     for path in files:
         try:
-            prepared = prepare_file(path, path.read_bytes())
-        except (ParseError, OSError) as exc:
+            prepared = prepare_file(path, path.read_bytes(), metadata.get(path.stem.upper()))
+        except (ParseError, OSError, ValueError) as exc:
             failed += 1
             print(f"{path.name}: FAILED, {exc}")
             continue
@@ -146,20 +157,29 @@ def main(
     if not files:
         print("No .pdf, .md or .txt files found.")
         return EXIT_FAILED
+    if args.manifest is not None and not args.manifest.is_file():
+        print(f"Manifest not found: {args.manifest}")
+        return EXIT_FAILED
+    metadata = load_metadata(args.manifest)
     cache = EmbeddingCache(cache_path)
     own_budget = budget is None
     budget = budget or DailyBudget(get_settings().embedding_ledger_path)
     try:
         if args.dry_run:
-            return dry_run(files, mode, cache, args.batch_size, budget)
+            return dry_run(files, mode, cache, args.batch_size, budget, metadata)
         url = database_url or get_settings().database_url
         with psycopg.connect(url, autocommit=True) as conn:
             print(f"Saving {len(files)} file(s):")
-            summary = save_files(conn, files)
+            summary = save_files(conn, files, metadata=metadata)
             print(
                 f"Saved: {summary.new} new, {summary.existing} already ingested, "
                 f"{len(summary.failed)} failed, {summary.chunks_saved} chunks."
             )
+            if summary.metadata_updated:
+                print(
+                    f"Title and source_url updated: {summary.metadata_updated} "
+                    "(nothing re-embedded)"
+                )
             code = EXIT_FAILED if summary.failed else EXIT_OK
             if args.no_embed:
                 return code

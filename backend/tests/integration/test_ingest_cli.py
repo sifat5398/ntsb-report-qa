@@ -14,6 +14,7 @@ import httpx
 import psycopg
 import pytest
 
+from app.corpus.manifest import ManifestEntry, write_manifest
 from app.embedding.base import EmbeddingError, RawEmbedder
 from app.embedding.budget import DailyBudget
 from app.embedding.fake import FakeEmbedder
@@ -348,3 +349,72 @@ def test_daily_budget_stops_with_code_2_and_the_next_day_resumes(
     assert code2 in (EXIT_OK, EXIT_STOPPED)  # day 2 continues where day 1 stopped
     assert count(conn, "SELECT count(*) FROM chunks WHERE embedding IS NULL") < left
     assert day2.used_today() == sum(seen[calls_day1:]) <= 3
+
+
+def manifest_for_xyz(path: Path, title: str, url: str) -> Path:
+    write_manifest(
+        path,
+        [
+            ManifestEntry(
+                accident_number="XYZ99FA001",
+                title=title,
+                event_date="2019-06-01",
+                source_url=url,
+                path="corpus/XYZ99FA001.pdf",
+                sha256="0" * 64,
+                bytes=1,
+                page_count=1,
+                format="new_template",
+                fatal=True,
+                aircraft_count=1,
+                group="new_template/fatal",
+                selection_rank=7,
+                reason="test",
+            )
+        ],
+    )
+    return path
+
+
+def test_manifest_on_an_ingested_document_updates_only_title_and_source_url(
+    migrated_db: str,
+    conn: psycopg.Connection[tuple[object, ...]],
+    files: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Same content_hash + different manifest metadata: no re-chunk, no re-embed (D-026)."""
+    fakes: list[FakeEmbedder] = []
+
+    def factory(cap: int, budget: DailyBudget) -> RawEmbedder:
+        fakes.append(FakeEmbedder())
+        return fakes[-1]
+
+    assert run(migrated_db, tmp_path, str(files), factory=factory) == EXIT_OK
+    assert fakes[0].requests > 0
+    chunk_rows = "SELECT id, embedded_at, embed_hash, context FROM chunks ORDER BY id"
+    before = conn.execute(chunk_rows.encode()).fetchall()
+    capsys.readouterr()
+
+    url = "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/1/pdf"
+    manifest = manifest_for_xyz(tmp_path / "manifest.csv", "CESSNA 172, N1TS, Testville, AK", url)
+    code = run(migrated_db, tmp_path, "--manifest", str(manifest), str(files), factory=factory)
+    out = capsys.readouterr().out
+    print("\n" + out)
+
+    assert code == EXIT_OK
+    assert fakes[1].requests == 0  # nothing embedded again
+    after = conn.execute(chunk_rows.encode()).fetchall()
+    assert len(after) == len(before) > 0  # no re-chunk
+    assert after == before  # same chunks, same embedded_at, same embed_hash, same context
+    doc = conn.execute(
+        b"SELECT title, source_url, accident_number, status FROM documents"
+        b" WHERE accident_number = 'XYZ99FA001'"
+    ).fetchone()
+    assert doc == ("CESSNA 172, N1TS, Testville, AK", url, "XYZ99FA001", "ready")
+    assert "XYZ99FA001.txt: already ingested (status: ready), title and source_url updated" in out
+    assert scalar(conn, "SELECT title FROM documents WHERE accident_number IS NULL") == "notes"
+
+    capsys.readouterr()
+    assert run(migrated_db, tmp_path, "--manifest", str(manifest), str(files)) == EXIT_OK
+    assert "updated" not in capsys.readouterr().out  # same metadata again: nothing to do

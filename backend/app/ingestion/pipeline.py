@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,6 +28,7 @@ from app.ingestion.parser import SUPPORTED_SUFFIXES, ParseError, parse_pdf, pars
 from app.ingestion.store import (
     DEFAULT_BATCH_SIZE,
     Conn,
+    DocumentMeta,
     EmbedInputMode,
     NewDocument,
     build_context,
@@ -35,6 +36,7 @@ from app.ingestion.store import (
     embed_pending,
     pending_chunks,
     save_document,
+    update_metadata,
 )
 
 # NTSB accident numbers, e.g. ANC21LA073, CEN23FA333 (an optional trailing letter
@@ -60,6 +62,7 @@ class IngestSummary:
     existing: int = 0
     failed: list[tuple[str, str]] = field(default_factory=list)  # (file name, error)
     chunks_saved: int = 0
+    metadata_updated: int = 0  # already ingested; only title and source_url changed
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,17 +109,30 @@ def parse_bytes(path: Path, data: bytes) -> list[Page]:
     raise ParseError(f"Unsupported file type {suffix!r}. Use .pdf, .md or .txt.")
 
 
-def prepare_file(path: Path, data: bytes) -> PreparedFile:
+def check_meta(path: Path, meta: DocumentMeta) -> None:
+    """The embedded context uses the accident number from the file name: never let it change."""
+    own = accident_number_from_name(path)
+    if meta.accident_number != own:
+        raise ValueError(
+            f"metadata is for {meta.accident_number}, but {path.name} is {own or 'not a report'}"
+        )
+
+
+def prepare_file(path: Path, data: bytes, meta: DocumentMeta | None = None) -> PreparedFile:
+    """Parse, clean and chunk. `meta` sets title and source_url, and never the text or context."""
+    if meta is not None:
+        check_meta(path, meta)
     pages = clean_pages(parse_bytes(path, data)).pages
     markdown = path.suffix.lower() == ".md"
     chunks = {name: chunk_pages(pages, cfg, markdown=markdown) for name, cfg in PRESETS.items()}
     if not all(chunks.values()):
         raise ParseError("No text left after cleaning; nothing to index.")
     doc = NewDocument(
-        title=path.stem,
+        title=meta.title if meta else path.stem,
         content_hash=file_hash(data),
         page_count=len(pages),
         accident_number=accident_number_from_name(path),
+        source_url=(meta.source_url or None) if meta else None,
     )
     return PreparedFile(path, doc, chunks)
 
@@ -175,8 +191,18 @@ def estimate(
     )
 
 
-def save_files(conn: Conn, files: Sequence[Path], log: Log = print) -> IngestSummary:
-    """Parse, chunk and save every file. A bad file is reported and skipped."""
+def save_files(
+    conn: Conn,
+    files: Sequence[Path],
+    log: Log = print,
+    metadata: Mapping[str, DocumentMeta] | None = None,
+) -> IngestSummary:
+    """Parse, chunk and save every file. A bad file is reported and skipped.
+
+    `metadata` maps an accident number (from the file name) to its title and
+    source_url. For a file that is already ingested, only those two fields are
+    updated: no re-chunking and no re-embedding (D-026).
+    """
     summary = IngestSummary()
     for i, path in enumerate(files, 1):
         prefix = f"[{i}/{len(files)}] {path.name}:"
@@ -186,15 +212,21 @@ def save_files(conn: Conn, files: Sequence[Path], log: Log = print) -> IngestSum
             summary.failed.append((path.name, f"cannot read file ({exc.strerror})"))
             log(f"{prefix} FAILED, cannot read file ({exc.strerror})")
             continue
+        number = accident_number_from_name(path)
+        meta = metadata.get(number) if metadata and number else None
         row = conn.execute(
             "SELECT status FROM documents WHERE content_hash = %s", (file_hash(data),)
         ).fetchone()
         if row is not None:
             summary.existing += 1
-            log(f"{prefix} already ingested (status: {row[0]}), skipped")
+            if meta is not None and update_metadata(conn, file_hash(data), meta):
+                summary.metadata_updated += 1
+                log(f"{prefix} already ingested (status: {row[0]}), title and source_url updated")
+            else:
+                log(f"{prefix} already ingested (status: {row[0]}), skipped")
             continue
         try:
-            prepared = prepare_file(path, data)
+            prepared = prepare_file(path, data, meta)
         except ParseError as exc:
             summary.failed.append((path.name, str(exc)))
             log(f"{prefix} FAILED, {exc}")

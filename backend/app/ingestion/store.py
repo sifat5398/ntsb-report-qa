@@ -24,7 +24,7 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import UUID
 
 import psycopg
@@ -45,6 +45,17 @@ class NewDocument:
     page_count: int
     accident_number: str | None = None
     source_url: str | None = None
+
+
+class DocumentMeta(Protocol):
+    """Metadata for one report, e.g. a row of data/corpus/manifest.csv (D-026)."""
+
+    @property
+    def accident_number(self) -> str: ...
+    @property
+    def title(self) -> str: ...
+    @property
+    def source_url(self) -> str: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +140,27 @@ def save_document(
             )
         refresh_status(conn, document_id)
     return document_id, created
+
+
+def update_metadata(conn: Conn, content_hash: str, meta: DocumentMeta) -> bool:
+    """Set title and source_url of an ingested document. Chunks and embeddings stay as they are.
+
+    Only a document with the same accident number is touched (the embedded context
+    depends on it). Returns True when something changed.
+    """
+    row = conn.execute(
+        "UPDATE documents SET title = %(title)s, source_url = %(url)s, updated_at = now()"
+        " WHERE content_hash = %(hash)s AND accident_number = %(number)s"
+        " AND (title IS DISTINCT FROM %(title)s OR source_url IS DISTINCT FROM %(url)s)"
+        " RETURNING id",
+        {
+            "title": meta.title,
+            "url": meta.source_url or None,
+            "hash": content_hash,
+            "number": meta.accident_number,
+        },
+    ).fetchone()
+    return row is not None
 
 
 def refresh_status(conn: Conn, document_id: UUID) -> str:
