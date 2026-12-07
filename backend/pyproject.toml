@@ -31,7 +31,9 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra -m 'not integration'"
+pythonpath = ["tests"]
+# netguard: no network except localhost and no real API key, in EVERY test run (D-025)
+addopts = "-ra -m 'not integration' -p netguard -p pytester"
 markers = [
   "integration: needs a real Postgres with pgvector (set TEST_DATABASE_URL)",
 ]
