@@ -16,7 +16,11 @@ from pathlib import Path
 from app.embedding.base import Embedder
 from app.embedding.cache import EmbeddingCache, text_hash
 from app.embedding.gemini import plan_batches
-from app.embedding.ratelimit import DEFAULT_MAX_TOKENS_PER_MIN, estimate_tokens
+from app.embedding.ratelimit import (
+    DEFAULT_MAX_TEXTS_PER_MIN,
+    DEFAULT_MAX_TOKENS_PER_MIN,
+    estimate_tokens,
+)
 from app.ingestion.chunker import PRESETS, Chunk, chunk_pages
 from app.ingestion.cleaner import clean_pages
 from app.ingestion.models import Page
@@ -63,11 +67,12 @@ class Estimate:
     texts: int  # chunk inputs that need embedding
     unique: int  # identical inputs are sent once
     cached: int  # unique inputs already in the disk cache (cost 0)
+    send: int  # TEXTS that will really be sent: what Google's daily and per-minute limits count
     chars: int  # characters that will really be sent
-    requests: int
+    requests: int  # HTTP calls (counted separately by Google; not what the limits count)
     tokens_limiter: int  # our deliberately high estimate (chars / 3)
     tokens_measured: int  # chars / 4.2, the ratio measured on the dashboard
-    minutes_at_limit: float  # lower bound on time, from the limiter's token budget
+    minutes_at_limit: float  # lower bound on time, from the limiter's texts and tokens per minute
 
 
 def find_files(paths: Iterable[Path]) -> list[Path]:
@@ -159,11 +164,14 @@ def estimate(
         texts=len(texts),
         unique=len(unique),
         cached=len(cached),
+        send=len(to_send),
         chars=chars,
         requests=requests,
         tokens_limiter=tokens_limiter,
         tokens_measured=round(chars / MEASURED_CHARS_PER_TOKEN),
-        minutes_at_limit=tokens_limiter / DEFAULT_MAX_TOKENS_PER_MIN,
+        minutes_at_limit=max(
+            tokens_limiter / DEFAULT_MAX_TOKENS_PER_MIN, len(to_send) / DEFAULT_MAX_TEXTS_PER_MIN
+        ),
     )
 
 
@@ -216,7 +224,7 @@ def embed_all(
     """Embed every pending chunk (all documents). Returns how many were embedded."""
 
     def progress(done: int, total: int) -> None:
-        sent = f", HTTP requests so far: {requests_sent()}" if requests_sent else ""
+        sent = f", HTTP calls so far: {requests_sent()}" if requests_sent else ""
         log(f"  embedded {done}/{total} chunks{sent}")
 
     return embed_pending(conn, embedder, mode, batch_size=batch_size, on_batch=progress).embedded

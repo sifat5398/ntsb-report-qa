@@ -4,10 +4,13 @@ Secrets never live in the repo. See .env.example for the names.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "usage.sqlite"
 
 
 class Settings(BaseSettings):
@@ -19,6 +22,8 @@ class Settings(BaseSettings):
     # Embeddings (D-020). The key is a SecretStr: it prints as '**********'.
     gemini_api_key: SecretStr | None = None
     embedding_max_requests_per_run: int = 50
+    # Texts sent per quota day, kept across runs (D-025). Tests point this at a temp file.
+    embedding_ledger_path: Path = DEFAULT_LEDGER_PATH
     # What the embedder sees: "ANC21LA073 | Section\n\n<chunk text>" or the chunk text only.
     # The stored chunk text is identical either way. Compared in Phase 6 (D-020).
     embed_input: Literal["with_context", "text_only"] = "with_context"

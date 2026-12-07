@@ -35,6 +35,10 @@ class DailyQuotaExceeded(EmbeddingError):
     """The provider's daily quota is used up. Retrying today will not help."""
 
 
+class DailyBudgetExceeded(DailyQuotaExceeded):
+    """OUR daily text budget (below Google's limit) is used up. Resume tomorrow."""
+
+
 class RawEmbedder(Protocol):
     model: str
     dimensions: int

@@ -1,8 +1,9 @@
 """Ask questions and show the top chunks of vector, keyword and hybrid side by side.
 
-SPENDS FREE QUOTA: 1 embedding request per question that is not in the disk
-cache yet (asked questions are cached, so asking again costs 0). The request cap
-is set to exactly that number, and the script asks before sending.
+SPENDS FREE QUOTA: 1 HTTP call and 1 text (what Google's daily limit counts) per
+question that is not in the disk cache yet (asked questions are cached, so asking
+again costs 0). The call cap is set to exactly that number, every text is charged
+to the daily budget ledger (D-025), and the script asks before sending.
 
     cd backend && uv run python ../scripts/search.py "What was the probable cause?" "..."
     cd backend && uv run python ../scripts/search.py --max-requests 0 "..."   # cache only
@@ -23,6 +24,7 @@ import psycopg
 
 from app.config import get_settings
 from app.embedding.base import Embedder, EmbeddingError
+from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache, text_hash
 from app.embedding.gemini import GeminiEmbedder
 from app.retrieval.models import ChunkConfig
@@ -58,7 +60,7 @@ def main() -> None:
     if key is None or not key.get_secret_value().strip():
         sys.exit("GEMINI_API_KEY is not set (put it in backend/.env).")
     cache = EmbeddingCache()
-    gemini_probe = GeminiEmbedder(key, max_requests_per_run=0)
+    gemini_probe = GeminiEmbedder(key, max_requests_per_run=0, budget=DailyBudget(None))
     hashes = [text_hash(q) for q in args.questions]
     cached = cache.get_many(gemini_probe.model, gemini_probe.dimensions, "RETRIEVAL_QUERY", hashes)
     uncached = len({h for h in hashes if h not in cached})
@@ -66,12 +68,16 @@ def main() -> None:
     print(
         f"{len(args.questions)} question(s): {uncached} need 1 request each, the rest are cached."
     )
-    print(f"Request cap for this run: {cap}.")
+    budget = DailyBudget(settings.embedding_ledger_path)
+    print(
+        f"Request cap for this run: {cap}. Daily budget: {budget.used_today()} of "
+        f"{budget.limit} texts used today (quota day {budget.quota_day()}, Pacific)."
+    )
     ask = uncached and cap and not args.yes
     if ask and input(f"Type 'yes' to spend up to {cap} request(s): ").strip() != "yes":
         sys.exit("Cancelled. Nothing was sent.")
 
-    gemini = GeminiEmbedder(key, max_requests_per_run=cap)
+    gemini = GeminiEmbedder(key, max_requests_per_run=cap, budget=budget)
     raw = CachedEmbedder(gemini, cache)
     embedder = Embedder(raw)
     config = cast(ChunkConfig, args.config)
@@ -100,8 +106,10 @@ def main() -> None:
     finally:
         cache.close()
     print(
-        f"\nHTTP requests sent: {gemini.requests_sent}; cache hits {raw.hits}, misses {raw.misses}"
+        f"\nHTTP calls sent: {gemini.requests_sent}; texts sent: {gemini.texts_sent}; "
+        f"cache hits {raw.hits}, misses {raw.misses}; budget used today: {budget.used_today()}"
     )
+    budget.close()
 
 
 if __name__ == "__main__":

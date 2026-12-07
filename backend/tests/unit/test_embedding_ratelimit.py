@@ -1,6 +1,16 @@
+"""The limiter counts TEXTS per minute (Google's limits count every text in a batch, D-020)."""
+
+import random
+
 import pytest
 
-from app.embedding.ratelimit import RateLimiter, estimate_tokens
+from app.embedding.gemini import MAX_BATCH_TEXTS, plan_batches
+from app.embedding.ratelimit import (
+    DEFAULT_MAX_TEXTS_PER_MIN,
+    DEFAULT_MAX_TOKENS_PER_MIN,
+    RateLimiter,
+    estimate_tokens,
+)
 
 
 class FakeClock:
@@ -16,50 +26,63 @@ class FakeClock:
         self.now += seconds
 
 
-def make(max_requests: int = 3, max_tokens: int = 100) -> tuple[RateLimiter, FakeClock]:
+def make(max_texts: int = 80, max_tokens: int = 10**9) -> tuple[RateLimiter, FakeClock]:
     clock = FakeClock()
-    return RateLimiter(max_requests, max_tokens, 60.0, clock=clock, sleep=clock.sleep), clock
+    return RateLimiter(max_texts, max_tokens, 60.0, clock=clock, sleep=clock.sleep), clock
 
 
-def test_requests_under_the_limit_do_not_wait() -> None:
-    limiter, clock = make()
-    for _ in range(3):
-        limiter.acquire(10)
+def test_defaults_keep_a_margin_below_googles_100_texts_and_30k_tokens() -> None:
+    assert (DEFAULT_MAX_TEXTS_PER_MIN, DEFAULT_MAX_TOKENS_PER_MIN) == (80, 25_000)
+    assert MAX_BATCH_TEXTS <= DEFAULT_MAX_TEXTS_PER_MIN  # one batch always fits in a minute
+
+
+def test_calls_under_the_limit_do_not_wait() -> None:
+    limiter, clock = make(max_texts=80)
+    for n in (30, 30, 20):
+        limiter.acquire(n, 10)
     assert clock.sleeps == []
 
 
-def test_request_over_the_limit_waits_for_the_window() -> None:
-    limiter, clock = make(max_requests=3)
-    for t in (0.0, 10.0, 20.0):
-        clock.now = t
-        limiter.acquire(1)
-    clock.now = 30.0
-    limiter.acquire(1)  # must wait until the first request (t=0) leaves the window
+def test_two_batches_are_counted_by_their_texts_not_as_two_calls() -> None:
+    # 2 HTTP calls, 90 texts: Google counts 90 against its 100/min, so we must wait.
+    limiter, clock = make(max_texts=80)
+    limiter.acquire(50, 10)
+    clock.now = 10.0
+    limiter.acquire(40, 10)  # 50 + 40 > 80: wait until the first call leaves the window
     assert clock.now == pytest.approx(60.0)
-    assert clock.sleeps == [pytest.approx(30.0)]
+    assert clock.sleeps == [pytest.approx(50.0)]
 
 
 def test_token_budget_also_limits() -> None:
-    limiter, clock = make(max_requests=100, max_tokens=100)
-    limiter.acquire(70)
+    limiter, clock = make(max_texts=80, max_tokens=100)
+    limiter.acquire(1, 70)
     clock.now = 5.0
-    limiter.acquire(40)  # 70 + 40 > 100: wait until t=60
+    limiter.acquire(1, 40)  # 70 + 40 > 100: wait until t=60
     assert clock.now == pytest.approx(60.0)
 
 
-def test_one_request_larger_than_the_budget_is_refused() -> None:
-    limiter, _ = make(max_tokens=100)
+@pytest.mark.parametrize(("texts", "tokens"), [(81, 1), (1, 101), (0, 1)])
+def test_one_call_that_can_never_fit_is_refused(texts: int, tokens: int) -> None:
+    limiter, _ = make(max_texts=80, max_tokens=100)
     with pytest.raises(ValueError):
-        limiter.acquire(101)
+        limiter.acquire(texts, tokens)
 
 
-def test_never_more_than_max_requests_in_any_60s_window() -> None:
-    limiter, clock = make(max_requests=90, max_tokens=10**9)
-    times = []
+def test_never_more_than_max_texts_in_any_60s_window() -> None:
+    limiter, clock = make(max_texts=80)
+    rng = random.Random(7)
+    calls: list[tuple[float, int]] = []
     for _ in range(300):
-        limiter.acquire(1)
-        times.append(clock.now)
-    assert max(sum(1 for t in times if s <= t < s + 60) for s in times) <= 90
+        n = rng.randint(1, 80)
+        limiter.acquire(n, 1)
+        calls.append((clock.now, n))
+    worst = max(sum(n for t, n in calls if s <= t < s + 60) for s, _ in calls)
+    assert 70 < worst <= 80
+
+
+def test_batches_never_exceed_the_per_minute_text_limit() -> None:
+    batches = plan_batches(["short text"] * 500)
+    assert max(len(b) for b in batches) == MAX_BATCH_TEXTS == 80
 
 
 def test_token_estimate_is_on_the_high_side() -> None:

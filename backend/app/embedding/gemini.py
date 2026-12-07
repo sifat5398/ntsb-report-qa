@@ -1,12 +1,18 @@
-"""gemini-embedding-001 over plain HTTPS (httpx), one HTTP request per batch.
+"""gemini-embedding-001 over plain HTTPS (httpx), one HTTP call per batch of texts.
 
-Why not the google-genai SDK: we must count every request we send (free tier:
-1,000 requests/day) and control retries ourselves. See DECISIONS.md D-020.
+Why not the google-genai SDK: we must count everything we send and control
+retries ourselves. See DECISIONS.md D-020.
+
+Quota (measured 2026-12-07, D-020): the free tier's per-minute (100) and daily
+(1,000) limits count TEXTS, every text inside a batch; HTTP calls are counted
+separately. So a batch saves HTTP calls, NOT quota.
 
 Safety:
 - The API key goes in the `x-goog-api-key` header, never in the URL, and is
   removed from every error message.
-- `max_requests_per_run` is a hard cap on HTTP requests, retries included.
+- `max_requests_per_run` is a hard cap on HTTP calls, retries included.
+- Every call is charged to the DailyBudget (texts per quota day, kept on disk)
+  BEFORE it is sent, and the RateLimiter keeps texts and tokens per minute low.
 - 429 / 5xx / network errors are retried with exponential backoff and jitter,
   honouring the server's suggested delay. A daily-quota 429 stops at once.
 """
@@ -29,13 +35,16 @@ from app.embedding.base import (
     TaskType,
     Vector,
 )
-from app.embedding.ratelimit import RateLimiter, estimate_tokens
+from app.embedding.budget import DailyBudget
+from app.embedding.ratelimit import DEFAULT_MAX_TEXTS_PER_MIN, RateLimiter, estimate_tokens
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODEL = "gemini-embedding-001"
 DEFAULT_DIMENSIONS = 768
 DEFAULT_MAX_REQUESTS_PER_RUN = 50
-MAX_BATCH_TEXTS = 100  # not stated in Google's docs; halved automatically if rejected
+# Every text counts toward the per-minute limit, so a batch must fit in one minute's budget.
+# (Google's own maximum per batch is not documented; a rejected batch is halved.)
+MAX_BATCH_TEXTS = DEFAULT_MAX_TEXTS_PER_MIN
 MAX_BATCH_TOKENS = 20_000  # estimated; must stay below the 25K/min limiter budget
 MAX_ATTEMPTS = 5
 MAX_RETRY_DELAY = 120.0
@@ -47,6 +56,7 @@ class GeminiEmbedder:
         self,
         api_key: SecretStr | str,
         *,
+        budget: DailyBudget,
         model: str = DEFAULT_MODEL,
         dimensions: int = DEFAULT_DIMENSIONS,
         max_requests_per_run: int = DEFAULT_MAX_REQUESTS_PER_RUN,
@@ -65,14 +75,16 @@ class GeminiEmbedder:
         self.model = model
         self.dimensions = dimensions
         self.max_requests_per_run = max_requests_per_run
-        self.max_batch_texts = max_batch_texts
-        self.max_batch_tokens = max_batch_tokens
+        self.budget = budget
         self.max_attempts = max_attempts
         self.client = client or httpx.Client(timeout=60.0)
         self.limiter = limiter or RateLimiter()
+        self.max_batch_texts = min(max_batch_texts, self.limiter.max_texts)
+        self.max_batch_tokens = max_batch_tokens
         self.sleep = sleep
         self.jitter = jitter
-        self.requests_sent = 0  # every HTTP request, retries included
+        self.requests_sent = 0  # every HTTP call, retries included
+        self.texts_sent = 0  # every text in those calls (what Google's limits count)
 
     def __repr__(self) -> str:  # never show the key
         return f"GeminiEmbedder(model={self.model!r}, dimensions={self.dimensions})"
@@ -126,8 +138,10 @@ class GeminiEmbedder:
                     f"Request cap reached ({self.max_requests_per_run} per run). "
                     "Progress is saved; run again later to continue."
                 )
-            self.limiter.acquire(tokens)
+            self.budget.reserve(len(batch))  # raises DailyBudgetExceeded, nothing sent
+            self.limiter.acquire(len(batch), tokens)
             self.requests_sent += 1
+            self.texts_sent += len(batch)
             try:
                 response = self.client.post(
                     url, json=body, headers={"x-goog-api-key": self._key.get_secret_value()}

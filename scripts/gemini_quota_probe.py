@@ -7,13 +7,16 @@ SENDS; Google's count is only on the AI Studio usage dashboard. So:
   1. Note "requests today" for gemini-embedding-001 on the dashboard.
   2. Run:   cd backend && uv run python ../scripts/gemini_quota_probe.py
      It sends exactly: 1 batch of 5 texts + 5 single calls (same texts) + 1 query = 7.
-  3. When the dashboard updates: +7 => a batch counts as 1; +11 => it counts as 5.
+  3. When the dashboard updates: "Total requests" +7 (HTTP calls); Rate Limit page
+     RPD +11 (texts). See the RESULT below.
   4. Run:   cd backend && uv run python ../scripts/gemini_quota_probe.py --from-cache
      Must print "HTTP requests sent: 0" (request cap 0: it CANNOT spend quota).
 
-RESULT (2026-12-06, D-020): dashboard went from 0 to 7 requests, so one batch
-call counts as 1 request. Responses contain only `embeddings[].values`; there is
-no usageMetadata (no token counts).
+RESULT (2026-12-06, D-020): the "Total requests" chart went from 0 to 7, so it
+counts HTTP calls. CORRECTED 2026-12-07: the Rate Limit page (RPM / RPD, the
+limits that matter) counts every TEXT, so one run of this probe uses 11 of the
+1,000 texts/day. Responses contain only `embeddings[].values`; there is no
+usageMetadata (no token counts). Run 1 is charged to the daily budget ledger.
 
 Run 1 never reads the cache (otherwise single calls could be cache hits and the
 count would be meaningless); it only writes the results to the cache at the end.
@@ -32,6 +35,7 @@ import httpx
 
 from app.config import get_settings
 from app.embedding.base import EmbeddingError, TaskType, Vector, normalize
+from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache, text_hash
 from app.embedding.gemini import GeminiEmbedder
 from app.embedding.ratelimit import RateLimiter
@@ -92,7 +96,7 @@ class Log:
         print(line)
 
 
-def embedder(log: Log, cap: int) -> GeminiEmbedder:
+def embedder(log: Log, cap: int, budget: DailyBudget) -> GeminiEmbedder:
     key = get_settings().gemini_api_key
     print(f"key present: {'yes' if key and key.get_secret_value().strip() else 'no'}")
     if key is None:
@@ -101,7 +105,12 @@ def embedder(log: Log, cap: int) -> GeminiEmbedder:
         timeout=60.0, event_hooks={"request": [log.on_request], "response": [log.on_response]}
     )
     return GeminiEmbedder(
-        key, max_requests_per_run=cap, max_attempts=1, client=client, limiter=RateLimiter()
+        key,
+        budget=budget,
+        max_requests_per_run=cap,
+        max_attempts=1,
+        client=client,
+        limiter=RateLimiter(),
     )
 
 
@@ -115,13 +124,13 @@ def report(name: str, raw: Vector) -> None:
 def run_live(cache: EmbeddingCache) -> None:
     texts = probe_texts()
     print(
-        f"Run 1 (LIVE, no cache reads). Will send exactly 7 HTTP requests. "
+        f"Run 1 (LIVE, no cache reads). Will send exactly 7 HTTP calls carrying 11 texts. "
         f"Texts: {len(texts)} chunks of {[len(t) for t in texts]} chars + 1 query."
     )
-    if input("Type 'yes' to spend up to 7 requests of free quota: ").strip() != "yes":
+    if input("Type 'yes' to spend 11 of the 1,000 texts/day (7 HTTP calls): ").strip() != "yes":
         sys.exit("Cancelled. Nothing was sent.")
     log = Log()
-    gemini = embedder(log, PROBE_REQUEST_CAP)
+    gemini = embedder(log, PROBE_REQUEST_CAP, DailyBudget(get_settings().embedding_ledger_path))
 
     print("\n[1] one batch call with 5 texts (RETRIEVAL_DOCUMENT)")
     batch = gemini.embed_raw(texts, "RETRIEVAL_DOCUMENT")
@@ -148,7 +157,7 @@ def run_live(cache: EmbeddingCache) -> None:
         f"\nHTTP requests sent (counted by our code): {log.sent}  (embedder count: "
         f"{gemini.requests_sent})"
     )
-    print("Now compare with the dashboard: +7 => batch = 1 request; +11 => batch = 5 requests.")
+    print(f"Texts sent: {gemini.texts_sent} (what the daily limit counts; expected 11).")
 
 
 def save(
@@ -161,7 +170,7 @@ def run_from_cache(cache: EmbeddingCache) -> None:
     texts = probe_texts()
     print("Run 2 (CACHE ONLY). Request cap is 0: a cache miss stops with an error.")
     log = Log()
-    cached = CachedEmbedder(embedder(log, 0), cache)
+    cached = CachedEmbedder(embedder(log, 0, DailyBudget(None)), cache)  # cap 0: cannot send
     try:
         cached.embed_raw(texts, "RETRIEVAL_DOCUMENT")
         cached.embed_raw([QUERY], "RETRIEVAL_QUERY")

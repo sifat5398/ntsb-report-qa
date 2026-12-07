@@ -6,7 +6,13 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from app.embedding.base import DailyQuotaExceeded, EmbeddingError, RequestBudgetExceeded
+from app.embedding.base import (
+    DailyBudgetExceeded,
+    DailyQuotaExceeded,
+    EmbeddingError,
+    RequestBudgetExceeded,
+)
+from app.embedding.budget import DailyBudget
 from app.embedding.gemini import GeminiEmbedder
 from app.embedding.ratelimit import RateLimiter
 
@@ -36,8 +42,10 @@ class Recorder:
 
 def make(recorder: Recorder, **kwargs: object) -> tuple[GeminiEmbedder, list[float]]:
     sleeps: list[float] = []
+    budget = kwargs.pop("budget", None) or DailyBudget(None, 10**6)
     embedder = GeminiEmbedder(
         KEY,
+        budget=budget,  # type: ignore[arg-type]
         dimensions=2,
         client=httpx.Client(transport=httpx.MockTransport(recorder)),
         limiter=RateLimiter(10**6, 10**9, sleep=lambda s: None),
@@ -162,6 +170,31 @@ def test_request_cap_counts_retries_and_stops() -> None:
     assert len(rec.requests) == 2
 
 
+def test_every_text_is_charged_to_the_daily_budget_retries_included() -> None:
+    budget = DailyBudget(None, 100)
+    rec = Recorder(error(503, "Unavailable"), ok)
+    embedder, _ = make(rec, budget=budget)
+    embedder.embed_raw(["a", "b", "c"], "RETRIEVAL_DOCUMENT")  # 2 HTTP calls of 3 texts
+    assert (embedder.requests_sent, embedder.texts_sent, budget.used_today()) == (2, 6, 6)
+
+
+def test_daily_budget_stop_sends_nothing_more() -> None:
+    budget = DailyBudget(None, 5)
+    rec = Recorder(ok)
+    embedder, _ = make(rec, budget=budget, max_batch_texts=3)
+    with pytest.raises(DailyBudgetExceeded, match="3 of 5 texts"):
+        embedder.embed_raw(["a", "b", "c", "d", "e", "f"], "RETRIEVAL_DOCUMENT")
+    assert len(rec.requests) == 1  # the second batch (3 > 2 left) was never sent
+    assert budget.used_today() == 3
+
+
+def test_batch_size_never_exceeds_the_limiters_texts_per_minute() -> None:
+    embedder = GeminiEmbedder(
+        KEY, budget=DailyBudget(None), limiter=RateLimiter(10), max_batch_texts=100
+    )
+    assert embedder.max_batch_texts == 10
+
+
 def test_batch_rejected_as_too_large_is_halved() -> None:
     def picky(request: httpx.Request) -> httpx.Response:
         if len(json.loads(request.content)["requests"]) > 2:
@@ -201,7 +234,7 @@ def test_key_never_appears_in_errors_or_repr(status: int) -> None:
 
 def test_empty_key_is_refused() -> None:
     with pytest.raises(EmbeddingError, match="empty"):
-        GeminiEmbedder("  ")
+        GeminiEmbedder("  ", budget=DailyBudget(None))
 
 
 def test_settings_hide_the_key(monkeypatch: pytest.MonkeyPatch) -> None:

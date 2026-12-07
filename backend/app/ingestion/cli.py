@@ -4,7 +4,8 @@
     make ingest ARGS="../data/raw/samples"
 
 Exit codes: 0 = done, every chunk embedded; 1 = a file failed or embedding
-failed; 2 = stopped by the request cap or the daily quota (run again later).
+failed; 2 = stopped by the request cap, our daily text budget or Google's daily
+quota (progress is saved; run again later, after the daily reset for a budget stop).
 The API key is never printed: it is only passed to GeminiEmbedder, which
 sends it in a header and scrubs it from error messages.
 """
@@ -21,6 +22,7 @@ import psycopg
 
 from app.config import get_settings
 from app.embedding.base import (
+    DailyBudgetExceeded,
     DailyQuotaExceeded,
     Embedder,
     EmbeddingError,
@@ -28,8 +30,10 @@ from app.embedding.base import (
     RequestBudgetExceeded,
     model_id,
 )
+from app.embedding.budget import GOOGLE_DAILY_TEXT_LIMIT, DailyBudget
 from app.embedding.cache import DEFAULT_CACHE_PATH, CachedEmbedder, EmbeddingCache
 from app.embedding.gemini import GeminiEmbedder
+from app.embedding.ratelimit import DEFAULT_MAX_TEXTS_PER_MIN
 from app.ingestion.parser import ParseError
 from app.ingestion.pipeline import (
     MEASURED_CHARS_PER_TOKEN,
@@ -45,14 +49,14 @@ from app.ingestion.pipeline import (
 from app.ingestion.store import DEFAULT_BATCH_SIZE, Conn, EmbedInputMode, coverage
 
 EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
-RawFactory = Callable[[int], RawEmbedder]  # max_requests_per_run -> raw embedder
+RawFactory = Callable[[int, DailyBudget], RawEmbedder]  # (request cap, budget) -> embedder
 
 
-def gemini_factory(max_requests: int) -> RawEmbedder:
+def gemini_factory(max_requests: int, budget: DailyBudget) -> RawEmbedder:
     key = get_settings().gemini_api_key
     if key is None or not key.get_secret_value().strip():
         raise EmbeddingError("GEMINI_API_KEY is not set (put it in backend/.env).")
-    return GeminiEmbedder(key, max_requests_per_run=max_requests)
+    return GeminiEmbedder(key, max_requests_per_run=max_requests, budget=budget)
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -70,15 +74,30 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def describe(est: Estimate, max_requests: int) -> str:
+def describe(est: Estimate, max_requests: int, budget: DailyBudget) -> str:
+    used, limit = budget.used_today(), budget.limit
+    after = used + est.send
     lines = [
         f"  chunk inputs to embed: {est.texts} ({est.unique} unique, {est.cached} already cached)",
+        f"  HTTP calls: {est.requests} (counted separately by Google, not by its limits)",
+        f"  TEXTS to send: {est.send} (each counts 1 toward the 1,000/day and 100/min limits)",
         f"  characters to send: {est.chars:,}",
-        f"  HTTP requests: {est.requests} (1 batch call = 1 request, measured D-020)",
         f"  tokens: ~{est.tokens_measured:,} at {MEASURED_CHARS_PER_TOKEN} chars/token (measured) "
         f"(limiter assumes {est.tokens_limiter:,})",
-        f"  time: at least {est.minutes_at_limit:.1f} min (limiter: 25K estimated tokens/min)",
+        f"  time: at least {est.minutes_at_limit:.1f} min (limiter: "
+        f"{DEFAULT_MAX_TEXTS_PER_MIN} texts/min and 25K estimated tokens/min)",
+        f"  today's budget (quota day {budget.quota_day()}, Pacific time): {used} used + "
+        f"{est.send} = {after} of {limit} texts ({after / limit:.0%}; "
+        f"Google's limit is {GOOGLE_DAILY_TEXT_LIMIT:,})",
     ]
+    if after > limit:
+        reset = budget.resets_at().astimezone()
+        left = budget.remaining()
+        lines.append(
+            f"  NOTE: only {left} text{'' if left == 1 else 's'} left today; the run stops "
+            f"there with exit code 2. Run again after {reset:%Y-%m-%d %H:%M} (your time) "
+            "to continue."
+        )
     if est.requests > max_requests:
         lines.append(
             f"  NOTE: the request cap is {max_requests}; this run stops after it. Run again."
@@ -86,7 +105,13 @@ def describe(est: Estimate, max_requests: int) -> str:
     return "\n".join(lines)
 
 
-def dry_run(files: list[Path], mode: EmbedInputMode, cache: EmbeddingCache, batch_size: int) -> int:
+def dry_run(
+    files: list[Path],
+    mode: EmbedInputMode,
+    cache: EmbeddingCache,
+    batch_size: int,
+    budget: DailyBudget,
+) -> int:
     texts: list[str] = []
     failed = 0
     for path in files:
@@ -100,7 +125,7 @@ def dry_run(files: list[Path], mode: EmbedInputMode, cache: EmbeddingCache, batc
         print(f"{path.name}: {prepared.doc.page_count} pages, chunks: {counts}")
         texts += embed_inputs(prepared, mode)
     print(f"\nDRY RUN (no database writes, no API calls), embed input = {mode}:")
-    print(describe(estimate(texts, cache, batch_size=batch_size), max_requests=10**9))
+    print(describe(estimate(texts, cache, batch_size=batch_size), 10**9, budget))
     print("  (assumes none of these files is in the database yet; the real run orders")
     print("   chunks by document id, so batch boundaries and the request count can differ by 1-2)")
     return EXIT_FAILED if failed else EXIT_OK
@@ -113,6 +138,7 @@ def main(
     cache_path: Path = DEFAULT_CACHE_PATH,
     database_url: str | None = None,
     ask: Callable[[str], str] = input,
+    budget: DailyBudget | None = None,
 ) -> int:
     args = parse_args(argv)
     mode = cast(EmbedInputMode, args.embed_input)
@@ -121,9 +147,11 @@ def main(
         print("No .pdf, .md or .txt files found.")
         return EXIT_FAILED
     cache = EmbeddingCache(cache_path)
+    own_budget = budget is None
+    budget = budget or DailyBudget(get_settings().embedding_ledger_path)
     try:
         if args.dry_run:
-            return dry_run(files, mode, cache, args.batch_size)
+            return dry_run(files, mode, cache, args.batch_size, budget)
         url = database_url or get_settings().database_url
         with psycopg.connect(url, autocommit=True) as conn:
             print(f"Saving {len(files)} file(s):")
@@ -135,10 +163,12 @@ def main(
             code = EXIT_FAILED if summary.failed else EXIT_OK
             if args.no_embed:
                 return code
-            embed_code = embed_step(conn, args, mode, cache, raw_factory, ask)
+            embed_code = embed_step(conn, args, mode, cache, raw_factory, ask, budget)
             return max(code, embed_code)
     finally:
         cache.close()
+        if own_budget:
+            budget.close()
 
 
 def embed_step(
@@ -148,9 +178,10 @@ def embed_step(
     cache: EmbeddingCache,
     raw_factory: RawFactory,
     ask: Callable[[str], str],
+    budget: DailyBudget,
 ) -> int:
     try:
-        raw = raw_factory(args.max_requests)
+        raw = raw_factory(args.max_requests, budget)
     except EmbeddingError as exc:
         print(f"Embedding not started: {exc}")
         return EXIT_FAILED
@@ -165,8 +196,8 @@ def embed_step(
         texts, cache, model=raw.model, dimensions=raw.dimensions, batch_size=args.batch_size
     )
     print(f"\nEmbedding with {model_id(raw)}, embed input = {mode}:")
-    print(describe(est, args.max_requests))
-    needs_ok = est.requests > 0 and not args.yes
+    print(describe(est, args.max_requests, budget))
+    needs_ok = est.send > 0 and not args.yes
     if needs_ok and ask("Type 'yes' to spend this quota: ").strip() != "yes":
         print("Cancelled. Chunks are saved; nothing was sent.")
         return EXIT_STOPPED
@@ -174,9 +205,15 @@ def embed_step(
     def sent() -> int:
         return int(getattr(raw, "requests_sent", 0))
 
+    def texts_sent() -> int:
+        return int(getattr(raw, "texts_sent", 0))
+
     code = EXIT_OK
     try:
         embed_all(conn, embedder, mode, batch_size=args.batch_size, requests_sent=sent)
+    except DailyBudgetExceeded as exc:
+        print(f"Stopped (daily budget): {exc}")
+        code = EXIT_STOPPED
     except (RequestBudgetExceeded, DailyQuotaExceeded) as exc:
         print(f"Stopped: {exc}")
         code = EXIT_STOPPED
@@ -186,7 +223,11 @@ def embed_step(
     except KeyboardInterrupt:
         print("Interrupted. Finished batches are saved; run again to resume.")
         code = EXIT_STOPPED
-    print(f"HTTP requests sent: {sent()}; cache hits: {cached.hits}, misses: {cached.misses}")
+    print(
+        f"HTTP calls sent: {sent()}; texts sent: {texts_sent()}; "
+        f"cache hits: {cached.hits}, misses: {cached.misses}"
+    )
+    print(f"  today's budget: {budget.used_today()} of {budget.limit} texts used")
     report(conn, embedder.model_id, mode)
     return code
 
