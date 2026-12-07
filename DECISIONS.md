@@ -301,3 +301,27 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 **Why:** the chunker stays simple and the same for every report. The duplicates are a retrieval-quality problem, so they are handled where retrieval quality is measured.
 
 **Trade-off:** the index stores and embeds the repeated text. Exact repeats cost no quota (the embedding cache keys on the text, and the context is the same accident number and section), but near-repeats are embedded again. The page count also covers both copies, so a two-aircraft report hits the 25-page limit sooner.
+
+## D-028: HTTP 403 pattern, a slower download pace and a request cap (2026-12-08)
+**What we saw** (counts from the owner's two download runs):
+
+| Run | HTTP requests | HTTP 403 |
+|---|---|---|
+| 1 | 21 | 4 |
+| 2 | 24 | 11 |
+
+The 403s came in between successful downloads, and their share rose from about 1 in 5 to almost 1 in 2.
+
+**Hypothesis (NOT proven):** the server is throttling or blocking our client, not refusing those particular reports. We cannot confirm it from our side. The responses gave no reason, and we did not test it by retrying.
+
+**Decision**
+- **A 403 stays a permanent rejection** for that report (D-026): no retry and no User-Agent change. A run never depends on asking again.
+- **Slower pace:** 15 s plus up to 5 s of random extra between any two requests (was 5 s plus up to 1 s).
+- **`--max-requests N`** stops a run after N HTTP requests. robots.txt, retries and failures all count. Exit code 2 means "run again later".
+- **Two fixes found while adding the cap:**
+  - A stop now keeps the files and failures of the current batch. Before, a 403 just before a stop was lost and would have been requested again.
+  - robots.txt is read once per run. Before, it was read once per selection round, which added requests.
+
+**Consequence:** the corpus **excludes reports the server refused**. They are listed in `data/corpus/rejected.csv` as `download failed: HTTP 403`. This is a selection bias we cannot measure: if the refusals are not random, the corpus is not a fully random sample of the pool. The README states it.
+
+**Trade-off:** fewer requests per hour means a slower corpus build, in exchange for a lower chance of being blocked.

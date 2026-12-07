@@ -22,6 +22,18 @@ make run        # API on http://localhost:8000/healthz
 - [System design](docs/DESIGN.md)
 - [Decision log](DECISIONS.md)
 
+## What the corpus leaves out
+
+The evaluation corpus is about 25 NTSB aviation final reports, chosen by fixed rules and a fixed random seed ([D-026](DECISIONS.md)). It does **not** include:
+
+- reports over 25 pages (most major investigations);
+- data-only reports without a Probable Cause section;
+- scanned reports without a text layer;
+- events before 2008 or after 2025, and every mode other than aviation;
+- reports the NTSB server refused to send (HTTP 403) during download. They are listed in `data/corpus/rejected.csv`. If the server's refusals were not random, the corpus is not a fully random sample ([D-028](DECISIONS.md)).
+
+Results measured on this corpus may not hold for the reports it leaves out.
+
 ## Data and licence
 
 Reports are from the US National Transportation Safety Board. [NTSB text is not subject to copyright](https://www.ntsb.gov/about/Policies); photos and illustrations inside reports may be, so this project uses text only. Code is MIT licensed.
