@@ -269,6 +269,7 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Two aircraft:** only the PDF decides (the (A1)/(A2) tags). But only 370 rows (1.5%) list 2+ aircraft in the export (`Airplane; Airplane`), so picking at random would need about 130 downloads to find 2 more. So the walk first goes through the hinted candidates in the seeded order until 3 two-aircraft reports exist (CEN23FA333 is one). A hint the PDF does not confirm is rejected. Not yet checked: how old-format two-aircraft PDFs are tagged (no sample of that kind).
 - **Every download is checked against its page-1 header:** a PDF whose "Accident Number:" differs from the requested one is rejected. The header also gives date, title and fatal for any sample missing from the exports. All 5 samples are in the exports, so this is a fallback only.
 - **Event year** comes from EventDate, not from the accident number (ERA12FA007 happened on 2011-10-05; NTSB numbers use the fiscal year).
+- **HTTP 403 stays a permanent rejection** (owner's decision, 2026-12-08). The first download run got 403 for 4 of 20 files (ranks 3, 4, 10 and 16, in between successful downloads). We do not retry them and do not change the User-Agent.
 - **A failed download stays rejected** (its row in rejected.csv is read back on the next run), so a run does not depend on network luck. To retry one, delete its row.
 - **Today's sample baseline (measured 2026-12-08, offline):** with `embed_input = with_context`, the 5 samples give 250 unique texts and all 250 are in the embedding cache, so 0 would be sent.
 - **Stable resume:** a candidate with a downloaded PDF is always either accepted or listed in rejected.csv with a reason. When a measured era moves a report into another group, the earlier seeded rank wins the slot.
@@ -288,3 +289,14 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Over 2 days with the 900-texts/day budget (D-025):** about 20 new reports × ~49 texts ≈ 980 texts. Day 1: the ingest stops at the budget with exit code 2. Day 2: the same command finishes. Between the two runs, keyword search can already return chunks that have no vector yet.
 
 **Copyright:** NTSB report text is public domain (https://www.ntsb.gov/about/Policies). Photos in the reports may be copyrighted. We use text only and never commit PDFs. This note goes into the README in Phase 11.
+
+## D-027: Two-aircraft reports repeat their text once per aircraft (2026-12-08)
+**What we found:** older two-aircraft reports have no (A1)/(A2) tags. The PDF holds one full report per aircraft, one after the other, and each copy has its own page-1 header and its own aircraft section. The second copy repeats most of the first. Measured as the share of the second copy's long lines (over 30 characters) that also appear in the first copy: **LAX08FA265 92%** (24 pages, a header on pages 1 and 13) and **DCA12CA021 67%** (11 pages, headers on pages 1 and 6). The aircraft count now also counts the different registrations on `Aircraft Make: ... Registration: ...` lines (commit `fix(corpus): count aircraft...`).
+
+**Decision:** the chunker does not change. Near-duplicate chunks from these reports are expected in the index.
+- **Retrieval (Phase 4/5):** collapse near-duplicate chunks at retrieval time, so one passage does not fill several of the top results.
+- **Golden set (Phase 6):** a citation of any copy of the same text counts as correct.
+
+**Why:** the chunker stays simple and the same for every report. The duplicates are a retrieval-quality problem, so they are handled where retrieval quality is measured.
+
+**Trade-off:** the index stores and embeds the repeated text. Exact repeats cost no quota (the embedding cache keys on the text, and the context is the same accident number and section), but near-repeats are embedded again. The page count also covers both copies, so a two-aircraft report hits the 25-page limit sooner.
