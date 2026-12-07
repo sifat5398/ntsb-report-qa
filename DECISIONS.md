@@ -261,6 +261,16 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Rejections:** every rejected candidate gets a row with its reason in the committed `data/corpus/rejected.csv`, and the next candidate in the seeded order is tried. Nothing is dropped silently. The rejected PDFs stay on disk so the owner can check them. The **first 3 "no Probable Cause" rejections are shown to the owner with their first 15 lines** before the corpus is accepted.
 - **What the corpus leaves out** (for the README): reports over 25 pages (most major investigations), data-only reports without a Probable Cause section, scanned reports without a text layer, events before 2008 or after 2025, and every non-aviation mode.
 
+**Update after reading the real exports (2026-12-07, commit 3)**
+- **Exports:** three CAROL "Download Summary (CSV)" files (aviation, USA, Completed), opened as `utf-8-sig`: A = newest 10,000 events (2017-07..2025-12), B = 2008-2012, C = 2013-2017. Their names and sha256 values are constants in `app/corpus/carol.py`. A changed file stops the run.
+- **Columns** are checked in code (`carol.COLUMNS`, 118-column header), not in a `carol_columns.json` file: the real header is known, so a constant is simpler. A different header stops the run and prints the real one.
+- **Bad rows are rejected, never repaired:** 33 rows have 120 or 121 fields (the columns after Make are shifted), and 16 have an NtsbNo like `WPR20FAMS1`. Measured: 24,393 rows, 49 bad, 309 duplicate Mkeys (all A/C overlap; differences only in list order inside unused columns, 0 conflicts in used columns), **24,035 unique reports**.
+- **Pool per era guess, 2008-2025 (measured):** old fatal 1,568, old non-fatal 7,770, new fatal 2,337, new non-fatal 12,360.
+- **Two aircraft:** only the PDF decides (the (A1)/(A2) tags). But only 370 rows (1.5%) list 2+ aircraft in the export (`Airplane; Airplane`), so picking at random would need about 130 downloads to find 2 more. So the walk first goes through the hinted candidates in the seeded order until 3 two-aircraft reports exist (CEN23FA333 is one). A hint the PDF does not confirm is rejected. Not yet checked: how old-format two-aircraft PDFs are tagged (no sample of that kind).
+- **Every download is checked against its page-1 header:** a PDF whose "Accident Number:" differs from the requested one is rejected. The header also gives date, title and fatal for any sample missing from the exports. All 5 samples are in the exports, so this is a fallback only.
+- **Event year** comes from EventDate, not from the accident number (ERA12FA007 happened on 2011-10-05; NTSB numbers use the fiscal year).
+- **Stable resume:** a candidate with a downloaded PDF is always either accepted or listed in rejected.csv with a reason. When a measured era moves a report into another group, the earlier seeded rank wins the slot.
+
 **Download policy** (`scripts/download_reports.py`, runs only on the owner's Mac; tests never touch the network, see D-025)
 - One request every **5 s** plus up to 1 s of random extra. User-Agent `ntsb-report-qa/0.1 (portfolio research; +https://github.com/sifat5398/ntsb-report-qa)`, with no email.
 - It reads `robots.txt` first. A **404 means allowed**; a rule that disallows the path stops the run; any other error stops the run (we do not assume).
