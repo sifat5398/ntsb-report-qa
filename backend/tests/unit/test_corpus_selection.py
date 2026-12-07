@@ -82,6 +82,23 @@ def groups(plan: Plan) -> Counter[tuple[str, bool]]:
 def test_the_seed_is_the_committed_one() -> None:
     assert SEED == 20261207  # changing it after seeing results would cherry-pick (D-026)
     assert sum(TARGETS.values()) == 25
+    # Owner decision 2026-12-08 (D-028): old-format reports are rare: old 3 + 2, new 10 + 10.
+    assert TARGETS == {
+        ("old_caps", True): 3,
+        ("old_caps", False): 2,
+        ("new_template", True): 10,
+        ("new_template", False): 10,
+    }
+
+
+@pytest.mark.parametrize(
+    ("year", "era"),
+    [(2008, "old_caps"), (2011, "old_caps"), (2012, "new_template"), (2013, "new_template")],
+)
+def test_the_era_guess_follows_the_measured_boundary(year: int, era: str) -> None:
+    # Measured on the 30 PDFs on disk (2026-12-08): every report from 2012 on is new template
+    # (18 of 18); 2008-2011 is mixed (4 old, 5 new), so the year is only a first guess.
+    assert guessed_era(year) == era
 
 
 def test_the_order_depends_only_on_the_seed_not_on_the_input_order() -> None:
@@ -162,15 +179,15 @@ def test_every_kind_of_problem_is_a_rejection_with_its_reason(
 
 def test_a_measured_era_moves_the_report_or_rejects_it_when_that_group_is_full() -> None:
     pool = make_pool()
-    old = [
-        p.candidate
-        for p in select(pool, [], {}).pending
-        if p.candidate and p.group == ("old_caps", False) and not p.candidate.two_aircraft_hint
-    ]
-    assert old[0] is not None
-    known: Known = {old[0].accident_number: facts(old[0], era="new_template")}
-    moved = next(p for p in select(pool, [], known).accepted)
-    assert moved.group == ("new_template", False)
+    # The first plain old-year non-fatal candidate in the seeded order, measured as new template.
+    first = next(
+        c
+        for c in seeded_order(pool)
+        if guessed_era(c.year) == "old_caps" and not c.fatal and not c.two_aircraft_hint
+    )
+    known: Known = {first.accident_number: facts(first, era="new_template")}
+    [moved] = [p for p in select(pool, [], known).accepted if p.candidate == first]
+    assert moved.group == ("new_template", False)  # its measured era, not the year guess
 
     # Fill new_template/non-fatal with checked PDFs first: then the moved report has no room.
     plan, known_all = run_until_done(
@@ -181,7 +198,7 @@ def test_a_measured_era_moves_the_report_or_rejects_it_when_that_group_is_full()
         c
         for rank, c in enumerate(seeded_order(pool), 1)
         if rank > last
-        and c.year <= 2013
+        and guessed_era(c.year) == "old_caps"
         and not c.fatal
         and c.accident_number not in known_all
         and not c.two_aircraft_hint

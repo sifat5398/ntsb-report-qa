@@ -25,16 +25,21 @@ from app.corpus.facts import Era, PdfFacts
 
 SEED = 20261207  # fixed on 2026-12-07 before any result was seen; must NEVER change (D-026)
 FIRST_YEAR, LAST_YEAR = 2008, 2025
-OLD_ERA_LAST_YEAR = 2013  # the first guess only; the era is measured from the text
+# The first guess only; the era is measured from the text. Measured on 30 PDFs (2026-12-08):
+# from 2012 on every report is new template (18 of 18); 2008-2011 is mixed (4 old, 5 new).
+OLD_ERA_LAST_YEAR = 2011
 MAX_PAGES = 25
 MAX_PER_YEAR = 3
 MIN_TWO_AIRCRAFT = 3
 Group = tuple[Era, bool]  # (era, fatal)
+# Owner's decision 2026-12-08 (D-028), made after seeing the measured eras: old-format reports
+# are rare (none from 2012 on) and the 3-per-year limit leaves 12 slots for 2008-2011.
+# Was old 5 + 5, new 8 + 7.
 TARGETS: dict[Group, int] = {
-    ("old_caps", True): 5,
-    ("old_caps", False): 5,
-    ("new_template", True): 8,
-    ("new_template", False): 7,
+    ("old_caps", True): 3,
+    ("old_caps", False): 2,
+    ("new_template", True): 10,
+    ("new_template", False): 10,
 }
 # What we know about a candidate after the download step: its facts, or why it failed.
 Known = Mapping[str, PdfFacts | str]

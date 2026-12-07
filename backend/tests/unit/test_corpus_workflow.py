@@ -16,7 +16,7 @@ from pdf_fixtures import build_pdf
 from app.corpus.carol import COLUMNS, ENCODING, EXPECTED_HEADER_LEN, REPORT_URL, file_sha256
 from app.corpus.download import make_client
 from app.corpus.manifest import read_manifest, read_rejected
-from app.corpus.selection import SEED, TARGETS, group_name
+from app.corpus.selection import SEED, TARGETS, group_name, guessed_era
 from app.corpus.workflow import (
     EXIT_AGAIN,
     EXIT_FAILED,
@@ -47,7 +47,7 @@ def report_pdf(number: str, year: int, fatal: bool, two: bool, probable_cause: b
     ]
     if probable_cause:
         page1 += ["Probable Cause and Findings", "The pilot's failure to maintain control."]
-    heads = OLD if year <= 2013 else NEW
+    heads = OLD if guessed_era(year) == "old_caps" else NEW
     # " " lines: pypdf drops empty lines, and an ALL-CAPS heading needs a blank line around it.
     page2 = [x for h in heads for x in (" ", h, " ", f"{h.title()}: {FILLER}")]
     return build_pdf([page1, page2])

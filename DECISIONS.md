@@ -254,8 +254,10 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
   | old ALL-CAPS style | 5 | 5 | 10 |
   | new template | 8 | 7 | 15 |
 
+  **These targets were changed on 2026-12-08 to old 3 + 2, new 10 + 10 (D-028).**
+
   Further limits: **at least 3 reports involving two aircraft** (if the pool has fewer, the run logs it and carries on), and **at most 3 reports per event year**.
-- **Era:** guessed from the year (2013 or earlier = old), then **measured from the text**. A report is old-format when at least 25% of its section headings are ALL CAPS. Measured on the samples: old ANC10FA064 6/16 and ERA12FA007 8/19; new ANC15FA032 1/14, ANC21LA073 0/11 and CEN23FA333 0/18. A report whose measured era differs from the guess moves to the right group, or is rejected if that group is full.
+- **Era:** guessed from the year (2013 or earlier = old; **changed to 2011 or earlier in D-028**), then **measured from the text**. A report is old-format when at least 25% of its section headings are ALL CAPS. Measured on the samples: old ANC10FA064 6/16 and ERA12FA007 8/19; new ANC15FA032 1/14, ANC21LA073 0/11 and CEN23FA333 0/18. A report whose measured era differs from the guess moves to the right group, or is rejected if that group is full.
 - **Order:** candidates are sorted by accident number, then shuffled with **seed 20261207**. The seed is fixed and **must never change after seeing results**. It is a constant in the code, with no command-line flag. Same export + same seed = same corpus.
 - **Checks after download** (the export cannot tell us these): **at most 25 pages**, a **Probable Cause** section found by our heading detector (this drops data-only reports), and text that can be extracted (not scanned).
 - **Rejections:** every rejected candidate gets a row with its reason in the committed `data/corpus/rejected.csv`, and the next candidate in the seeded order is tried. Nothing is dropped silently. The rejected PDFs stay on disk so the owner can check them. The **first 3 "no Probable Cause" rejections are shown to the owner with their first 15 lines** before the corpus is accepted.
@@ -325,3 +327,24 @@ The 403s came in between successful downloads, and their share rose from about 1
 **Consequence:** the corpus **excludes reports the server refused**. They are listed in `data/corpus/rejected.csv` as `download failed: HTTP 403`. This is a selection bias we cannot measure: if the refusals are not random, the corpus is not a fully random sample of the pool. The README states it.
 
 **Trade-off:** fewer requests per hour means a slower corpus build, in exchange for a lower chance of being blocked.
+
+**Update, 2026-12-08: the era guess and the targets (owner's decision, made after seeing the measured counts below)**
+
+Measured on the 30 PDFs on disk (5 samples and 25 downloads), event year against the era measured from the text:
+
+| Event year | measured old | measured new |
+|---|---|---|
+| 2008 | 2 | 0 |
+| 2009 | 0 | 1 |
+| 2010 | 1 | 2 |
+| 2011 | 1 | 2 |
+| 2012 | 0 | 6 |
+| 2013 | 0 | 3 |
+| 2014-2025 | 0 | 12 |
+
+- **The year guess was wrong for 14 of 30 reports.** That's 9 from 2012-2013, plus 5 from 2009-2011 that no year boundary can fix. The published date does not separate the formats either. ERA12FA007 was published in 2013-10 and is old; WPR09CA332 was published in 2009 and is new.
+- **Era guess:** 2011 or earlier = old (was 2013). Every report from 2012 on measured new (18 of 18). The guess only orders the downloads; the measured era decides the group.
+- **Targets:** old fatal 3 + old non-fatal 2, new fatal 10 + new non-fatal 10 (was 5 + 5 and 8 + 7). The total stays 25, and the seed stays 20261207.
+- **Why:** with old guessed only for 2008-2011 and at most 3 reports per year, all of 2008-2011 has 12 slots. 2010 and 2011 were already full, so old fatal could never pass 3 of 5. Computed offline before choosing: the old targets plus the 2011 boundary give 19 accepted and old fatal stuck at 3 of 5. The new targets give 23 accepted at once (4 PDFs already on disk that had been rejected as "group full" now fit) and 2 planned downloads. That means fewer requests while the 403 rate is rising.
+- **Cost:** the corpus has **5 old-format reports instead of 10**. Results for the old ALL-CAPS format rest on 5 reports and will be reported as weak evidence. It also breaks D-026's rule that targets are fixed before seeing results. This is recorded here as a deliberate exception, with the numbers it was based on.
+
