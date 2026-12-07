@@ -225,3 +225,18 @@ Measured on the 5 sample PDFs with throwaway counting scripts and `scripts/measu
 - **Estimate:** the ingest command prints HTTP calls, **TEXTS to send** (the number the daily limit counts), characters, tokens, minimum time (from both texts/min and tokens/min) and "today's budget: used + this run = total of 900". If the run would cross the budget, a NOTE says where it will stop. An integration test checks the printed text count equals the texts the (mock) API really received and the texts the ledger recorded.
 - **Trade-offs:** the ledger only knows what **this machine** sent through `GeminiEmbedder`; runs elsewhere (another laptop, CI with a real key) are invisible to it, so the dashboard stays the source of truth. A batch that does not fit in what is left of the budget is not sent at all, so up to 79 texts of the day's budget can stay unused. The ledger started empty on 2026-12-07, with no use known that day.
 - **Mutation checks (2026-12-07):** limiter counting HTTP calls instead of texts → 2 limiter tests fail; budget never refusing → 3 unit + 1 integration test fail; `GeminiEmbedder` not charging the budget → 2 unit + 2 integration tests fail. Files restored and compared byte for byte with backups.
+- **Tests can never send a real request (2026-12-07).** `backend/tests/netguard.py` is loaded for **every** pytest run (`-p netguard` in `pyproject.toml`, so it cannot be forgotten):
+  - Any Python socket `connect`/`connect_ex` or DNS lookup for a host that is not localhost raises `NetworkBlocked` (a `RuntimeError`, so httpx does not turn it into a retryable network error) **and** fails the test at teardown, even when the code under test swallows the error.
+  - `GEMINI_API_KEY` is set to `""` for every test (an environment variable wins over `backend/.env`), and `EMBEDDING_LEDGER_PATH` points at the test's temp folder, so tests never see the real key or touch the real ledger.
+  - Not covered: libpq (Postgres) opens its own sockets in C. The test database is local by rule (D-021).
+  - Self-tests use only addresses that cannot reach a real service (192.0.2.1 = TEST-NET-1, `*.invalid`).
+  - Mutation checks: with the patches removed, 4 guard tests fail; with no teardown check, the "swallowed error" test fails; with the key left visible, 2 tests fail. The key never appeared in that failing output: a script compared it with the output without printing it.
+- **Where the 25 "Total requests" came from (investigated 2026-12-07).** These are all the real Gemini calls we can find, from the session logs and the code:
+  - **Quota probe, run 1** (owner; 2026-12-05, Pacific morning): 7 calls, 11 texts.
+  - **Real ingest** (owner; 2026-12-06, Pacific morning): 6 calls, 245 texts.
+  - **`search.py`** (Claude; 2026-12-06 10:06 Pacific): 5 calls, 5 texts.
+  - **Total: 18 calls, 261 texts.**
+  - **Sent nothing:** Claude's offline check of the probe (fake key, a transport that raises, cap 0); the cache-only `search.py` run (cap 0); all dry runs; every test (fake or mock-transport embedders); the keyword-ranking investigation (SQL on stored vectors plus `FakeEmbedder`). Claude ran no other real query.
+  - **7 calls are still unexplained.** On a Pacific quota day, our known texts on the ingest day are 245 + 5 = 250, not 261. The missing 11 texts and 7 calls are exactly one more live run of `gemini_quota_probe.py` (without `--from-cache`) on 2026-12-06.
+  - **Not proven.** There is no local trace (the cache keys would be identical, and the ledger did not exist yet). The dashboard's per-day chart is the way to check: one probe day should show 7 calls and 11 texts.
+  - From now on, every real call goes through the ledger, which records texts and HTTP calls per quota day.
