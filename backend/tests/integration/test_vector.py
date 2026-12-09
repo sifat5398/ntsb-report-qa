@@ -216,3 +216,19 @@ def test_wider_ef_search_returns_the_exact_rows(conn: Conn) -> None:
     exact = vector_search(conn, q, config="small", model_id=MODEL, limit=10, index="exact")
     wide = vector_search(conn, q, config="small", model_id=MODEL, limit=10, ef_search=100)
     assert [h.chunk_id for h in wide] == [h.chunk_id for h in exact]
+
+
+def test_hnsw_path_uses_the_index_on_a_corpus_sized_table(conn: Conn) -> None:
+    """Regression (D-024). With ~700 real chunks the planner chose a bitmap scan
+    on the unique (document_id, chunk_config, chunk_index) btree plus a sort,
+    which is an EXACT search, although enable_seqscan was off. The "hnsw" path
+    must turn bitmap scans off too, or it silently measures exact search."""
+    for n in range(7):
+        save_texts(conn, f"REPORT{n}", texts(f"report {n}", 100))
+    embed_all(conn, EMBEDDER)
+    conn.execute("ANALYZE chunks")
+    q = query_for("REPORT0", texts("report 0", 100)[0])
+    for limit in (10, 51):
+        plan = explain(conn, q, config="small", model_id=MODEL, limit=limit, index="hnsw")
+        print(f"\n{plan}")
+        assert plan_matches(plan, "small", "hnsw")

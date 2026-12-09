@@ -14,8 +14,10 @@ fewer than `limit` rows. Two settings fix this, per query (SET LOCAL):
   graph until enough rows pass the filter, results still in distance order.
 - `hnsw.ef_search = max(40, limit)`: the walk must be at least as wide as the
   number of rows we ask for.
-"hnsw" also sets `enable_seqscan = off`, so on a small table the planner cannot
-silently replace the index with a full scan: "hnsw" always measures the index.
+"hnsw" also sets `enable_seqscan = off` and `enable_sort = off`. Every exact
+plan sorts by distance and HNSW is the only path that does not, so the planner
+cannot silently swap the index for an exact scan (it did with ~700 chunks, via a
+btree bitmap scan, D-024): "hnsw" always measures the index.
 
 Vectors are unit length (Embedder normalizes), so similarity = 1 - cosine
 distance, between -1 and 1.
@@ -98,6 +100,11 @@ def session_settings(
         ),
         sql.SQL("SET LOCAL hnsw.iterative_scan = strict_order").format(),
         sql.SQL("SET LOCAL enable_seqscan = off").format(),
+        # Every exact plan (seq scan, or a btree index/bitmap scan on chunk_config)
+        # needs a Sort by distance; only HNSW returns rows already in that order.
+        # On ~700 real chunks the planner chose a btree bitmap scan + sort while
+        # only seqscan was off (D-024), so the sort itself is switched off.
+        sql.SQL("SET LOCAL enable_sort = off").format(),
     ]
 
 
