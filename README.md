@@ -32,7 +32,9 @@ The evaluation corpus is about 25 NTSB aviation final reports, chosen by fixed r
 - events before 2008 or after 2025, and every mode other than aviation;
 - reports the NTSB server refused to send (HTTP 403) during download. They are listed in `data/corpus/rejected.csv`. If the server's refusals were not random, the corpus is not a fully random sample ([D-028](DECISIONS.md)).
 
-It also has **only 5 reports in the older ALL-CAPS heading format** (3 fatal, 2 non-fatal), with 20 in the current template. The plan was 10 and 15. Old-format reports turned out rarer than expected: none from 2012 on, and fewer than half of those from 2008-2011. With at most 3 reports per event year there was no room for more. This was the owner's decision after seeing the measured counts ([D-028](DECISIONS.md)). Results for the old format therefore rest on 5 reports and are weak evidence.
+It also has **at most 5 reports in the older ALL-CAPS heading format** (target: 3 fatal, 2 non-fatal), with 20 in the current template. The plan was 10 and 15. Old-format reports turned out rarer than expected: none from 2012 on, and fewer than half of those from 2008-2011. With at most 3 reports per event year there was no room for more. This was the owner's decision after seeing the measured counts ([D-028](DECISIONS.md)).
+
+Today 24 of 25 reports are accepted, and **4 are old-format (3 fatal, 1 non-fatal)**. Old-format non-fatal reports are rare even in 2008-2009: 4 of the 5 PDFs from the last download run were 2008-2009 non-fatal reports that measured new-format. There will be one more small download try (DCA09IA017). If it fails, the corpus stays at **24 documents with 4 old-format reports**. Results for the old format rest on 4 or 5 reports and are weak evidence.
 
 Results measured on this corpus may not hold for the reports it leaves out.
 

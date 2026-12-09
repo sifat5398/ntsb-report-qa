@@ -348,3 +348,16 @@ Measured on the 30 PDFs on disk (5 samples and 25 downloads), event year against
 - **Why:** with old guessed only for 2008-2011 and at most 3 reports per year, all of 2008-2011 has 12 slots. 2010 and 2011 were already full, so old fatal could never pass 3 of 5. Computed offline before choosing: the old targets plus the 2011 boundary give 19 accepted and old fatal stuck at 3 of 5. The new targets give 23 accepted at once (4 PDFs already on disk that had been rejected as "group full" now fit) and 2 planned downloads. That means fewer requests while the 403 rate is rising.
 - **Cost:** the corpus has **5 old-format reports instead of 10**. Results for the old ALL-CAPS format rest on 5 reports and will be reported as weak evidence. It also breaks D-026's rule that targets are fixed before seeing results. This is recorded here as a deliberate exception, with the numbers it was based on.
 
+**Update, 2026-12-09: the third download run and a stop rule**
+
+| Run | HTTP requests | HTTP 403 | PDFs saved |
+|---|---|---|---|
+| 3 | 8 | 2 | 5 |
+
+- **Result:** 24 of 25 accepted (committed in `data/corpus/`). One **old-format non-fatal** slot is still open (1 of 2).
+- **4 of the 5 PDFs from this run** (CEN09CA302, MIA08CA061, MIA08CA087, WPR09CA182) are **2008-2009 non-fatal reports that measured new-format**. They are in rejected.csv as "group new_template/non-fatal is full (measured era differs ...)". The fifth, WPR22FA256, filled the last new-fatal slot.
+- **What it shows:** true old-format non-fatal reports are rare even in 2008-2009. Of the 6 non-fatal PDFs from those two years on disk, only 1 measured old (DEN08LA150). Non-fatal reports from that time seem to have moved to the new template earlier than fatal ones. This is an observation on 6 files, not a measured rate.
+- **Stop rule (owner's decision):** one more small run, `download_reports.py --max-requests 8`, for the next candidate in the seeded order, **DCA09IA017** (rank 115, confirmed by the offline selection script). If that run does not give an accepted old-format non-fatal report, **we accept 4 old-format reports and 24 documents and stop downloading.** No further runs and no target changes.
+- **Why:** each extra run costs requests while the 403 rate is high, and most 2008-2009 non-fatal downloads turn out new-format, so the expected gain per request is small. One more old report would not turn weak evidence into strong evidence.
+- **Cost if we stop at 24:** old-format results rest on 4 reports (3 fatal, 1 non-fatal). That is weak evidence, and the README states it.
+
