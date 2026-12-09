@@ -100,12 +100,16 @@ class AnswerResult:
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
+class QuestionError(ValueError):
+    """The question itself is not acceptable (HTTP 422). Other ValueErrors are bugs."""
+
+
 def check_question(question: str) -> str:
     q = question.strip()
     if not q:
-        raise ValueError("The question is empty")
+        raise QuestionError("The question is empty")
     if len(q) > MAX_QUESTION_CHARS:
-        raise ValueError(f"The question is longer than {MAX_QUESTION_CHARS} characters")
+        raise QuestionError(f"The question is longer than {MAX_QUESTION_CHARS} characters")
     return q
 
 

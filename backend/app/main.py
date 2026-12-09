@@ -1,10 +1,14 @@
-"""FastAPI entry point. Only a health check for now; real endpoints come in later phases."""
+"""FastAPI entry point: health check and POST /v1/ask (Phase 5). Uploads come later."""
 
 from fastapi import FastAPI
 
 from app import __version__
+from app.api import errors
+from app.api.ask import router as ask_router
 
 app = FastAPI(title="NTSB RAG", version=__version__)
+errors.install(app)
+app.include_router(ask_router)
 
 
 @app.get("/healthz")
