@@ -1,0 +1,1245 @@
+{
+  "date": "2026-12-09",
+  "set": "questions",
+  "git": {
+    "commit": "5a7d45840f112e76cd6ef32252ca5c07a0a9f8e6",
+    "dirty": false
+  },
+  "k": [
+    10,
+    50
+  ],
+  "ef_search_arg": null,
+  "near_tie": 0.001,
+  "pass_rule": {
+    "10": {
+      "min_mean": 0.99,
+      "min_query": 0.9
+    },
+    "50": {
+      "min_mean": 0.98,
+      "min_query": null
+    }
+  },
+  "presets": {
+    "small": {
+      "embedded_chunks": 716,
+      "embedding_model": "gemini-embedding-001@768",
+      "plans": {
+        "exact": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=293.19..293.22 rows=10 width=32)",
+            "  ->  Sort  (cost=293.19..294.90 rows=685 width=32)",
+            "        Sort Key: ((embedding <=> '[query vector]'::vector))",
+            "        ->  Seq Scan on chunks  (cost=0.00..278.39 rows=685 width=32)",
+            "              Filter: ((chunk_config = 'small'::text) AND (embedding_model = 'gemini-embedding-001@768'::text))"
+          ]
+        },
+        "hnsw": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=658.27..682.47 rows=10 width=32)",
+            "  ->  Index Scan using chunks_embedding_hnsw_small on chunks  (cost=658.27..2315.46 rows=685 width=32)",
+            "        Order By: (embedding <=> '[query vector]'::vector)",
+            "        Filter: (embedding_model = 'gemini-embedding-001@768'::text)"
+          ]
+        }
+      },
+      "k": {
+        "10": {
+          "k": 10,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 40,
+          "median_ms": {
+            "exact": 6.207791622728109,
+            "hnsw": 6.459499942138791
+          }
+        },
+        "50": {
+          "k": 50,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 50,
+          "median_ms": {
+            "exact": 5.503521068021655,
+            "hnsw": 6.293020909652114
+          }
+        }
+      },
+      "per_query": [
+        {
+          "query": "Why did the Beaver floatplane crash near Ketchikan in 2010?",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What caused the Cessna 207 crash near Bethel in 2015?",
+          "expected": [
+            "ANC15FA032"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did ice play a part in the Caravan accident near Fairbanks?",
+          "expected": [
+            "ANC21LA073"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why couldn't the Quickie climb properly after takeoff in Ashtabula?",
+          "expected": [
+            "CEN11LA527"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What happened to the crop duster at Kenmare in North Dakota?",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 150 hit trees right after taking off from Rockville?",
+          "expected": [
+            "CEN16FA216"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What went wrong during the go-around of the Cessna 305 in Sioux Falls?",
+          "expected": [
+            "CEN22LA245"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the gyroplane and the helicopter collide at Oshkosh?",
+          "expected": [
+            "CEN23FA333"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which airliner ran into a stopped Boeing 757 while taxiing in Atlanta?",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What was the 737 captain doing when things went wrong while taxiing at Dallas/Fort Worth?",
+          "expected": [
+            "DCA21LA137"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the engine of the Weatherly sprayer quit near Atkinson?",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the pilot lose control of the P210 during takeoff at Cambridge?",
+          "expected": [
+            "ERA10CA276"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 207 crash on approach to Matinicus Island?",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Did investigators find anything wrong with the engine of the ag plane that crashed in Myakka?",
+          "expected": [
+            "ERA16LA130"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Was the Mooney crash into the water off Cape May on purpose?",
+          "expected": [
+            "ERA19FA184"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What kind of weather did the Caravan pilot fly into near Pierson in 2025?",
+          "expected": [
+            "ERA25FA119"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did a Cessna and a Cirrus end up hitting each other near Rock Springs?",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Qualt's engine lose power near Sonoma?",
+          "expected": [
+            "WPR11LA039"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What went wrong when someone started the Piper Arrow's engine by hand in San Diego?",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What role did the wind play in the Maule accident at Bishop?",
+          "expected": [
+            "WPR13CA012"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 320 stall near Eagle Mountain?",
+          "expected": [
+            "WPR18FA186"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What happened after the Twin Bonanza lost its right engine near Riverside?",
+          "expected": [
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What did the hot air balloon hit in Albuquerque in 2021?",
+          "expected": [
+            "WPR21FA242"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the Skymaster crash near Gold Hill with one engine not working?",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which of these accidents were midair collisions?",
+          "expected": [
+            "CEN23FA333",
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "In which accidents did the engine lose power without investigators finding out why?",
+          "expected": [
+            "ERA16LA130",
+            "WPR11LA039",
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Did drugs or carbon monoxide play a part in any of these crashes?",
+          "expected": [
+            "ANC15FA032",
+            "WPR21FA242"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which pilots lost directional control on the runway?",
+          "expected": [
+            "CEN12LA344",
+            "CEN22LA245",
+            "ERA10CA276",
+            "WPR13CA012"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which crashes happened because the airplane stalled?",
+          "expected": [
+            "ERA12FA007",
+            "WPR18FA186",
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What's a good recipe for banana bread?",
+          "expected": [],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        }
+      ],
+      "verdict": {
+        "passed": true,
+        "reasons": []
+      }
+    },
+    "large": {
+      "embedded_chunks": 434,
+      "embedding_model": "gemini-embedding-001@768",
+      "plans": {
+        "exact": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=285.36..285.38 rows=10 width=32)",
+            "  ->  Sort  (cost=285.36..286.40 rows=416 width=32)",
+            "        Sort Key: ((embedding <=> '[query vector]'::vector))",
+            "        ->  Seq Scan on chunks  (cost=0.00..276.37 rows=416 width=32)",
+            "              Filter: ((chunk_config = 'large'::text) AND (embedding_model = 'gemini-embedding-001@768'::text))"
+          ]
+        },
+        "hnsw": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=657.84..684.33 rows=10 width=32)",
+            "  ->  Index Scan using chunks_embedding_hnsw_large on chunks  (cost=657.84..1759.80 rows=416 width=32)",
+            "        Order By: (embedding <=> '[query vector]'::vector)",
+            "        Filter: (embedding_model = 'gemini-embedding-001@768'::text)"
+          ]
+        }
+      },
+      "k": {
+        "10": {
+          "k": 10,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 40,
+          "median_ms": {
+            "exact": 4.3302292469888926,
+            "hnsw": 4.9759577959775925
+          }
+        },
+        "50": {
+          "k": 50,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 50,
+          "median_ms": {
+            "exact": 3.5292080137878656,
+            "hnsw": 4.164041485637426
+          }
+        }
+      },
+      "per_query": [
+        {
+          "query": "Why did the Beaver floatplane crash near Ketchikan in 2010?",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What caused the Cessna 207 crash near Bethel in 2015?",
+          "expected": [
+            "ANC15FA032"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did ice play a part in the Caravan accident near Fairbanks?",
+          "expected": [
+            "ANC21LA073"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why couldn't the Quickie climb properly after takeoff in Ashtabula?",
+          "expected": [
+            "CEN11LA527"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What happened to the crop duster at Kenmare in North Dakota?",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 150 hit trees right after taking off from Rockville?",
+          "expected": [
+            "CEN16FA216"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What went wrong during the go-around of the Cessna 305 in Sioux Falls?",
+          "expected": [
+            "CEN22LA245"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the gyroplane and the helicopter collide at Oshkosh?",
+          "expected": [
+            "CEN23FA333"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which airliner ran into a stopped Boeing 757 while taxiing in Atlanta?",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What was the 737 captain doing when things went wrong while taxiing at Dallas/Fort Worth?",
+          "expected": [
+            "DCA21LA137"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the engine of the Weatherly sprayer quit near Atkinson?",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the pilot lose control of the P210 during takeoff at Cambridge?",
+          "expected": [
+            "ERA10CA276"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 207 crash on approach to Matinicus Island?",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Did investigators find anything wrong with the engine of the ag plane that crashed in Myakka?",
+          "expected": [
+            "ERA16LA130"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Was the Mooney crash into the water off Cape May on purpose?",
+          "expected": [
+            "ERA19FA184"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What kind of weather did the Caravan pilot fly into near Pierson in 2025?",
+          "expected": [
+            "ERA25FA119"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did a Cessna and a Cirrus end up hitting each other near Rock Springs?",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Qualt's engine lose power near Sonoma?",
+          "expected": [
+            "WPR11LA039"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What went wrong when someone started the Piper Arrow's engine by hand in San Diego?",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What role did the wind play in the Maule accident at Bishop?",
+          "expected": [
+            "WPR13CA012"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Why did the Cessna 320 stall near Eagle Mountain?",
+          "expected": [
+            "WPR18FA186"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What happened after the Twin Bonanza lost its right engine near Riverside?",
+          "expected": [
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What did the hot air balloon hit in Albuquerque in 2021?",
+          "expected": [
+            "WPR21FA242"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "How did the Skymaster crash near Gold Hill with one engine not working?",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which of these accidents were midair collisions?",
+          "expected": [
+            "CEN23FA333",
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "In which accidents did the engine lose power without investigators finding out why?",
+          "expected": [
+            "ERA16LA130",
+            "WPR11LA039",
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Did drugs or carbon monoxide play a part in any of these crashes?",
+          "expected": [
+            "ANC15FA032",
+            "WPR21FA242"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which pilots lost directional control on the runway?",
+          "expected": [
+            "CEN12LA344",
+            "CEN22LA245",
+            "ERA10CA276",
+            "WPR13CA012"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "Which crashes happened because the airplane stalled?",
+          "expected": [
+            "ERA12FA007",
+            "WPR18FA186",
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "What's a good recipe for banana bread?",
+          "expected": [],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        }
+      ],
+      "verdict": {
+        "passed": true,
+        "reasons": []
+      }
+    }
+  },
+  "questions_file": "eval/ann_check/questions.csv",
+  "pgvector": "0.8.7",
+  "plans_ok": true
+}
