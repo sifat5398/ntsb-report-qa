@@ -10,6 +10,7 @@ from psycopg import sql
 from app.embedding.base import Embedder
 from app.embedding.fake import FakeEmbedder
 from app.ingestion.store import Conn, embed_input, to_pgvector
+from app.retrieval.ann_check import explain, plan_matches
 from app.retrieval.models import CHUNK_CONFIGS, ChunkConfig
 from app.retrieval.vector import (
     VectorIndex,
@@ -188,3 +189,30 @@ def test_similarities_for_given_chunks(conn: Conn) -> None:
 def test_non_autocommit_connection_is_refused(migrated_db: str) -> None:
     with psycopg.connect(migrated_db) as c, pytest.raises(ValueError, match="autocommit"):
         vector_search(c, [0.0] * 768, config="small", model_id=MODEL, limit=5)
+
+
+@pytest.mark.parametrize("config", ["small", "large"])
+def test_ann_check_explain_proves_which_path_runs(conn: Conn, config: ChunkConfig) -> None:
+    # The same SQL and session settings vector_search uses, with real values (D-024).
+    corpus = texts("alpha", 30)
+    save_texts(conn, "REPORT1", corpus, configs=("small", "large"))
+    embed_all(conn, EMBEDDER)
+    q = query_for("REPORT1", corpus[0])
+    plans = {
+        index: explain(conn, q, config=config, model_id=MODEL, limit=10, index=index)
+        for index in ("exact", "hnsw")
+    }
+    print(f"\n{plans['exact']}\n{plans['hnsw']}")
+    assert plan_matches(plans["exact"], config, "exact")
+    assert plan_matches(plans["hnsw"], config, "hnsw")
+    assert not plan_matches(plans["hnsw"], config, "exact")
+
+
+def test_wider_ef_search_returns_the_exact_rows(conn: Conn) -> None:
+    corpus = texts("alpha", 60)
+    save_texts(conn, "REPORT1", corpus)
+    embed_all(conn, EMBEDDER)
+    q = query_for("REPORT1", corpus[3])
+    exact = vector_search(conn, q, config="small", model_id=MODEL, limit=10, index="exact")
+    wide = vector_search(conn, q, config="small", model_id=MODEL, limit=10, ef_search=100)
+    assert [h.chunk_id for h in wide] == [h.chunk_id for h in exact]
