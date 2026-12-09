@@ -80,8 +80,8 @@ def valid_set() -> tuple[list[GoldenQuestion], list[GoldenQuestion]]:
             unanswerable_kind="detail_missing", related_reports=("AAA10FA001",), author="claude",
         ),
         GoldenQuestion(
-            "G008", "dev", "in_domain", "What is a METAR?",
-            unanswerable_kind="general_knowledge", author="claude",
+            "G008", "dev", "in_domain", "What did the repair cost?",
+            unanswerable_kind="detail_missing", related_reports=("BBB11LA002",), author="claude",
         ),
     ]  # fmt: skip
     split = assign_split(qs)
@@ -306,3 +306,15 @@ def test_a_seen_question_in_test_is_caught() -> None:
     dev, test = valid_set()
     test = [replace(test[0], seen=True), *test[1:]]
     assert any(test[0].id in e and "seen question must be in dev" in e for e in check(dev, test))
+
+
+def test_in_domain_questions_split_evenly_within_each_kind() -> None:
+    kinds = ["not_in_corpus"] * 8 + ["detail_missing"] * 10 + ["general_knowledge"] * 6
+    qs = [
+        GoldenQuestion(f"G{i:03}", "dev", "in_domain", f"Q{i}?", unanswerable_kind=kind)  # type: ignore[arg-type]
+        for i, kind in enumerate(kinds, 1)
+    ]
+    split = assign_split(qs)
+    for kind, half in (("not_in_corpus", 4), ("detail_missing", 5), ("general_knowledge", 3)):
+        dev = [q for q in qs if q.unanswerable_kind == kind and split[q.id] == "dev"]
+        assert len(dev) == half, kind

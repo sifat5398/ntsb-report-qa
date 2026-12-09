@@ -523,7 +523,7 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
   - Why at least 40 characters: half of the quote (20 characters) must still be a meaningful overlap.
 - **Wording rule:** no question may share a run of **5 words** with any report (lower case, punctuation ignored). Copied wording would favour keyword search.
 - **Split:**
-  - 50/50 within each type; seed `20261210`.
+  - 50/50 within each type, and within each `in_domain` kind, so dev and test hold the same mix of hard cases; seed `20261210`. (The first draft split by type only and put 7 of the 10 `detail_missing` questions in test, but only 2 of the 6 `general_knowledge` ones.)
   - Questions used in an earlier run (`seen`) go to dev only. These are the 10 Phase 5 smoke questions, reused in dev by the owner's decision.
   - The other 20 HNSW-check questions are not reused, and no test question repeats one of them.
   - The checker fails if a question was moved between files by hand.

@@ -18,9 +18,9 @@ serves both chunk presets. A retrieved chunk is a HIT for an evidence quote when
 it contains at least half of the quote's characters (is_hit). Text that a report
 repeats (D-027) is found in every copy, so every copy counts.
 
-Split: 50/50 by type with a fixed seed. Questions used in an earlier run
-(`seen`, e.g. the Phase 5 smoke questions) go to dev only. Nothing here touches
-the network or the database.
+Split: 50/50 by type (and by kind within in_domain) with a fixed seed. Questions
+used in an earlier run (`seen`, e.g. the Phase 5 smoke questions) go to dev only.
+Nothing here touches the network or the database.
 """
 
 from __future__ import annotations
@@ -247,19 +247,25 @@ def _id(q: GoldenQuestion) -> str:
 
 
 def assign_split(questions: Sequence[GoldenQuestion], seed: int = SPLIT_SEED) -> dict[str, Split]:
-    """50/50 per type. Seen questions go to dev; the rest are shuffled with a fixed seed
-    (sorted by id first, so file order does not matter) and fill dev up to half."""
+    """50/50 per type, and per kind within in_domain, so dev and test hold the same mix of
+    hard cases. Seen questions go to dev; the rest are shuffled with a fixed seed (sorted by
+    id first, so file order does not matter) and fill dev up to half."""
     out: dict[str, Split] = {}
-    for qtype in get_args(QuestionType):
-        group = sorted((q for q in questions if q.type == qtype), key=_id)
+    strata = sorted({(q.type, q.unanswerable_kind or "") for q in questions})
+    for qtype, kind in strata:
+        name = f"{qtype}/{kind}" if kind else qtype
+        group = sorted(
+            (q for q in questions if (q.type, q.unanswerable_kind or "") == (qtype, kind)),
+            key=_id,
+        )
         if len(group) % 2:
-            raise GoldenFormatError(f"{qtype}: {len(group)} questions cannot split 50/50")
+            raise GoldenFormatError(f"{name}: {len(group)} questions cannot split 50/50")
         seen = [q for q in group if q.seen]
         rest = [q for q in group if not q.seen]
         n_dev = len(group) // 2 - len(seen)
         if n_dev < 0:
-            raise GoldenFormatError(f"{qtype}: {len(seen)} seen questions do not fit in dev")
-        random.Random(f"{seed}:{qtype}").shuffle(rest)
+            raise GoldenFormatError(f"{name}: {len(seen)} seen questions do not fit in dev")
+        random.Random(f"{seed}:{name}").shuffle(rest)
         for q in seen + rest[:n_dev]:
             out[q.id] = "dev"
         for q in rest[n_dev:]:
