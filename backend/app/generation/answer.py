@@ -94,6 +94,7 @@ class AnswerResult:
     tokens_in: int | None = None
     tokens_out: int | None = None
     cached: bool = False
+    finish_reason: str | None = None  # MAX_TOKENS explains a cut-off invalid_output
     output_error: str | None = None
     quote_failures: list[QuoteFailure] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
@@ -149,6 +150,7 @@ def answer_from_retrieval(
     result.timings_ms["generate"] = round((time.perf_counter() - start) * 1000, 2)
     result.model, result.cached = reply.model, reply.cached
     result.tokens_in, result.tokens_out = reply.tokens_in, reply.tokens_out
+    result.finish_reason = reply.finish_reason
 
     try:
         parsed = parse_answer(reply.text)
@@ -270,6 +272,7 @@ def log_record(result: AnswerResult) -> dict[str, object]:
         "cached": result.cached,
         "tokens_in": result.tokens_in,
         "tokens_out": result.tokens_out,
+        "finish_reason": result.finish_reason,
         "citations": len(result.citations),
         "output_error": result.output_error,
         "quote_failures": [asdict(f) for f in result.quote_failures],

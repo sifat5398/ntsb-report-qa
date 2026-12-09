@@ -37,8 +37,16 @@ class DailyBudget:
         limit: int = DEFAULT_DAILY_TEXT_BUDGET,
         *,
         now: Callable[[], datetime] = utc_now,
+        unit: str = "texts",
+        provider_limit: int = GOOGLE_DAILY_TEXT_LIMIT,
     ) -> None:
-        """`path=None` keeps the ledger in memory (tests, and calls that can never send)."""
+        """`path=None` keeps the ledger in memory (tests, and calls that can never send).
+
+        `unit` and `provider_limit` only change the stop message: the answer model
+        uses the same ledger to count requests (D-029).
+        """
+        self.unit = unit
+        self.provider_limit = provider_limit
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
@@ -93,8 +101,9 @@ class DailyBudget:
     def stop_message(self, used: int, texts: int) -> str:
         reset = self.resets_at()
         return (
-            f"Daily text budget reached: {used} of {self.limit} texts already sent on quota day "
-            f"{self.quota_day()} (Pacific time; Google's limit is {GOOGLE_DAILY_TEXT_LIMIT:,}), "
+            f"Daily {self.unit[:-1]} budget reached: {used} of {self.limit} {self.unit} already "
+            f"sent on quota day {self.quota_day()} (Pacific time; Google's limit is "
+            f"{self.provider_limit:,}), "
             f"and the next call needs {texts}. Progress is saved. Run again after "
             f"{reset:%Y-%m-%d %H:%M %Z} ({reset.astimezone():%Y-%m-%d %H:%M} your time)."
         )

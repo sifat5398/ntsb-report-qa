@@ -11,6 +11,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "usage.sqlite"
+DEFAULT_ANSWER_LEDGER_PATH = DEFAULT_LEDGER_PATH.with_name("answer_usage.sqlite")
 
 
 class Settings(BaseSettings):
@@ -27,6 +28,16 @@ class Settings(BaseSettings):
     # What the embedder sees: "ANC21LA073 | Section\n\n<chunk text>" or the chunk text only.
     # The stored chunk text is identical either way. Compared in Phase 6 (D-020).
     embed_input: Literal["with_context", "text_only"] = "with_context"
+
+    # Answer model (D-029). The model id is set after the probe; no default on purpose.
+    answer_model: str | None = None
+    answer_schema_field: Literal["responseJsonSchema", "responseSchema"] = "responseJsonSchema"
+    answer_max_requests_per_run: int = 20
+    # Requests per quota day, kept across runs (450 of Google's 500). Tests use a temp file.
+    answer_ledger_path: Path = DEFAULT_ANSWER_LEDGER_PATH
+    answer_daily_request_budget: int = 450
+    # Layer (a), D-029: OFF (None) until Phase 6 calibrates it on the dev split.
+    refusal_min_similarity: float | None = None
 
 
 @lru_cache

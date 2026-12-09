@@ -26,6 +26,7 @@ class ModelReply:
     tokens_in: int | None = None  # as reported by the provider; None if not reported
     tokens_out: int | None = None
     cached: bool = False  # True when the reply came from the disk cache (no request sent)
+    finish_reason: str | None = None  # e.g. STOP, MAX_TOKENS, SAFETY (provider's words)
 
 
 class ModelError(Exception):
