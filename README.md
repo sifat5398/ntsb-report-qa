@@ -38,6 +38,10 @@ Today 24 of 25 reports are accepted, and **4 are old-format (3 fatal, 1 non-fata
 
 Results measured on this corpus may not hold for the reports it leaves out.
 
+## Privacy
+
+Answers are written by Google's Gemini API on its **free tier**. On the free tier, Google may use the prompts it receives to improve its products. A prompt contains the visitor's question and passages from the reports. **Do not type personal or confidential information into questions.** The demo will tell every visitor that their questions are sent to Google ([D-029](DECISIONS.md)).
+
 ## Data and licence
 
 Reports are from the US National Transportation Safety Board. [NTSB text is not subject to copyright](https://www.ntsb.gov/about/Policies); photos and illustrations inside reports may be, so this project uses text only. Code is MIT licensed.
