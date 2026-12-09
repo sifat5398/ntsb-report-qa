@@ -1,5 +1,7 @@
-"""RetrievedChunk objects for generation unit tests (no database)."""
+"""Helpers for generation tests: RetrievedChunk objects, model replies, source labels."""
 
+import json
+import re
 from uuid import UUID, uuid5
 
 from app.retrieval.service import RetrievalResult, RetrievedChunk
@@ -57,8 +59,6 @@ def make_retrieval(chunks: list[RetrievedChunk], question: str = "Why?") -> Retr
 
 def reply(*claims: tuple[str, list[tuple[str, str]]], answerable: bool = True) -> str:
     """The model's JSON: claims as (text, [(source, quote), ...])."""
-    import json
-
     return json.dumps(
         {
             "answerable": answerable,
@@ -68,3 +68,11 @@ def reply(*claims: tuple[str, list[tuple[str, str]]], answerable: bool = True) -
             ],
         }
     )
+
+
+def label_of(prompt: str, phrase: str) -> str:
+    """The source label whose block contains `phrase` (what a good model would cite)."""
+    for match in re.finditer(r"<<<SOURCE (S\d+) (\w+)>>>(.*?)<<<END \1 \2>>>", prompt, re.S):
+        if phrase in match.group(3):
+            return match.group(1)
+    raise AssertionError(f"{phrase!r} is in no source")

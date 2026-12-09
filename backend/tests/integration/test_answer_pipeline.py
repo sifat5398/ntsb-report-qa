@@ -2,14 +2,13 @@
 model (no network). These check the pipeline and its refusals, not the real
 model's judgement: that is measured in Phase 6."""
 
-import re
 from collections.abc import Iterator
 from uuid import uuid4
 
 import psycopg
 import pytest
 from corpus import chunk_ids, embed_all, save_texts
-from gen_fixtures import reply
+from gen_fixtures import label_of, reply
 
 from app.embedding.base import Embedder
 from app.embedding.fake import FakeEmbedder
@@ -35,14 +34,6 @@ def report(conn: Conn) -> list[object]:
     doc = save_texts(conn, "ANC21LA073", [*OTHERS, TARGET])
     embed_all(conn, EMBEDDER)
     return list(chunk_ids(conn, doc))
-
-
-def label_of(prompt: str, phrase: str) -> str:
-    """The source label whose block contains `phrase` (what a good model would cite)."""
-    for match in re.finditer(r"<<<SOURCE (S\d+) (\w+)>>>(.*?)<<<END \1 \2>>>", prompt, re.S):
-        if phrase in match.group(3):
-            return match.group(1)
-    raise AssertionError(f"{phrase!r} is in no source")
 
 
 def test_answer_cites_the_right_chunk_and_page(conn: Conn, report: list[object]) -> None:
