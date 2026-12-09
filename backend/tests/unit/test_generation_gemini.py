@@ -239,3 +239,24 @@ def test_factory_needs_key_and_model(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert (cached.model_id, raw.max_requests_per_run, raw.budget.limit) == (MODEL, 3, 450)
     assert cached.settings == raw.settings_key()
     cache.close()
+
+
+def test_every_failed_attempt_is_recorded_with_status_and_wait() -> None:
+    rec = Recorder(error(503, "overloaded"), httpx.ReadTimeout("slow"), ok())
+    model, sleeps = make(rec)
+    model.generate("s", "p", ANSWER_SCHEMA)
+    first, second = model.failed_attempts
+    assert (first.attempt, first.status, first.delay_s) == (1, 503, 2.0)
+    assert first.cause.startswith("HTTP 503: overloaded")
+    assert (second.attempt, second.status, second.delay_s) == (2, None, 4.0)
+    assert second.cause == "network error (ReadTimeout)"
+    assert sleeps == [2.0, 4.0] and model.requests_sent == 3
+
+
+def test_failures_that_stop_are_recorded_without_a_wait() -> None:
+    for response in (DAILY, error(400, "bad schema"), error(500, "down")):
+        model, _ = make(Recorder(response))
+        with pytest.raises(ModelError):
+            model.generate("s", "p", ANSWER_SCHEMA)
+        assert model.failed_attempts[-1].delay_s is None
+        assert model.failed_attempts[-1].status == response.status_code

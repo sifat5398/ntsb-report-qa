@@ -17,9 +17,12 @@ chosen model accepts it is what the probe (scripts/answer_probe.py) checks;
 
 from __future__ import annotations
 
+import json
+import logging
 import random
 import time
 from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 import httpx
@@ -44,6 +47,17 @@ MAX_ATTEMPTS = 3
 MAX_RETRY_DELAY = 60.0
 
 SchemaField = Literal["responseJsonSchema", "responseSchema"]
+log = logging.getLogger("ntsb.answer.gemini")
+
+
+@dataclass(frozen=True, slots=True)
+class FailedAttempt:
+    """One HTTP call that did not return an answer (each counts toward the caps)."""
+
+    attempt: int  # 1-based, within one generate() call
+    cause: str  # "HTTP 429: ...", "HTTP 503: ...", "network error (ReadTimeout)"
+    status: int | None  # None for a timeout or another network error
+    delay_s: float | None  # the wait before the next attempt; None when it gave up
 
 
 def answer_budget(path: Any, limit: int = DEFAULT_DAILY_REQUEST_BUDGET) -> DailyBudget:
@@ -87,6 +101,7 @@ class GeminiAnswerModel:
         self.requests_sent = 0
         self.last_finish_reason: str | None = None
         self.last_usage: dict[str, Any] = {}
+        self.failed_attempts: list[FailedAttempt] = []  # every failed call of this run
 
     def __repr__(self) -> str:  # never show the key
         return f"GeminiAnswerModel(model={self.model!r})"
@@ -143,18 +158,28 @@ class GeminiAnswerModel:
                 problem = f"HTTP {response.status_code}: {self._scrub(error.get('message', ''))}"
                 if response.status_code == 429:
                     if _is_daily_quota(error):
+                        self._record(attempt, problem, None)
                         raise ModelUnavailable(f"Gemini daily quota used up. {problem}")
                     delay = _suggested_delay(response, error) or self._backoff(attempt)
                 elif response.status_code >= 500:
                     delay = _suggested_delay(response, error) or self._backoff(attempt)
                 else:
+                    self._record(attempt, problem, None)
                     raise ModelError(f"Gemini request failed, not retried. {problem}")
+            last = attempt == self.max_attempts or delay > MAX_RETRY_DELAY
+            self._record(attempt, problem, None if last else delay)
             if attempt == self.max_attempts:
                 break
             if delay > MAX_RETRY_DELAY:
                 raise ModelUnavailable(f"Gemini asked us to wait {delay:.0f}s. {problem}", delay)
             self.sleep(delay)
         raise ModelUnavailable(f"Gemini failed after {self.max_attempts} attempts. {problem}")
+
+    def _record(self, attempt: int, problem: str, delay: float | None) -> None:
+        status = int(problem[5:8]) if problem.startswith("HTTP ") else None
+        event = FailedAttempt(attempt, problem[:200], status, delay)
+        self.failed_attempts.append(event)
+        log.warning(json.dumps({"event": "answer_attempt_failed", **asdict(event)}))
 
     def _backoff(self, attempt: int) -> float:
         return float(2**attempt) * (0.75 + 0.5 * self.jitter())
