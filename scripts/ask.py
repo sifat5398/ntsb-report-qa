@@ -1,0 +1,255 @@
+"""Ask questions through the real answer() pipeline and print answers, citations
+and the refusal counts (D-029). A manual smoke test, NOT an evaluation (Phase 6).
+
+    cd backend && uv run python ../scripts/ask.py "Why did N97HA lose control?"
+    cd backend && uv run python ../scripts/ask.py --questions-file ../eval/ann_check/questions.csv \
+        --pick 1,3,5,8,10,13,15,22,25,30
+    ... --dry-run     preflight only: sends NOTHING (no embedding, no answer request)
+
+SPENDS FREE QUOTA, and asks first:
+- embedding: 1 text per question whose vector is not in the disk cache;
+- answer model: 1 request per question whose prompt is not in the answer cache,
+  0 for a refusal before the model (no_chunks, low_evidence).
+When every question vector is cached, the preflight retrieves offline and counts
+the answer requests EXACTLY; otherwise the count is an upper bound. The request
+caps are set to exactly those numbers (retries count), so a run can never send
+more; a rerun of the same questions costs 0.
+
+Exit codes: 0 = every question answered or refused; 1 = an error;
+2 = cancelled or stopped (cap, daily budget, provider unavailable).
+The API key is never printed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import json
+import sys
+from pathlib import Path
+
+import psycopg
+
+from app.config import get_settings
+from app.embedding.base import Embedder, EmbeddingError
+from app.embedding.budget import DailyBudget
+from app.embedding.cache import CachedEmbedder, EmbeddingCache, text_hash
+from app.embedding.gemini import GeminiEmbedder
+from app.generation.answer import (
+    AnswerResult,
+    answer_from_retrieval,
+    check_question,
+    log_record,
+)
+from app.generation.cache import AnswerCache, CachedAnswerModel
+from app.generation.gemini import GeminiAnswerModel, answer_budget
+from app.generation.model import ModelError, ModelUnavailable
+from app.generation.prompt import build_prompt
+from app.retrieval.service import RetrievalResult, retrieve
+
+EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
+
+
+def load_questions(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
+    """(question, expected accident numbers). --pick uses 1-based row numbers."""
+    if not args.questions_file:
+        return [(q, []) for q in args.questions]
+    with args.questions_file.open(newline="", encoding="utf-8") as f:
+        rows = [
+            (r["question"], [n for n in r["expected"].split(";") if n]) for r in csv.DictReader(f)
+        ]
+    if args.pick:
+        picks = [int(p) for p in args.pick.split(",")]
+        bad = [p for p in picks if not 1 <= p <= len(rows)]
+        if bad:
+            raise SystemExit(f"--pick out of range 1..{len(rows)}: {bad}")
+        rows = [rows[p - 1] for p in picks]
+    return rows
+
+
+def show(n: int, result: AnswerResult, expected: list[str]) -> None:
+    print(f"\n=== Q{n}: {result.question}")
+    r = result.retrieval
+    top = f"{result.top_similarity:.3f}" if result.top_similarity is not None else "-"
+    print(
+        f"    top cosine {top}; collapsed {len(r.collapsed)}; model {result.model}; "
+        f"cached {result.cached}; tokens {result.tokens_in}/{result.tokens_out}; "
+        f"finish {result.finish_reason}"
+    )
+    if result.refused:
+        print(f"    REFUSED: {result.refusal_reason}")
+        if result.output_error:
+            print(f"      parser: {result.output_error}")
+        for f in result.quote_failures:
+            where = f" (found in {', '.join(f.found_in)})" if f.found_in else ""
+            print(
+                f"      bad quote {f.source} {f.problem}, fuzzy {f.fuzzy_ratio}{where}: {f.quote!r}"
+            )
+    else:
+        print(f"    ANSWER: {result.answer}")
+        for c in result.citations:
+            print(f"      [{c.n}] {c.accident_number} p.{c.page} ({c.section}): {c.quote!r}")
+    if expected:
+        cited = sorted({c.accident_number or "" for c in result.citations})
+        hit = bool(set(cited) & set(expected))
+        print(f"    expected {';'.join(expected)}; cited {cited or '-'}; overlap: {hit}")
+    else:
+        print("    expected: none (off-topic)")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("questions", nargs="*")
+    parser.add_argument("--questions-file", type=Path)
+    parser.add_argument("--pick", help="row numbers of the questions file, e.g. 1,3,30")
+    parser.add_argument("--strategy", choices=["vector", "hybrid"], default="hybrid")
+    parser.add_argument("--config", choices=["small", "large"], default="small")
+    parser.add_argument("--k", type=int, default=10)
+    parser.add_argument("--no-collapse", action="store_true")
+    parser.add_argument("--model", help="override ANSWER_MODEL")
+    parser.add_argument("--dry-run", action="store_true", help="preflight only, send nothing")
+    parser.add_argument("--yes", action="store_true", help="do not ask before spending")
+    parser.add_argument("--out", type=Path, help="write one JSON log record per question")
+    args = parser.parse_args()
+    questions = [(check_question(q), e) for q, e in load_questions(args)]
+    if not questions:
+        parser.error("give questions or --questions-file")
+
+    settings = get_settings()
+    key = settings.gemini_api_key
+    model_id = args.model or settings.answer_model
+    if key is None or not key.get_secret_value().strip():
+        print("GEMINI_API_KEY is not set (put it in backend/.env).")
+        return EXIT_FAILED
+    if not model_id:
+        print("No answer model: set ANSWER_MODEL in backend/.env or pass --model.")
+        return EXIT_FAILED
+
+    emb_cache, ans_cache = EmbeddingCache(), AnswerCache()
+    emb_budget = DailyBudget(settings.embedding_ledger_path)
+    ans_budget = answer_budget(settings.answer_ledger_path, settings.answer_daily_request_budget)
+    probe_embedder = GeminiEmbedder(key, max_requests_per_run=0, budget=DailyBudget(None))
+    hashes = [text_hash(q) for q, _ in questions]
+    have = emb_cache.get_many(
+        probe_embedder.model, probe_embedder.dimensions, "RETRIEVAL_QUERY", hashes
+    )
+    texts_needed = len({h for h in hashes if h not in have})
+    collapse = not args.no_collapse
+
+    def retriever(cap: int) -> tuple[Embedder, GeminiEmbedder]:
+        raw = GeminiEmbedder(key, max_requests_per_run=cap, budget=emb_budget)
+        return Embedder(CachedEmbedder(raw, emb_cache)), raw
+
+    answer_raw = GeminiAnswerModel(
+        key,
+        model=model_id,
+        budget=ans_budget,
+        max_requests_per_run=0,
+        schema_field=settings.answer_schema_field,
+    )
+    model = CachedAnswerModel(answer_raw, ans_cache, answer_raw.settings_key())
+    code = EXIT_OK
+    try:
+        with psycopg.connect(settings.database_url, autocommit=True) as conn:
+            retrievals: list[RetrievalResult] | None = None
+            if texts_needed == 0:  # offline preflight: exact answer-request count
+                embedder, _ = retriever(0)
+                retrievals = [
+                    retrieve(
+                        conn,
+                        embedder,
+                        q,
+                        args.strategy,
+                        config=args.config,
+                        k=args.k,
+                        collapse=collapse,
+                    )
+                    for q, _ in questions
+                ]
+                needed = 0
+                for r in retrievals:
+                    if r.chunks:
+                        p = build_prompt(r.question, r.chunks)
+                        needed += ans_cache.get(model.key(p.system, p.user)) is None
+                exact = "exactly"
+            else:
+                needed, exact = len(questions), "at most"
+            print(
+                f"{len(questions)} question(s), model {model_id}, {args.strategy}/{args.config}, "
+                f"k={args.k}, collapse={collapse}.\n"
+                f"Embedding texts to send: {texts_needed} (today {emb_budget.used_today()} of "
+                f"{emb_budget.limit} used).\n"
+                f"Answer requests to send: {exact} {needed} (today {ans_budget.used_today()} of "
+                f"{ans_budget.limit} used; quota day {ans_budget.quota_day()}, Pacific)."
+            )
+            if args.dry_run:
+                print("Dry run: nothing was sent.")
+                return EXIT_OK
+            spend = texts_needed + needed
+            if spend and not args.yes:
+                prompt = (
+                    f"Type 'yes' to send up to {texts_needed} text(s) and {needed} request(s): "
+                )
+                if input(prompt).strip() != "yes":
+                    print("Cancelled. Nothing was sent.")
+                    return EXIT_STOPPED
+            embedder, emb_raw = retriever(texts_needed)
+            answer_raw.max_requests_per_run = needed
+            reasons: collections.Counter[str] = collections.Counter()
+            out = args.out.open("w", encoding="utf-8") if args.out else None
+            try:
+                for n, (q, expected) in enumerate(questions, 1):
+                    r = (
+                        retrievals[n - 1]
+                        if retrievals
+                        else retrieve(
+                            conn,
+                            embedder,
+                            q,
+                            args.strategy,
+                            config=args.config,
+                            k=args.k,
+                            collapse=collapse,
+                        )
+                    )
+                    result = answer_from_retrieval(
+                        q, r, model, min_similarity=settings.refusal_min_similarity
+                    )
+                    show(n, result, expected)
+                    reasons[result.refusal_reason or "answered"] += 1
+                    if out:
+                        out.write(json.dumps(log_record(result)) + "\n")
+            except (ModelUnavailable, EmbeddingError) as exc:
+                print(f"\nStopped: {exc}")
+                code = EXIT_STOPPED
+            except ModelError as exc:
+                print(f"\nFailed: {exc}")
+                code = EXIT_FAILED
+            finally:
+                if out:
+                    out.close()
+            done = sum(reasons.values())
+            refused = done - reasons["answered"]
+            print(
+                f"\nDone {done} of {len(questions)}: "
+                + ", ".join(f"{k} {v}" for k, v in sorted(reasons.items()))
+            )
+            if done:
+                print(f"Refusal rate: {refused}/{done} = {refused / done:.0%}")
+            print(
+                f"Sent: {emb_raw.texts_sent} embedding text(s), {answer_raw.requests_sent} answer "
+                f"request(s); answer cache hits {model.hits}, misses {model.misses}.\n"
+                f"Budgets today: embedding {emb_budget.used_today()} of {emb_budget.limit} texts, "
+                f"answers {ans_budget.used_today()} of {ans_budget.limit} requests."
+            )
+            return code
+    finally:
+        emb_cache.close()
+        ans_cache.close()
+        emb_budget.close()
+        ans_budget.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
