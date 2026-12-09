@@ -1,0 +1,55 @@
+{
+  "seed": 20261207,
+  "years": [
+    2008,
+    2025
+  ],
+  "targets": {
+    "old_caps/fatal": 3,
+    "old_caps/non-fatal": 2,
+    "new_template/fatal": 10,
+    "new_template/non-fatal": 10
+  },
+  "exports": [
+    {
+      "name": "carol_export_A_newest_10000.csv",
+      "sha256": "b2b819a451f229aeb33f9659c88fdcb9c66eebec6566f8f3193ca264b9ba08f3",
+      "rows": 10000,
+      "valid_rows": 9986
+    },
+    {
+      "name": "carol_export_B_2008-2012.csv",
+      "sha256": "1abbc9ee459c18b7236c40cce13f09bd59e7eba7dc4d0461a9341a100d6fdd9d",
+      "rows": 8048,
+      "valid_rows": 8030
+    },
+    {
+      "name": "carol_export_C_2013-2017.csv",
+      "sha256": "f65438f89f05fcda4b3ea89c51dfa7d66bf8860e7a054e91bd8c54ea00eb39d2",
+      "rows": 6345,
+      "valid_rows": 6328
+    }
+  ],
+  "bad_rows": {
+    "120 fields, expected 119 (shifted columns)": 28,
+    "121 fields, expected 119 (shifted columns)": 5,
+    "NtsbNo does not look like ERA12FA007": 16
+  },
+  "duplicate_mkeys": 309,
+  "duplicate_conflicts": 0,
+  "unique_reports": 24035,
+  "pool_by_guessed_group": {
+    "new_template/fatal": 2816,
+    "new_template/non-fatal": 14753,
+    "old_caps/fatal": 1089,
+    "old_caps/non-fatal": 5377,
+    "two-aircraft hint": 370
+  },
+  "status": {
+    "accepted": 24,
+    "still_to_download": 1,
+    "rejected": 28,
+    "complete": false
+  },
+  "notes": []
+}

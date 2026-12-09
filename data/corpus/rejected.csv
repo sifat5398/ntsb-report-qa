@@ -1,0 +1,29 @@
+accident_number,event_date,source_url,group,selection_rank,reason
+CEN22LA435,2022-08-19,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/106011/pdf,new_template/non-fatal,3,download failed: HTTP 403
+CEN14LA451,2014-08-23,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/89942/pdf,new_template/non-fatal,4,download failed: HTTP 403
+ERA17LA092,2017-01-21,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/94634/pdf,new_template/non-fatal,10,download failed: HTTP 403
+WPR10FA277,2010-06-02,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/76204/pdf,old_caps/fatal,16,download failed: HTTP 403
+WPR13CA016,2012-10-17,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/85360/pdf,new_template/non-fatal,17,group new_template/non-fatal is full
+CHI08CA247,2008-08-09,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/68760/pdf,old_caps/non-fatal,25,download failed: HTTP 403
+ERA12TA515,2012-08-18,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/84730/pdf,new_template/non-fatal,26,group new_template/non-fatal is full
+CEN12CA416,2012-06-28,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/84165/pdf,new_template/non-fatal,32,group new_template/non-fatal is full
+WPR09CA332,2009-07-06,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/74227/pdf,new_template/non-fatal,34,group new_template/non-fatal is full (measured era differs from the 2009 guess)
+CEN13LA252,2013-05-01,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/86794/pdf,new_template/non-fatal,44,group new_template/non-fatal is full
+CEN13CA336,2013-06-02,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/87151/pdf,new_template/non-fatal,47,group new_template/non-fatal is full
+NYC08LA293,2008-08-27,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/68952/pdf,old_caps/non-fatal,48,download failed: HTTP 403
+ANC12CA091,2012-08-18,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/84776/pdf,new_template/non-fatal,50,download failed: HTTP 403
+NYC08CA115,2008-02-23,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/67594/pdf,old_caps/non-fatal,51,download failed: HTTP 403
+CEN13CA035,2012-10-10,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/85475/pdf,new_template/non-fatal,55,download failed: HTTP 403
+MIA08CA061,2008-02-16,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/67530/pdf,new_template/non-fatal,64,group new_template/non-fatal is full (measured era differs from the 2008 guess)
+CEN09CA532,2009-08-16,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/74552/pdf,old_caps/non-fatal,66,download failed: HTTP 403
+DFW08CA067,2008-02-09,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/67494/pdf,old_caps/non-fatal,76,download failed: HTTP 403
+ERA22FA076,2021-11-24,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/104318/pdf,new_template/fatal,78,download failed: HTTP 403
+CEN09CA302,2009-05-16,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/73858/pdf,new_template/non-fatal,84,group new_template/non-fatal is full (measured era differs from the 2009 guess)
+MIA08CA087,2008-04-06,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/67766/pdf,new_template/non-fatal,102,group new_template/non-fatal is full (measured era differs from the 2008 guess)
+WPR09CA182,2009-04-04,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/73606/pdf,new_template/non-fatal,108,group new_template/non-fatal is full (measured era differs from the 2009 guess)
+WPR09FA347,2009-07-15,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/74299/pdf,old_caps/fatal,125,download failed: HTTP 403
+WPR09FA316,2009-06-28,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/74154/pdf,old_caps/fatal,213,download failed: HTTP 403
+NYC08LA222,2008-06-20,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/68274/pdf,old_caps/fatal,243,download failed: HTTP 403
+ERA09FA303,2009-05-25,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/73892/pdf,old_caps/fatal,312,download failed: HTTP 403
+CEN13FA259,2013-05-05,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/86826/pdf,new_template/fatal,360,group new_template/fatal is full
+WPR10FA078,2009-12-10,https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/75154/pdf,old_caps/fatal,421,download failed: HTTP 403
