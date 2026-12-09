@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid5
 
-from app.retrieval.service import RetrievedChunk
+from app.retrieval.service import RetrievalResult, RetrievedChunk
 
 NS = UUID("00000000-0000-0000-0000-000000000000")
 
@@ -35,4 +35,36 @@ def make_chunk(
         vector_rank=rank,
         keyword_rank=None,
         keyword_score=None,
+    )
+
+
+def make_retrieval(chunks: list[RetrievedChunk], question: str = "Why?") -> RetrievalResult:
+    return RetrievalResult(
+        question=question,
+        strategy="hybrid",
+        config="small",
+        k=10,
+        index="auto",
+        embedding_model="fake-embedding@768",
+        chunks=chunks,
+        vector_candidates=tuple(c.chunk_id for c in chunks),
+        keyword_candidates=(),
+        keyword_stems=(),
+        keyword_and_matches=0,
+        collapse=True,
+    )
+
+
+def reply(*claims: tuple[str, list[tuple[str, str]]], answerable: bool = True) -> str:
+    """The model's JSON: claims as (text, [(source, quote), ...])."""
+    import json
+
+    return json.dumps(
+        {
+            "answerable": answerable,
+            "claims": [
+                {"text": t, "citations": [{"source": s, "quote": q} for s, q in cites]}
+                for t, cites in claims
+            ],
+        }
     )
