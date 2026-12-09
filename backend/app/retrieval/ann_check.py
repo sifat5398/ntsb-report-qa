@@ -37,6 +37,7 @@ PASS_RULE: dict[int, tuple[float, float | None]] = {10: (0.99, 0.90), 50: (0.98,
 NEAR_TIE = 0.001
 
 _ACCIDENT_NUMBER = re.compile(r"^[A-Z]{3}\d{2}[A-Z]{2}\d{3}[A-Z]?$")
+_VECTOR_LITERAL = re.compile(r"'\[[^\]]*\]'")
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +157,8 @@ def explain(
         for statement in session_settings(index, limit, ef_search):
             conn.execute(statement)
         rows = conn.execute(sql.SQL("EXPLAIN ") + vector_query(config), params).fetchall()
-    return "\n".join(str(r[0]) for r in rows)
+    plan = "\n".join(str(r[0]) for r in rows)
+    return _VECTOR_LITERAL.sub("'[query vector]'", plan)  # 768 numbers are noise in a plan
 
 
 def plan_matches(plan: str, config: ChunkConfig, index: VectorIndex) -> bool:
