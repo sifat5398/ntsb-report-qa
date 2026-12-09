@@ -1,0 +1,1222 @@
+{
+  "date": "2026-12-09",
+  "set": "stored",
+  "git": {
+    "commit": "e4c74474dea264a554c16ed1f6cd6c4243cfb44b",
+    "dirty": false
+  },
+  "k": [
+    10,
+    50
+  ],
+  "ef_search_arg": null,
+  "near_tie": 0.001,
+  "pass_rule": {
+    "10": {
+      "min_mean": 0.99,
+      "min_query": 0.9
+    },
+    "50": {
+      "min_mean": 0.98,
+      "min_query": null
+    }
+  },
+  "presets": {
+    "small": {
+      "embedded_chunks": 716,
+      "embedding_model": "gemini-embedding-001@768",
+      "plans": {
+        "exact": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=293.19..293.22 rows=10 width=32)",
+            "  ->  Sort  (cost=293.19..294.90 rows=685 width=32)",
+            "        Sort Key: ((embedding <=> '[query vector]'::vector))",
+            "        ->  Seq Scan on chunks  (cost=0.00..278.39 rows=685 width=32)",
+            "              Filter: ((chunk_config = 'small'::text) AND (embedding_model = 'gemini-embedding-001@768'::text))"
+          ]
+        },
+        "hnsw": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=658.27..682.47 rows=10 width=32)",
+            "  ->  Index Scan using chunks_embedding_hnsw_small on chunks  (cost=658.27..2315.46 rows=685 width=32)",
+            "        Order By: (embedding <=> '[query vector]'::vector)",
+            "        Filter: (embedding_model = 'gemini-embedding-001@768'::text)"
+          ]
+        }
+      },
+      "k": {
+        "10": {
+          "k": 10,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 40,
+          "median_ms": {
+            "exact": 5.078770453110337,
+            "hnsw": 5.347687052562833
+          }
+        },
+        "50": {
+          "k": 50,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 51,
+          "median_ms": {
+            "exact": 5.759583553299308,
+            "hnsw": 6.627500057220459
+          }
+        }
+      },
+      "per_query": [
+        {
+          "query": "chunk c13e6822-938a-4053-b458-4395ab6844b1",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk e13ebc60-8790-470c-b0b1-9f0986e50ffe",
+          "expected": [
+            "ERA25FA119"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk cb376b44-a381-4dc2-9ee5-a72586788496",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 1e7766c5-d5ed-4c39-8c01-ba26b6edad44",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 85e90491-cfb0-41b4-9bec-553515ddb097",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 39b44c2a-231e-4726-870c-cbf4ab28abfe",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 8b3af4d9-dd0e-424f-8ceb-a978dd394768",
+          "expected": [
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk c1bce00b-6698-48f5-a93e-a7fc7d66dc86",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 96a2741a-8d4e-423a-afd4-13f74620f2f9",
+          "expected": [
+            "CEN23FA333"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 0e64fb49-8c8a-4b57-997a-144d7d9fcebd",
+          "expected": [
+            "ANC15FA032"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 4d421194-0742-4dab-94f3-786c6e0b53a2",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 3880fb6e-5615-4f71-8d7b-5d54a7e9a857",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk ee8038fd-f708-44d8-a565-d7ba5b6650c2",
+          "expected": [
+            "ERA25FA119"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk ac4e3847-f7d9-4096-8250-f7d1c6ae4935",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 76ba98b1-3f37-45f5-a33a-fc8f2a03f647",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 31c7f04b-8a2b-461f-ab02-f6e576d43396",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk c6c88681-a49e-43e1-ac93-d0fc5d33f99a",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk ab574074-fbef-4d97-9dcb-6f02390b1a86",
+          "expected": [
+            "ERA19FA184"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 755b8114-dfff-42f8-9185-e3c9b3a2863f",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk f1cb6fbe-49b5-4ab6-aff1-615cd5fec642",
+          "expected": [
+            "WPR11LA039"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk dad32c65-ad53-46ee-89fb-5703085c2ffb",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 4c702843-9fad-4a40-aed9-f6d4af2e00a6",
+          "expected": [
+            "CEN11LA527"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 669aa1a0-81d0-40a9-adf6-537a76e09e8b",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk ff012a22-3b84-4170-a752-d19de3ea046a",
+          "expected": [
+            "WPR19FA096"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 05671eea-4db3-409f-bd41-74c1c327e74d",
+          "expected": [
+            "ANC21LA073"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 2e3ada74-9bd1-49a9-bd37-5200e3fdda01",
+          "expected": [
+            "WPR21FA242"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 5f19a844-71de-448d-9d79-8c1e19c87cfb",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 093693dc-996c-4ba5-9e71-2152b92575c0",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a29979c3-7f7f-48c3-980a-e2851ad18f7e",
+          "expected": [
+            "CEN23FA333"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 893de150-78de-44d8-9e27-ae044dd0b49f",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        }
+      ]
+    },
+    "large": {
+      "embedded_chunks": 434,
+      "embedding_model": "gemini-embedding-001@768",
+      "plans": {
+        "exact": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=285.36..285.38 rows=10 width=32)",
+            "  ->  Sort  (cost=285.36..286.40 rows=416 width=32)",
+            "        Sort Key: ((embedding <=> '[query vector]'::vector))",
+            "        ->  Seq Scan on chunks  (cost=0.00..276.37 rows=416 width=32)",
+            "              Filter: ((chunk_config = 'large'::text) AND (embedding_model = 'gemini-embedding-001@768'::text))"
+          ]
+        },
+        "hnsw": {
+          "ok": true,
+          "plan": [
+            "Limit  (cost=657.84..684.33 rows=10 width=32)",
+            "  ->  Index Scan using chunks_embedding_hnsw_large on chunks  (cost=657.84..1759.80 rows=416 width=32)",
+            "        Order By: (embedding <=> '[query vector]'::vector)",
+            "        Filter: (embedding_model = 'gemini-embedding-001@768'::text)"
+          ]
+        }
+      },
+      "k": {
+        "10": {
+          "k": 10,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 40,
+          "median_ms": {
+            "exact": 3.4110418055206537,
+            "hnsw": 4.0791460778564215
+          }
+        },
+        "50": {
+          "k": 50,
+          "queries": 30,
+          "mean": 1.0,
+          "min": 1.0,
+          "below_one": 0,
+          "misses": 0,
+          "near_ties": 0,
+          "ef_search": 51,
+          "median_ms": {
+            "exact": 3.752833930775523,
+            "hnsw": 4.55610454082489
+          }
+        }
+      },
+      "per_query": [
+        {
+          "query": "chunk 3c58e24a-0c3e-473f-bf19-ca071b8c708b",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk d9336da0-74af-4939-8839-7581070928ac",
+          "expected": [
+            "ANC15FA032"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 88f77814-14c0-4516-998c-b78c87912acb",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 722c903c-9eb8-465c-bbb0-0c4cec194a49",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 801f2e81-cd21-4582-b9c7-abc53a076ffa",
+          "expected": [
+            "ERA19FA184"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk c4d173e3-fdf7-46fb-ab9b-7a504700d9c3",
+          "expected": [
+            "DCA21LA137"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 4d708008-594d-437f-869d-dffff7b77b87",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 0849a6fc-9f26-4bdc-ba0a-30d6d804e249",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk d2bdd5f3-9086-48b5-886f-c5cbc3712f31",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 7e422e72-49d8-4dc8-b13d-24325a76bb5a",
+          "expected": [
+            "WPR12LA085"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 553504dc-410a-4b56-9f44-6b46b61950b1",
+          "expected": [
+            "CEN11LA527"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a245bbb9-1c5a-4000-a067-786f043e95c3",
+          "expected": [
+            "WPR18FA186"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk fa92efa1-bf95-4ae7-8f4b-873907db12d9",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 64a0b3bf-f933-4d9a-90de-6b3501368ae2",
+          "expected": [
+            "ANC10FA064"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 0638b187-9544-488e-ac89-64015dbbfeb3",
+          "expected": [
+            "CEN22LA245"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 83069a91-8c7e-4c54-9786-ea058aa5b0da",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk d0c7cd76-a3e1-445a-9eff-ff9460d8ae41",
+          "expected": [
+            "ERA16LA130"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a7ebc3b1-b2f7-4a48-bc7c-d17349f7c4e9",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk b6cb7a0e-b7b8-468d-b237-261eae844da2",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 1951116f-24cc-4e6c-92c1-f2aec6d54c9a",
+          "expected": [
+            "CEN11LA527"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 03b18497-d59a-4e80-abda-ddb6a6de8b39",
+          "expected": [
+            "LAX08FA265"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a1e8ba84-17ba-457e-ac03-06ba2788f1bf",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a9389e87-0981-4330-aa97-6fbcc1f65a16",
+          "expected": [
+            "DCA12CA021"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk a9d737be-2185-4628-bdfb-141ee669610f",
+          "expected": [
+            "CEN16FA216"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk eca18b41-a2d1-4be5-bb5b-4cea3aeeced9",
+          "expected": [
+            "ERA12FA007"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 06f2d374-39be-46e7-b545-19d9a89c86e5",
+          "expected": [
+            "CEN16FA216"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 7edbcf11-b439-4a8c-b3ba-dba2814977d9",
+          "expected": [
+            "ANC21LA073"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk 4b8c9ffe-9aac-42db-b746-8a0364be4890",
+          "expected": [
+            "WPR22FA256"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk e0df8d2f-b718-401c-9ac5-b4247e1db667",
+          "expected": [
+            "DEN08LA150"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        },
+        {
+          "query": "chunk bb5e13f4-7139-4c71-be75-67332859c86a",
+          "expected": [
+            "CEN12LA344"
+          ],
+          "recall": {
+            "10": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            },
+            "50": {
+              "recall": 1.0,
+              "misses": 0,
+              "near_ties": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "pgvector": "0.8.7",
+  "plans_ok": true
+}
