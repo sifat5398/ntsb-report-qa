@@ -70,7 +70,10 @@ def git_state() -> dict[str, Any]:
     def run(*cmd: str) -> str:
         return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
-    return {"commit": run("git", "rev-parse", "HEAD"), "dirty": bool(run("git", "status", "-s"))}
+    return {
+        "commit": run("git", "rev-parse", "HEAD"),
+        "dirty": bool(run("git", "status", "-s", "--untracked-files=no")),
+    }
 
 
 def parse_vector(text: str) -> Vector:
