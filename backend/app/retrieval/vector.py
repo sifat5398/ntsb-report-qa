@@ -76,14 +76,26 @@ def vector_query(config: ChunkConfig, *, positional: bool = False) -> sql.Compos
     )
 
 
-def session_settings(index: VectorIndex, limit: int) -> list[sql.Composed]:
-    """SET LOCAL statements for one search (they end with its transaction)."""
+def ef_search_for(limit: int, ef_search: int | None = None) -> int:
+    """The HNSW walk width: at least `limit`, at least 40, or `ef_search` if larger."""
+    return max(EF_SEARCH_DEFAULT, limit, ef_search or 0)
+
+
+def session_settings(
+    index: VectorIndex, limit: int, ef_search: int | None = None
+) -> list[sql.Composed]:
+    """SET LOCAL statements for one search (they end with its transaction).
+
+    `ef_search` can only widen the walk (ann_vs_exact's fallback, D-024).
+    """
     if index == "exact":
         return [sql.SQL("SET LOCAL enable_indexscan = off").format()]
     if index != "hnsw":
         raise ValueError(f"Unknown vector index {index!r}")
     return [
-        sql.SQL("SET LOCAL hnsw.ef_search = {}").format(sql.Literal(max(EF_SEARCH_DEFAULT, limit))),
+        sql.SQL("SET LOCAL hnsw.ef_search = {}").format(
+            sql.Literal(ef_search_for(limit, ef_search))
+        ),
         sql.SQL("SET LOCAL hnsw.iterative_scan = strict_order").format(),
         sql.SQL("SET LOCAL enable_seqscan = off").format(),
     ]
@@ -104,6 +116,7 @@ def vector_search(
     limit: int,
     document_ids: Sequence[UUID] | None = None,
     index: VectorIndex = "hnsw",
+    ef_search: int | None = None,
 ) -> list[VectorHit]:
     """Nearest chunks of one preset, embedded with `model_id`, best first.
 
@@ -120,7 +133,7 @@ def vector_search(
         "limit": limit,
     }
     with conn.transaction():
-        for statement in session_settings(index, limit):
+        for statement in session_settings(index, limit, ef_search):
             conn.execute(statement)
         rows = conn.execute(vector_query(config), params).fetchall()
     ordered = sorted(rows, key=lambda r: (-float(r[1]), r[0]))
