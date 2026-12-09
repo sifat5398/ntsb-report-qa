@@ -163,6 +163,8 @@ def explain(
 
 def plan_matches(plan: str, config: ChunkConfig, index: VectorIndex) -> bool:
     """hnsw: the plan scans the preset's HNSW index. exact: it uses no index at all."""
+    if index == "auto":
+        raise ValueError("'auto' lets Postgres choose; only a forced path has a required plan")
     if index == "hnsw":
         return f"Index Scan using chunks_embedding_hnsw_{config}" in plan
     return "Index" not in plan and "Seq Scan on chunks" in plan

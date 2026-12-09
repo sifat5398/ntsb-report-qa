@@ -42,7 +42,7 @@ def query_for(name: str, text: str) -> list[float]:
     return EMBEDDER.embed_query(embed_input(name, text, "with_context"))
 
 
-@pytest.mark.parametrize("index", ["hnsw", "exact"])
+@pytest.mark.parametrize("index", ["auto", "hnsw", "exact"])
 def test_own_input_comes_back_first_with_similarity_one(conn: Conn, index: VectorIndex) -> None:
     corpus = texts("alpha", 20)
     doc = save_texts(conn, "REPORT1", corpus)
@@ -99,7 +99,7 @@ def test_filter_applied_after_the_hnsw_walk_still_returns_k_rows(conn: Conn) -> 
         plan = conn.execute(sql.SQL("EXPLAIN ") + vector_query("small"), params).fetchall()
         without = conn.execute(vector_query("small"), params).fetchall()
 
-    hnsw = vector_search(conn, q, config="small", model_id=MODEL, limit=5)
+    hnsw = vector_search(conn, q, config="small", model_id=MODEL, limit=5, index="hnsw")
     exact = vector_search(conn, q, config="small", model_id=MODEL, limit=5, index="exact")
     print(f"\nrows with our model: without iterative scan {len(without)}, with {len(hnsw)}")
     assert any("chunks_embedding_hnsw_small" in str(r[0]) for r in plan)
@@ -116,7 +116,9 @@ def test_document_filter_returns_the_same_rows_as_exact(conn: Conn) -> None:
     few = save_texts(conn, "B", texts("beta", 5))
     embed_all(conn, EMBEDDER)
     q = query_for("A", many[0])
-    hnsw = vector_search(conn, q, config="small", model_id=MODEL, limit=5, document_ids=[few])
+    hnsw = vector_search(
+        conn, q, config="small", model_id=MODEL, limit=5, document_ids=[few], index="hnsw"
+    )
     exact = vector_search(
         conn, q, config="small", model_id=MODEL, limit=5, document_ids=[few], index="exact"
     )
@@ -130,7 +132,12 @@ def test_limit_above_ef_search_still_returns_limit_rows(conn: Conn) -> None:
     save_texts(conn, "REPORT1", corpus)
     embed_all(conn, EMBEDDER)
     hits = vector_search(
-        conn, query_for("REPORT1", corpus[0]), config="small", model_id=MODEL, limit=100
+        conn,
+        query_for("REPORT1", corpus[0]),
+        config="small",
+        model_id=MODEL,
+        limit=100,
+        index="hnsw",
     )
     assert len(hits) == 100
 
@@ -214,7 +221,9 @@ def test_wider_ef_search_returns_the_exact_rows(conn: Conn) -> None:
     embed_all(conn, EMBEDDER)
     q = query_for("REPORT1", corpus[3])
     exact = vector_search(conn, q, config="small", model_id=MODEL, limit=10, index="exact")
-    wide = vector_search(conn, q, config="small", model_id=MODEL, limit=10, ef_search=100)
+    wide = vector_search(
+        conn, q, config="small", model_id=MODEL, limit=10, index="hnsw", ef_search=100
+    )
     assert [h.chunk_id for h in wide] == [h.chunk_id for h in exact]
 
 
@@ -232,3 +241,38 @@ def test_hnsw_path_uses_the_index_on_a_corpus_sized_table(conn: Conn) -> None:
         plan = explain(conn, q, config="small", model_id=MODEL, limit=limit, index="hnsw")
         print(f"\n{plan}")
         assert plan_matches(plan, "small", "hnsw")
+
+
+WATCHED = (
+    "enable_seqscan",
+    "enable_sort",
+    "enable_indexscan",
+    "hnsw.ef_search",
+    "hnsw.iterative_scan",
+)
+
+
+def settings_now(conn: Conn) -> dict[str, str]:
+    rows = conn.execute(
+        "SELECT name, setting FROM pg_settings WHERE name = ANY(%s)", (list(WATCHED),)
+    ).fetchall()
+    assert len(rows) == len(WATCHED)
+    return {str(r[0]): str(r[1]) for r in rows}
+
+
+@pytest.mark.parametrize("index", ["auto", "hnsw", "exact"])
+def test_no_setting_outlives_one_search(conn: Conn, index: VectorIndex) -> None:
+    """Planner switches belong to the forced measurement paths only (D-024).
+    SET LOCAL inside the search's own transaction must leave the session as it was,
+    for the next query on the same connection, even after a failed search."""
+    corpus = texts("alpha", 20)
+    save_texts(conn, "REPORT1", corpus)
+    embed_all(conn, EMBEDDER)
+    before = settings_now(conn)
+    assert before["enable_sort"] == "on" and before["enable_seqscan"] == "on"
+    q = query_for("REPORT1", corpus[0])
+    vector_search(conn, q, config="small", model_id=MODEL, limit=5, index=index, ef_search=100)
+    assert settings_now(conn) == before
+    with pytest.raises(psycopg.errors.DataException):  # wrong dimension: fails mid-search
+        vector_search(conn, [1.0, 0.0], config="small", model_id=MODEL, limit=5, index=index)
+    assert settings_now(conn) == before

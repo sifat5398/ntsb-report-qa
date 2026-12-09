@@ -50,7 +50,7 @@ def main() -> None:
     parser.add_argument("questions", nargs="+")
     parser.add_argument("--config", choices=["small", "large"], default="small")
     parser.add_argument("--k", type=int, default=3)
-    parser.add_argument("--index", choices=["hnsw", "exact"], default="hnsw")
+    parser.add_argument("--index", choices=["auto", "hnsw", "exact"], default="auto")
     parser.add_argument("--max-requests", type=int, default=None, help="default: uncached count")
     parser.add_argument("--yes", action="store_true", help="do not ask before spending")
     args = parser.parse_args()

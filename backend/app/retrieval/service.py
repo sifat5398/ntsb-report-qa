@@ -105,7 +105,7 @@ def retrieve(
     k: int = 10,
     document_ids: Sequence[UUID] | None = None,
     candidates: int = CANDIDATES,
-    index: VectorIndex = "hnsw",
+    index: VectorIndex = "auto",
 ) -> RetrievalResult:
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown strategy {strategy!r}; use one of {STRATEGIES}")

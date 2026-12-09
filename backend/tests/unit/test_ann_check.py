@@ -13,7 +13,12 @@ from app.retrieval.ann_check import (
     summarize,
     verdict,
 )
-from app.retrieval.vector import VectorHit, ef_search_for, session_settings
+from app.retrieval.vector import (
+    PLANNER_SWITCHES,
+    VectorHit,
+    ef_search_for,
+    session_settings,
+)
 
 IDS = [uuid4() for _ in range(12)]
 
@@ -178,3 +183,22 @@ def test_read_questions(tmp_path: Path) -> None:
 def test_read_questions_rejects_bad_files(tmp_path: Path, text: str, error: str) -> None:
     with pytest.raises(ValueError, match=error):
         read_questions(write(tmp_path, text))
+
+
+def test_auto_sets_no_planner_switch() -> None:
+    for index in ("auto", "hnsw", "exact"):
+        statements = " ".join(s.as_string(None) for s in session_settings(index, 10))
+        used = {name for name in PLANNER_SWITCHES if name in statements}
+        assert (
+            used
+            == {
+                "auto": set(),
+                "hnsw": {"enable_seqscan", "enable_sort"},
+                "exact": {"enable_indexscan"},
+            }[index]
+        )
+
+
+def test_auto_has_no_required_plan() -> None:
+    with pytest.raises(ValueError, match="auto"):
+        plan_matches(HNSW_PLAN, "small", "auto")

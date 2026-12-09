@@ -1,23 +1,29 @@
 """Vector search with pgvector (DECISIONS.md D-019, D-022).
 
-Two ways to find the nearest chunks to a question vector:
-- "hnsw": the partial HNSW index of the preset (migration 003). Approximate:
-  it may miss a true neighbour, which the ann_vs_exact script measures.
-- "exact": compare with every chunk of the preset (no index). Always correct,
-  the reference for HNSW.
+Three ways to run the same query (D-024):
+- "auto" (the default, used by retrieval): Postgres chooses the plan. No planner
+  switch is set. On our ~1,000 chunks it chooses an exact scan; on a large table
+  it would choose the partial HNSW index of the preset (migration 003).
+- "hnsw" (MEASUREMENT ONLY, ann_vs_exact): force the HNSW index. Approximate:
+  it may miss a true neighbour, which is what the script measures.
+- "exact" (MEASUREMENT ONLY): force a scan of every chunk of the preset, no
+  index. Always correct, the reference for HNSW.
 
 The filter problem (D-019): HNSW applies extra WHERE filters (document ids,
 embedding model) AFTER its graph walk, which normally visits only
 `hnsw.ef_search` (default 40) candidates, so a filtered query could return
-fewer than `limit` rows. Two settings fix this, per query (SET LOCAL):
+fewer than `limit` rows. Two HNSW parameters fix this, set per query for "auto"
+and "hnsw" (they change nothing unless the plan uses HNSW):
 - `hnsw.iterative_scan = strict_order` (pgvector >= 0.8): keep walking the
   graph until enough rows pass the filter, results still in distance order.
 - `hnsw.ef_search = max(40, limit)`: the walk must be at least as wide as the
   number of rows we ask for.
-"hnsw" also sets `enable_seqscan = off` and `enable_sort = off`. Every exact
-plan sorts by distance and HNSW is the only path that does not, so the planner
-cannot silently swap the index for an exact scan (it did with ~700 chunks, via a
-btree bitmap scan, D-024): "hnsw" always measures the index.
+"hnsw" also sets the planner switches `enable_seqscan = off` and
+`enable_sort = off`. Every exact plan sorts by distance and HNSW is the only
+path that does not, so the planner cannot silently swap the index for an exact
+scan (it did with ~700 chunks, via a btree bitmap scan, while only seqscan was
+off: D-024). "exact" sets `enable_indexscan = off`. Every setting is SET LOCAL
+inside the search's own transaction, so none of them outlives one search.
 
 Vectors are unit length (Embedder normalizes), so similarity = 1 - cosine
 distance, between -1 and 1.
@@ -36,7 +42,8 @@ from app.embedding.base import Vector
 from app.ingestion.store import Conn, to_pgvector
 from app.retrieval.models import ChunkConfig, config_literal
 
-VectorIndex = Literal["hnsw", "exact"]
+VectorIndex = Literal["auto", "hnsw", "exact"]
+PLANNER_SWITCHES = ("enable_seqscan", "enable_sort", "enable_indexscan")
 EF_SEARCH_DEFAULT = 40  # pgvector's default; we only ever raise it
 
 
@@ -88,17 +95,24 @@ def session_settings(
 ) -> list[sql.Composed]:
     """SET LOCAL statements for one search (they end with its transaction).
 
-    `ef_search` can only widen the walk (ann_vs_exact's fallback, D-024).
+    "auto" sets only the HNSW scan parameters; planner switches (PLANNER_SWITCHES)
+    are set only for the forced measurement paths. `ef_search` can only widen
+    the walk (ann_vs_exact's fallback, D-024).
     """
     if index == "exact":
         return [sql.SQL("SET LOCAL enable_indexscan = off").format()]
-    if index != "hnsw":
+    if index not in ("auto", "hnsw"):
         raise ValueError(f"Unknown vector index {index!r}")
-    return [
+    hnsw_params = [
         sql.SQL("SET LOCAL hnsw.ef_search = {}").format(
             sql.Literal(ef_search_for(limit, ef_search))
         ),
         sql.SQL("SET LOCAL hnsw.iterative_scan = strict_order").format(),
+    ]
+    if index == "auto":
+        return hnsw_params
+    return [
+        *hnsw_params,
         sql.SQL("SET LOCAL enable_seqscan = off").format(),
         # Every exact plan (seq scan, or a btree index/bitmap scan on chunk_config)
         # needs a Sort by distance; only HNSW returns rows already in that order.
@@ -122,7 +136,7 @@ def vector_search(
     model_id: str,
     limit: int,
     document_ids: Sequence[UUID] | None = None,
-    index: VectorIndex = "hnsw",
+    index: VectorIndex = "auto",
     ef_search: int | None = None,
 ) -> list[VectorHit]:
     """Nearest chunks of one preset, embedded with `model_id`, best first.
