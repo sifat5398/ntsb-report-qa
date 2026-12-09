@@ -4,6 +4,7 @@ import pytest
 from gen_fixtures import make_chunk
 
 from app.generation import prompt as prompt_module
+from app.generation.citations import MAX_QUOTE_CHARS
 from app.generation.prompt import SYSTEM_PROMPT, PromptError, build_prompt
 
 CHUNKS = [
@@ -53,3 +54,13 @@ def test_same_inputs_same_prompt_and_rules_are_fixed() -> None:
 def test_no_chunks_is_an_error() -> None:
     with pytest.raises(PromptError, match="no sources"):
         build_prompt("Why?", [])
+
+
+def test_quote_rule_asks_for_one_or_two_sentences_of_at_most_300_chars() -> None:
+    # Changed after the Phase 5 smoke test: an exact 445-character quote was refused.
+    # The prompt asks for less than the hard limit (400) so the model has room.
+    assert prompt_module.PROMPT_QUOTE_MAX_CHARS == 300
+    assert prompt_module.PROMPT_QUOTE_MAX_CHARS < MAX_QUOTE_CHARS
+    assert "one or two sentences" in SYSTEM_PROMPT
+    assert "at most 300 characters" in SYSTEM_PROMPT
+    assert "400" not in SYSTEM_PROMPT
