@@ -494,4 +494,4 @@ Both runs used the same 10 questions (`eval/ann_check/questions.csv`, picks 1,3,
   - Its quote is exact, but says "Despite the controller providing vectors **back to the departure airport** multiple times…".
   - The answer passed every check, yet that claim is not supported by its quote. (In v1 the model cited the right sentence for the same claim: "…the controller eventually provided vectors to Riverside Municipal Airport (RAL)…".)
   - Claim faithfulness needs a separate judge, which is Phase 6.
-- **Temperature 0 does not make the model repeat itself:** the two runs gave different claims and quotes for Q8. A single run is one sample.
+- **Repeatability is unknown.** The two runs gave different claims and quotes for Q8, but the system prompt changed in between (the quote rule), so this does not show whether the model repeats itself at temperature 0. Every run so far is one sample; Phase 6 can measure repeats.
