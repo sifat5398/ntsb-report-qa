@@ -132,3 +132,28 @@ def test_bad_arguments_are_refused(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         retrieve(conn, Embedder(FakeEmbedder()), question, strategy, k=k)
+
+
+def test_collapse_skips_a_same_report_repeat_and_keeps_another_reports_copy(
+    conn: Conn, fake: FakeEmbedder
+) -> None:
+    repeat = "Carburetor icing conditions were present; the carburetor heat was not used."
+    filler = [f"Note {i}: the carburetor was inspected." for i in range(5)]
+    a = save_texts(conn, "REPORTA", [repeat, *filler, repeat])
+    b = save_texts(conn, "REPORTB", [repeat])
+    embed_all(conn, Embedder(fake))
+    a_copies = {chunk_ids(conn, a)[0], chunk_ids(conn, a)[-1]}
+    b_copy = chunk_ids(conn, b)[0]
+    question = "carburetor icing heat"
+
+    plain = retrieve(conn, Embedder(fake), question, "keyword", k=3)
+    assert {c.chunk_id for c in plain.chunks} == a_copies | {b_copy}
+    assert (plain.collapse, plain.collapsed) == (False, ())
+
+    distinct = retrieve(conn, Embedder(fake), question, "keyword", k=3, collapse=True)
+    ids = [c.chunk_id for c in distinct.chunks]
+    assert len(ids) == 3 and [c.rank for c in distinct.chunks] == [1, 2, 3]
+    assert len(set(ids) & a_copies) == 1  # one copy of the repeat
+    assert b_copy in ids  # identical text from ANOTHER report stays
+    assert set(distinct.collapsed) == a_copies - set(ids)
+    assert all(c.similarity is not None for c in distinct.chunks)
