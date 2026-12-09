@@ -21,6 +21,12 @@ pytestmark = pytest.mark.integration
 QUOTE = "the airplane accumulated ice during the descent"
 TEXTS = [f"Paragraph {i}: the flight continued in clear weather." for i in range(8)]
 TEXTS.append("The pilot of N97HA reported that\nthe airplane accumulated ice during the descent.")
+LONG_SENTENCES = [
+    f"Sentence {i} says the left engine of the twin airplane lost power over the ridge line."
+    for i in range(1, 6)
+]
+TEXTS.append("\n".join(LONG_SENTENCES))
+LONG_QUOTE = " ".join(LONG_SENTENCES)  # 445 characters, exact
 
 
 @pytest.fixture
@@ -67,6 +73,33 @@ def test_answered(client: tuple[TestClient, list[FakeAnswerModel]]) -> None:
     assert body["retrieval"]["top_similarity"] is not None
     assert body["usage"]["model"] == "fake-answer-model"
     assert r.headers["X-Request-ID"] == body["request_id"]
+
+
+def test_a_long_exact_quote_is_truncated_and_marked(
+    client: tuple[TestClient, list[FakeAnswerModel]],
+) -> None:
+    http, models = client
+
+    def long(system: str, prompt: str) -> str:
+        return reply(
+            ("The left engine lost power.", [(label_of(prompt, LONG_QUOTE[:80]), LONG_QUOTE)])
+        )
+
+    use(models, long)
+    body = http.post("/v1/ask", json={"question": "left engine lost power ridge"}).json()
+    assert body["refused"] is False
+    (c,) = body["citations"]
+    assert c["quote_truncated"] is True
+    assert c["quote"] == " ".join(LONG_SENTENCES[:4])
+
+
+def test_answered_quote_is_not_marked_truncated(
+    client: tuple[TestClient, list[FakeAnswerModel]],
+) -> None:
+    http, models = client
+    use(models, good)
+    body = http.post("/v1/ask", json={"question": "N97HA ice descent"}).json()
+    assert body["citations"][0]["quote_truncated"] is False
 
 
 def test_refused_is_200(client: tuple[TestClient, list[FakeAnswerModel]]) -> None:

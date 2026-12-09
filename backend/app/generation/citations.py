@@ -16,6 +16,7 @@ spans give its page. No second copy of the reflow rules is needed.
 from __future__ import annotations
 
 import difflib
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -37,19 +38,37 @@ def prompt_view(chunk_text: str) -> str:
 class QuoteCheck:
     ok: bool
     problem: QuoteProblem | None
-    quote: str  # normalize_ws(quote), what was compared
+    quote: str  # normalize_ws(quote), what was compared; cut when truncated
     view_start: int | None  # position of the quote in the prompt view, when found
+    truncated: bool = False  # an exact quote over MAX_QUOTE_CHARS, kept as a prefix
+
+
+# ".", "?" or "!", then any closing quote marks or brackets, then a space or the end.
+_SENTENCE_END = re.compile(r"[.?!][\"'\u201d\u2019)\]]*(?= |$)")
+
+
+def truncate_quote(q: str) -> str:
+    """A verbatim prefix of `q`, at most MAX_QUOTE_CHARS long: cut after the last sentence
+    end (".", "?" or "!", maybe followed by closing quote marks or brackets, then a space)
+    that leaves at least MIN_QUOTE_CHARS, else at the limit. Abbreviations such as "U.S."
+    can count as an end; the prefix is still exact."""
+    head = q[:MAX_QUOTE_CHARS]
+    ends = [m.end() for m in _SENTENCE_END.finditer(q) if m.end() <= MAX_QUOTE_CHARS]
+    ends = [e for e in ends if e >= MIN_QUOTE_CHARS]
+    return q[: ends[-1]] if ends else head
 
 
 def check_quote(quote: str, chunk_text: str) -> QuoteCheck:
+    """Exact match after whitespace changes (D-017). A quote over MAX_QUOTE_CHARS that is
+    exact is kept, cut to a prefix (truncated); one that is not exact fails (D-029)."""
     q = normalize_ws(quote)
     if len(q) < MIN_QUOTE_CHARS:
         return QuoteCheck(False, "too_short", q, None)
-    if len(q) > MAX_QUOTE_CHARS:
-        return QuoteCheck(False, "too_long", q, None)
     start = prompt_view(chunk_text).find(q)
     if start < 0:
         return QuoteCheck(False, "not_found", q, None)
+    if len(q) > MAX_QUOTE_CHARS:
+        return QuoteCheck(True, None, truncate_quote(q), start, truncated=True)
     return QuoteCheck(True, None, q, start)
 
 

@@ -147,3 +147,27 @@ def test_log_record_is_one_json_line_with_reason_and_failures() -> None:
     assert record["refusal_reason"] == "invalid_citation"
     assert record["top_similarity"] == 0.74
     assert record["quote_failures"][0]["fuzzy_ratio"] > 0.8  # type: ignore[index]
+
+
+LONG_SENTENCES = [
+    f"Sentence {i} says the left engine of the twin airplane lost power over the ridge line."
+    for i in range(1, 6)
+]
+LONG = make_chunk(3, "\n".join(LONG_SENTENCES), similarity=0.7)
+
+
+def test_an_exact_long_quote_is_truncated_not_refused_and_marked() -> None:
+    long_quote = " ".join(LONG_SENTENCES)
+    script = reply(("The left engine lost power.", [("S1", long_quote)]))
+    result = answer_from_retrieval("Why?", make_retrieval([LONG]), FakeAnswerModel(script))
+    assert not result.refused
+    (c,) = result.citations
+    assert c.quote_truncated
+    assert c.quote == " ".join(LONG_SENTENCES[:4]) and long_quote.startswith(c.quote)
+    assert log_record(result)["quotes_truncated"] == 1
+
+
+def test_normal_quotes_are_not_marked_truncated() -> None:
+    result, _ = run(reply(("The engine lost power.", [("S1", POWER)])))
+    assert not result.citations[0].quote_truncated
+    assert log_record(result)["quotes_truncated"] == 0

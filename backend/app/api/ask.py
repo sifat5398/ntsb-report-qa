@@ -47,6 +47,7 @@ class CitationOut(BaseModel):
     page_start: int
     page_end: int
     quote: str
+    quote_truncated: bool  # an exact quote over 400 characters, cut to a verbatim prefix
 
 
 class ClaimOut(BaseModel):
@@ -133,6 +134,7 @@ def to_response(rid: str, result: AnswerResult) -> AskResponse:
                 page_start=c.page_start,
                 page_end=c.page_end,
                 quote=c.quote,
+                quote_truncated=c.quote_truncated,
             )
             for c in result.citations
         ],

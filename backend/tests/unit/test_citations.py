@@ -52,7 +52,7 @@ def test_case_matters() -> None:
 
 def test_length_limits() -> None:
     assert check_quote("loss of power", CHUNK).problem == "too_short"  # 13 characters
-    assert check_quote("x" * (MAX_QUOTE_CHARS + 1), CHUNK).problem == "too_long"
+    assert check_quote("x" * (MAX_QUOTE_CHARS + 1), CHUNK).problem == "not_found"
     assert check_quote("   ", CHUNK).problem == "too_short"
 
 
@@ -92,3 +92,51 @@ def test_fuzzy_ratio_is_for_the_log() -> None:
     assert 0.7 < close < 1.0
     assert far < 0.6
     assert best_fuzzy_ratio("", CHUNK) == 0.0
+
+
+# Five sentences of 89 characters: 445 in all, like the smoke-test quote (Q8, WPR19FA096).
+SENTENCES = [
+    f"Sentence {i} says the left engine of the twin airplane lost power over the ridge line."
+    for i in range(1, 6)
+]
+LONG_CHUNK = "Intro text.\n" + "\n".join(SENTENCES) + "\nMore text."
+LONG_QUOTE = " ".join(SENTENCES)
+
+
+def test_an_exact_quote_that_is_too_long_is_cut_at_a_sentence_end() -> None:
+    assert len(LONG_QUOTE) > MAX_QUOTE_CHARS
+    check = check_quote(LONG_QUOTE, LONG_CHUNK)
+    assert check.ok and check.problem is None and check.truncated
+    assert check.quote == " ".join(SENTENCES[:4])  # the last whole sentence within 400
+    assert len(check.quote) <= MAX_QUOTE_CHARS
+    assert LONG_QUOTE.startswith(check.quote)  # a verbatim prefix
+    assert prompt_view(LONG_CHUNK).find(check.quote) == check.view_start
+
+
+def test_an_exact_long_quote_without_a_sentence_end_is_cut_at_400() -> None:
+    words = " ".join(f"word{i}" for i in range(120))  # no ".", "?" or "!" at all
+    check = check_quote(words, f"Before. {words} after")
+    assert check.ok and check.truncated
+    assert check.quote == words[:MAX_QUOTE_CHARS]
+
+
+def test_a_long_quote_that_is_not_exact_still_fails() -> None:
+    changed = LONG_QUOTE.replace("Sentence 5", "Sentence 6")
+    check = check_quote(changed, LONG_CHUNK)
+    assert (check.ok, check.problem, check.truncated) == (False, "not_found", False)
+
+
+def test_quotes_within_the_limit_are_not_marked_truncated() -> None:
+    assert not check_quote(SENTENCES[0], LONG_CHUNK).truncated
+
+
+def test_a_sentence_end_before_a_closing_quote_mark_counts() -> None:
+    # Q8 of the smoke test: '... at his “four o’clock ... three miles.” The pilot ...'
+    first = "About 1144, the pilot reported that he had “lost” the right engine."
+    second = "The controller said the airport was at his “seven o’clock and five miles.”"
+    third = "The pilot stated that he " + "then turned and climbed and " * 12 + "landed."
+    quote = f"{first} {second} {third}"
+    assert len(quote) > MAX_QUOTE_CHARS and len(f"{first} {second} The") < MAX_QUOTE_CHARS
+    check = check_quote(quote, f"Intro. {quote} End.")
+    assert check.ok and check.truncated
+    assert check.quote == f"{first} {second}"

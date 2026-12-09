@@ -62,6 +62,9 @@ class Citation:
     page_start: int
     page_end: int
     quote: str  # as the model wrote it (verified after whitespace normalization)
+    # True when the model's exact quote was over MAX_QUOTE_CHARS and `quote` is a
+    # verbatim prefix of it, cut at a sentence end or at the limit (D-029, smoke test).
+    quote_truncated: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,7 +211,8 @@ def answer_from_retrieval(
                     page=quote_page(chunk.text, chunk.spans, check),
                     page_start=chunk.page_start,
                     page_end=chunk.page_end,
-                    quote=ref.quote,
+                    quote=check.quote if check.truncated else ref.quote,
+                    quote_truncated=check.truncated,
                 )
             if citations[key].n not in numbers:
                 numbers.append(citations[key].n)
@@ -278,6 +282,7 @@ def log_record(result: AnswerResult) -> dict[str, object]:
         "tokens_out": result.tokens_out,
         "finish_reason": result.finish_reason,
         "citations": len(result.citations),
+        "quotes_truncated": sum(c.quote_truncated for c in result.citations),
         "output_error": result.output_error,
         "quote_failures": [asdict(f) for f in result.quote_failures],
         "timings_ms": result.timings_ms,
