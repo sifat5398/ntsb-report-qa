@@ -495,3 +495,50 @@ Both runs used the same 10 questions (`eval/ann_check/questions.csv`, picks 1,3,
   - The answer passed every check, yet that claim is not supported by its quote. (In v1 the model cited the right sentence for the same claim: "…the controller eventually provided vectors to Riverside Municipal Airport (RAL)…".)
   - Claim faithfulness needs a separate judge, which is Phase 6.
 - **Repeatability is unknown.** The two runs gave different claims and quotes for Q8, but the system prompt changed in between (the quote rule), so this does not show whether the model repeats itself at temperature 0. Every run so far is one sample; Phase 6 can measure repeats.
+
+## D-030: Phase 6 evaluation: golden set, metrics, schedule (2026-12-10)
+Plan approved by the owner on 2026-12-10, with these decisions. The results go into this entry.
+
+**Golden set: 70 questions, 35 dev and 35 test** (D-007 suggested 60; the owner raised it to 70)
+| Type | Count | What it tests |
+|---|---|---|
+| `single` | 28 | answerable from one report |
+| `multi` | 10 | answerable only from several reports; the list must be complete |
+| `off_topic` | 8 | nothing to do with aviation accidents |
+| `in_domain` | 24 | aviation questions whose answer is NOT in these 24 reports: `not_in_corpus` (an accident we do not have), `detail_missing` (a corpus accident, a detail its report does not give), `general_knowledge` |
+
+**Writing and checking (owner's decisions)**
+- Claude drafts the questions from the report text. The owner checks every one from a table of question, expected reports and evidence quote (`eval/golden/review.md`, generated).
+- The owner personally confirms each `in_domain` question (the answer is really absent) and each `multi` list (it is complete).
+- `checked_by` stays empty until then.
+
+**Format** (`eval/golden/dev.jsonl`, `test.jsonl`, one question per line; `app/evaluation/golden.py`)
+- **Evidence:** exact quotes copied from the report, 40–400 characters. They are checked against the same view the citation check uses (`normalize_ws(reflow(text))`), rebuilt from the local PDFs exactly as the ingest builds it.
+- **Expected facts:** 1–3 short statements per answerable question, for the judge's fact coverage.
+- **Gold hits:**
+  - A retrieved chunk is a hit for an evidence quote when it holds **at least half of the quote's characters**.
+  - Evidence is written against the report, not against chunks, so one gold set serves both presets.
+  - The checker requires every quote to be a hit in some chunk of **both** presets.
+  - Text a report repeats (D-027) is found in every copy, so every copy counts.
+  - Why at least 40 characters: half of the quote (20 characters) must still be a meaningful overlap.
+- **Wording rule:** no question may share a run of **5 words** with any report (lower case, punctuation ignored). Copied wording would favour keyword search.
+- **Split:**
+  - 50/50 within each type; seed `20261210`.
+  - Questions used in an earlier run (`seen`) go to dev only. These are the 10 Phase 5 smoke questions, reused in dev by the owner's decision.
+  - The other 20 HNSW-check questions are not reused, and no test question repeats one of them.
+  - The checker fails if a question was moved between files by hand.
+- **The test file is frozen:** the sha256 of `test.jsonl` is recorded here after the owner's check and before any run. The runner will refuse the test split unless asked for the final run.
+- `scripts/golden_check.py` runs all the checks (no network, no database), prints the counts and the test hash, and writes the review table.
+
+**Metrics and the rest of the plan** (approved; details are recorded as each step lands)
+- **Retrieval:** Recall@3/5/10 and MRR (for one-report questions), plus report-level recall for `multi`, reported separately. All 12 configs (vector/hybrid/keyword × small/large × with_context/text_only), each with collapse on and off.
+- **Answers:**
+  - refusal accuracy (by unanswerable kind);
+  - false-refusal rate;
+  - citation validity and the truncation rate;
+  - claim faithfulness and expected-fact coverage, judged by Groq gpt-oss-120b in one call per answer.
+- **Judge check:** the owner labels 40–50 claims sampled across question types; the agreement is reported with its range.
+- **Threshold:** maximize refusal accuracy with dev false refusals at 10% or less; report both numbers.
+- **Config choice:** on dev only, the simplest config unless another is clearly better; paired counts for every comparison.
+- **Repeats:** the test split runs 3 times with nothing changed in between.
+- **Budget, measured offline 2026-12-10:** the text_only ablation needs **802** new embedding texts (802 unique chunk texts, none cached), so it gets a quota day of its own.
