@@ -11,9 +11,11 @@ SPENDS FREE QUOTA, and asks first:
 - answer model: 1 request per question whose prompt is not in the answer cache,
   0 for a refusal before the model (no_chunks, low_evidence).
 When every question vector is cached, the preflight retrieves offline and counts
-the answer requests EXACTLY; otherwise the count is an upper bound. The request
-caps are set to exactly those numbers (retries count), so a run can never send
-more; a rerun of the same questions costs 0.
+the answer requests EXACTLY; otherwise the count is an upper bound. The
+answer-request cap is that number + 3 (retry slack: a failed call is retried and
+every attempt counts toward the cap), or --max-requests; the run never sends
+more than the cap. The embedding cap is exactly the uncached count. Both numbers
+are printed before anything is sent; a rerun of the same questions costs 0.
 
 Exit codes: 0 = every question answered or refused; 1 = an error;
 2 = cancelled or stopped (cap, daily budget, provider unavailable).
@@ -27,6 +29,7 @@ import collections
 import csv
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import psycopg
@@ -46,9 +49,31 @@ from app.generation.cache import AnswerCache, CachedAnswerModel
 from app.generation.gemini import GeminiAnswerModel, answer_budget
 from app.generation.model import ModelError, ModelUnavailable
 from app.generation.prompt import build_prompt
+from app.ingestion.store import Conn
 from app.retrieval.service import RetrievalResult, retrieve
 
 EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
+RETRY_SLACK = 3  # extra answer requests for retries (429, 5xx, timeouts), D-029
+
+
+def answer_cap(needed: int, override: int | None) -> int:
+    """The hard cap on answer requests: --max-requests, else needed + retry slack."""
+    if override is not None:
+        return override
+    return needed + RETRY_SLACK if needed else 0
+
+
+def collapsed_reports(conn: Conn, result: AnswerResult) -> dict[str, int]:
+    """Which report each collapsed chunk came from (collapse is same-report only)."""
+    ids = list(result.retrieval.collapsed)
+    if not ids:
+        return {}
+    rows = conn.execute(
+        "SELECT d.accident_number FROM chunks c JOIN documents d ON d.id = c.document_id"
+        " WHERE c.id = ANY(%s)",
+        (ids,),
+    ).fetchall()
+    return dict(collections.Counter(str(r[0]) for r in rows))
 
 
 def load_questions(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
@@ -68,12 +93,18 @@ def load_questions(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
     return rows
 
 
-def show(n: int, result: AnswerResult, expected: list[str]) -> None:
+def show(
+    n: int,
+    result: AnswerResult,
+    expected: list[str],
+    collapsed: dict[str, int],
+) -> None:
     print(f"\n=== Q{n}: {result.question}")
-    r = result.retrieval
     top = f"{result.top_similarity:.3f}" if result.top_similarity is not None else "-"
+    where = ", ".join(f"{k} x{v}" for k, v in sorted(collapsed.items()))
     print(
-        f"    top cosine {top}; collapsed {len(r.collapsed)}; model {result.model}; "
+        f"    top cosine {top}; collapsed {sum(collapsed.values())}"
+        f"{f' ({where})' if where else ''}; model {result.model}; "
         f"cached {result.cached}; tokens {result.tokens_in}/{result.tokens_out}; "
         f"finish {result.finish_reason}"
     )
@@ -108,6 +139,12 @@ def main() -> int:
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument("--no-collapse", action="store_true")
     parser.add_argument("--model", help="override ANSWER_MODEL")
+    parser.add_argument(
+        "--max-requests",
+        type=int,
+        default=None,
+        help=f"answer-request cap (default: requests needed + {RETRY_SLACK} retry slack)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="preflight only, send nothing")
     parser.add_argument("--yes", action="store_true", help="do not ask before spending")
     parser.add_argument("--out", type=Path, help="write one JSON log record per question")
@@ -175,27 +212,33 @@ def main() -> int:
                 exact = "exactly"
             else:
                 needed, exact = len(questions), "at most"
+            cap = answer_cap(needed, args.max_requests)
+            if args.max_requests is not None:
+                why = " (--max-requests)"
+            elif needed:
+                why = f" ({needed} + {RETRY_SLACK} retry slack)"
+            else:
+                why = ""
             print(
                 f"{len(questions)} question(s), model {model_id}, {args.strategy}/{args.config}, "
                 f"k={args.k}, collapse={collapse}.\n"
                 f"Embedding texts to send: {texts_needed} (today {emb_budget.used_today()} of "
                 f"{emb_budget.limit} used).\n"
-                f"Answer requests to send: {exact} {needed} (today {ans_budget.used_today()} of "
-                f"{ans_budget.limit} used; quota day {ans_budget.quota_day()}, Pacific)."
+                f"Answer requests needed: {exact} {needed}; request cap: {cap}{why}"
+                f" (today {ans_budget.used_today()} of {ans_budget.limit} used; "
+                f"quota day {ans_budget.quota_day()}, Pacific)."
             )
             if args.dry_run:
                 print("Dry run: nothing was sent.")
                 return EXIT_OK
-            spend = texts_needed + needed
+            spend = texts_needed + cap
             if spend and not args.yes:
-                prompt = (
-                    f"Type 'yes' to send up to {texts_needed} text(s) and {needed} request(s): "
-                )
+                prompt = f"Type 'yes' to send up to {texts_needed} text(s) and {cap} request(s): "
                 if input(prompt).strip() != "yes":
                     print("Cancelled. Nothing was sent.")
                     return EXIT_STOPPED
             embedder, emb_raw = retriever(texts_needed)
-            answer_raw.max_requests_per_run = needed
+            answer_raw.max_requests_per_run = cap
             reasons: collections.Counter[str] = collections.Counter()
             out = args.out.open("w", encoding="utf-8") if args.out else None
             try:
@@ -213,13 +256,26 @@ def main() -> int:
                             collapse=collapse,
                         )
                     )
-                    result = answer_from_retrieval(
-                        q, r, model, min_similarity=settings.refusal_min_similarity
-                    )
-                    show(n, result, expected)
+                    before = len(answer_raw.failed_attempts)
+                    try:
+                        result = answer_from_retrieval(
+                            q, r, model, min_similarity=settings.refusal_min_similarity
+                        )
+                    finally:
+                        for f in answer_raw.failed_attempts[before:]:
+                            wait = (
+                                f"retry in {f.delay_s:.1f}s" if f.delay_s is not None else "gave up"
+                            )
+                            print(f"    Q{n} failed attempt {f.attempt}: {f.cause} ({wait})")
+                    failed = answer_raw.failed_attempts[before:]
+                    collapsed = collapsed_reports(conn, result)
+                    show(n, result, expected, collapsed)
                     reasons[result.refusal_reason or "answered"] += 1
                     if out:
-                        out.write(json.dumps(log_record(result)) + "\n")
+                        record = log_record(result)
+                        record["collapsed_reports"] = collapsed
+                        record["failed_attempts"] = [asdict(f) for f in failed]
+                        out.write(json.dumps(record) + "\n")
             except (ModelUnavailable, EmbeddingError) as exc:
                 print(f"\nStopped: {exc}")
                 code = EXIT_STOPPED
@@ -238,6 +294,8 @@ def main() -> int:
             if done:
                 print(f"Refusal rate: {refused}/{done} = {refused / done:.0%}")
             print(
+                f"Failed answer attempts (each counted toward the cap): "
+                f"{len(answer_raw.failed_attempts)}\n"
                 f"Sent: {emb_raw.texts_sent} embedding text(s), {answer_raw.requests_sent} answer "
                 f"request(s); answer cache hits {model.hits}, misses {model.misses}.\n"
                 f"Budgets today: embedding {emb_budget.used_today()} of {emb_budget.limit} texts, "
