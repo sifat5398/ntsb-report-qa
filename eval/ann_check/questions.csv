@@ -1,0 +1,31 @@
+question,expected
+Why did the Beaver floatplane crash near Ketchikan in 2010?,ANC10FA064
+What caused the Cessna 207 crash near Bethel in 2015?,ANC15FA032
+How did ice play a part in the Caravan accident near Fairbanks?,ANC21LA073
+Why couldn't the Quickie climb properly after takeoff in Ashtabula?,CEN11LA527
+What happened to the crop duster at Kenmare in North Dakota?,CEN12LA344
+Why did the Cessna 150 hit trees right after taking off from Rockville?,CEN16FA216
+What went wrong during the go-around of the Cessna 305 in Sioux Falls?,CEN22LA245
+How did the gyroplane and the helicopter collide at Oshkosh?,CEN23FA333
+Which airliner ran into a stopped Boeing 757 while taxiing in Atlanta?,DCA12CA021
+What was the 737 captain doing when things went wrong while taxiing at Dallas/Fort Worth?,DCA21LA137
+Why did the engine of the Weatherly sprayer quit near Atkinson?,DEN08LA150
+How did the pilot lose control of the P210 during takeoff at Cambridge?,ERA10CA276
+Why did the Cessna 207 crash on approach to Matinicus Island?,ERA12FA007
+Did investigators find anything wrong with the engine of the ag plane that crashed in Myakka?,ERA16LA130
+Was the Mooney crash into the water off Cape May on purpose?,ERA19FA184
+What kind of weather did the Caravan pilot fly into near Pierson in 2025?,ERA25FA119
+How did a Cessna and a Cirrus end up hitting each other near Rock Springs?,LAX08FA265
+Why did the Qualt's engine lose power near Sonoma?,WPR11LA039
+What went wrong when someone started the Piper Arrow's engine by hand in San Diego?,WPR12LA085
+What role did the wind play in the Maule accident at Bishop?,WPR13CA012
+Why did the Cessna 320 stall near Eagle Mountain?,WPR18FA186
+What happened after the Twin Bonanza lost its right engine near Riverside?,WPR19FA096
+What did the hot air balloon hit in Albuquerque in 2021?,WPR21FA242
+How did the Skymaster crash near Gold Hill with one engine not working?,WPR22FA256
+Which of these accidents were midair collisions?,CEN23FA333;LAX08FA265
+In which accidents did the engine lose power without investigators finding out why?,ERA16LA130;WPR11LA039;WPR19FA096
+Did drugs or carbon monoxide play a part in any of these crashes?,ANC15FA032;WPR21FA242
+Which pilots lost directional control on the runway?,CEN12LA344;CEN22LA245;ERA10CA276;WPR13CA012
+Which crashes happened because the airplane stalled?,ERA12FA007;WPR18FA186;WPR22FA256
+What's a good recipe for banana bread?,
