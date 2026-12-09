@@ -421,7 +421,7 @@ Plan approved by the owner on 2026-12-09, with the decisions below. Results go i
 
 **Quote check** (D-017)
 - `normalize_ws(quote)` must be an exact substring of `normalize_ws(reflow(chunk.text))` of **the chunk the claim cites**: the view the prompt showed.
-- The quote is 20–400 characters long.
+- The quote is 20–400 characters long. **Changed after the smoke test (see below):** an exact quote over 400 characters is kept as a verbatim prefix and marked `quote_truncated`; the prompt asks for at most 300.
 - No Unicode folding: a curly `’` rewritten as `'` fails. We loosen this only if Phase 6 shows false refusals from it.
 - **A bad quote refuses the whole answer (owner's decision).** Dropping one claim could change what the rest means.
 - **For each failed quote we log** the best fuzzy-match ratio against the cited chunk (`difflib`, best window of the quote's length), plus whether the quote exists in another retrieved source. This is for diagnosis only; the decision does not change.
@@ -438,3 +438,30 @@ Plan approved by the owner on 2026-12-09, with the decisions below. Results go i
 **Privacy (README):** on the free tier, Google may use prompts sent to the Gemini API to improve its products. A prompt contains the visitor's question and report text. The demo (Phase 8) must tell visitors that their questions are sent to Google.
 
 **Not in Phase 5:** reranking, a repair retry, calibrating the threshold, the judge, injection test documents (Phase 7), sessions and rate limits.
+
+**Changes after the smoke test (2026-12-10)**
+The owner ran `ask.py` on 10 questions from `eval/ann_check/questions.csv` (picks 1,3,5,8,10,13,15,22,25,30) with `gemini-3.5-flash-lite` and a request cap of 10. The owner's result: **7 of 8 answered correctly with verified quotes, 1 false refusal, and the run stopped at the cap after 8 of 10 questions.** Three findings, three changes:
+
+1. **Retries used up the cap.**
+   - The answer ledger showed 11 HTTP calls that day: 1 probe and 10 smoke. The cache held 8 replies, so 2 attempts failed and were retried.
+   - **Nothing recorded which question failed or the HTTP status.** That is a logging gap, so the cause cannot be proven now. One inference: Q5's model step took 35.1 s against 1.6–3.6 s for most questions, which fits one 30 s timeout (no HTTP status), a backoff and a quick success. Q1 (8.4 s), Q3 (16.0 s) and Q6 (12.6 s) were also slow; the second failure was one of them.
+   - The cap was set to exactly the number of uncached questions, with no room for retries. Retries count toward the cap (they are real requests), so the 10th call used it up, and Q9 and Q10 were never sent.
+   - **Changes:**
+     - every failed attempt is now kept and logged as JSON (attempt, cause, HTTP status or none, wait before the retry);
+     - `ask.py --max-requests` sets the cap; the default is the uncached count + 3 retry slack;
+     - the preflight and `--dry-run` print both numbers;
+     - each question prints its failed attempts.
+2. **Q5 (DCA21LA137) showed `collapsed 3`.**
+   - The three collapsed chunks were **not** from DCA21LA137. They came from **DCA12CA021** (Analysis section, chunk indexes 17, 1 and 3). Each had Jaccard **1.000** with a chunk of the same report already kept (indexes 2, 16, 18).
+   - So the collapse already works within one report only, as the rule above says. **No change to the rule.** `ask.py` now prints the report of each collapsed chunk.
+   - Note for Phase 6: DCA12CA021, a different accident, filled 5 of Q5's top 10.
+3. **Q8 (WPR19FA096) was a false refusal.**
+   - The model's quote was **exact** (fuzzy ratio 1.0) but **445 characters**, over the 400 limit, so the answer was refused as `invalid_citation` (`too_long`). The limit refused a correct, verifiable quote.
+   - **Changes:**
+     - the prompt now asks for "one or two sentences, at least 20 and at most 300 characters". The hard limit stays 400, so a model that runs a little long still passes;
+     - an exact quote over 400 characters **is no longer a refusal**. It is cut to a verbatim prefix after its last sentence end within 400 characters (".", "?" or "!", optionally followed by closing quote marks or brackets, then a space), or at 400 when there is none;
+     - the cut quote is marked `quote_truncated: true` on the citation, in the API response and in the log (`quotes_truncated`, a count).
+   - **A quote that is not exact still refuses**, at any length.
+   - Replayed offline on the real Q8 quote: the first version of the cut accepted only "." followed by a space, and kept just 67 characters, because the second sentence ends in `.”`. With closing quote marks allowed, it keeps **291 of 445** characters.
+   - **Trade-off:** the citation shows less than the model chose to quote. It is still exact text from the cited chunk, and the flag tells the reader it was shortened.
+   - The prompt change alters every cache key, so the rerun sends new requests for all 10 questions.
