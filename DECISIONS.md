@@ -542,3 +542,9 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
 - **Config choice:** on dev only, the simplest config unless another is clearly better; paired counts for every comparison.
 - **Repeats:** the test split runs 3 times with nothing changed in between.
 - **Budget, measured offline 2026-12-10:** the text_only ablation needs **802** new embedding texts (802 unique chunk texts, none cached), so it gets a quota day of its own.
+
+**Draft status (2026-12-10)**
+- 70 questions drafted by Claude: 14/14 single, 5/5 multi, 4/4 off_topic and 12/12 in_domain (4/4 not_in_corpus, 5/5 detail_missing, 3/3 general_knowledge).
+- `golden_check.py` passes, and `make test-corpus` re-checks the set.
+- Evidence comes mostly from the Analysis and Probable Cause sections, plus 4 questions from History of Flight. Retrieval of the other factual sections is therefore tested less.
+- **Not yet checked by the owner.** The sha256 of `test.jsonl` is recorded here only after that check, because any edit changes it.
