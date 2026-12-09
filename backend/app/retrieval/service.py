@@ -13,6 +13,10 @@ keyword rank + score, whichever strategy chose it. Phase 5's "I don't know"
 check uses the cosine similarity, which exists for every embedded chunk, even
 one found only by keyword search; RRF scores are not calibrated.
 Rerank (strategy C) is a later step.
+
+`collapse=True` drops same-document near-duplicates from the top-k (D-027,
+D-029; app.retrieval.dedup). It is a switch so Phase 6 can measure retrieval
+with and without it; the default keeps Phase 4's behaviour.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from uuid import UUID
 
 from app.embedding.base import Embedder
 from app.ingestion.store import Conn
+from app.retrieval.dedup import collapse as collapse_duplicates
 from app.retrieval.fusion import rrf
 from app.retrieval.keyword import keyword_search
 from app.retrieval.models import ChunkConfig
@@ -70,6 +75,8 @@ class RetrievalResult:
     keyword_stems: tuple[str, ...]
     keyword_and_matches: int  # chunks containing ALL stems (logged for comparison)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    collapse: bool = False
+    collapsed: tuple[UUID, ...] = ()  # near-duplicates skipped on the way to k, best first
 
 
 _FETCH = """
@@ -106,6 +113,7 @@ def retrieve(
     document_ids: Sequence[UUID] | None = None,
     candidates: int = CANDIDATES,
     index: VectorIndex = "auto",
+    collapse: bool = False,
 ) -> RetrievalResult:
     if strategy not in STRATEGIES:
         raise ValueError(f"Unknown strategy {strategy!r}; use one of {STRATEGIES}")
@@ -141,14 +149,24 @@ def retrieve(
         ranked = [(h.chunk_id, h.score) for h in keyword.hits]
     else:
         ranked = rrf([list(by_vector), list(by_keyword)])
-    top = ranked[:k]
     clock.lap("fuse")
 
+    rows: dict[UUID, tuple[Any, ...]]
+    skipped: list[tuple[UUID, float]] = []
+    if collapse:
+        # Fetch every candidate (at most 2 x N rows), then keep the best k distinct ones.
+        every = [chunk_id for chunk_id, _ in ranked]
+        rows = {r[0]: r for r in conn.execute(_FETCH, (every,)).fetchall()}
+        top, skipped = collapse_duplicates(
+            ranked, k, document_of=lambda t: rows[t[0]][1], text_of=lambda t: str(rows[t[0]][7])
+        )
+    else:
+        top = ranked[:k]
+        rows = {r[0]: r for r in conn.execute(_FETCH, ([i for i, _ in top],)).fetchall()}
     ids = [chunk_id for chunk_id, _ in top]
     missing = [i for i in ids if i not in by_vector]
     sims = {i: h.similarity for i, h in by_vector.items()}
     sims.update(similarities(conn, question_vector, missing, embedder.model_id))
-    rows: dict[UUID, tuple[Any, ...]] = {r[0]: r for r in conn.execute(_FETCH, (ids,)).fetchall()}
     clock.lap("fetch")
 
     chunks = []
@@ -189,4 +207,6 @@ def retrieve(
         keyword_stems=keyword.lexemes,
         keyword_and_matches=keyword.and_matches,
         timings_ms=clock.total(),
+        collapse=collapse,
+        collapsed=tuple(chunk_id for chunk_id, _ in skipped),
     )
