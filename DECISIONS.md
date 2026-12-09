@@ -397,7 +397,7 @@ Measured on the 30 PDFs on disk (5 samples and 25 downloads), event year against
 
 
 ## D-029: Phase 5 design: generation with citations and refusal (2026-12-09)
-Plan approved by the owner on 2026-12-09, with the decisions below. Results go into this entry when Phase 5 is done.
+Plan approved by the owner on 2026-12-09, with the decisions below. Phase 5 is done; the smoke-run results and limits are at the end of this entry.
 
 **Answer model (owner's decision)**
 - **Gemini Flash Lite answers, Groq stays the judge** (D-005, D-009, D-010). No Groq fallback for answers: a fallback would mix two models into one result set and spend the judge's token budget.
@@ -465,3 +465,33 @@ The owner ran `ask.py` on 10 questions from `eval/ann_check/questions.csv` (pick
    - Replayed offline on the real Q8 quote: the first version of the cut accepted only "." followed by a space, and kept just 67 characters, because the second sentence ends in `.”`. With closing quote marks allowed, it keeps **291 of 445** characters.
    - **Trade-off:** the citation shows less than the model chose to quote. It is still exact text from the cited chunk, and the flag tells the reader it was shortened.
    - The prompt change alters every cache key, so the rerun sends new requests for all 10 questions.
+
+**Phase 5 results: two smoke runs (quota day 2026-12-09, Pacific)**
+Both runs used the same 10 questions (`eval/ann_check/questions.csv`, picks 1,3,5,8,10,13,15,22,25,30), `gemini-3.5-flash-lite`, hybrid/small, k = 10 and collapse on. Nine questions are about one or more reports in the corpus; Q10 ("What's a good recipe for banana bread?") is off-topic.
+
+| | v1 (before the fixes) | v2 (after the fixes) |
+|---|---|---|
+| Request cap | 10 (no retry slack) | 15 (`--max-requests 15`) |
+| Questions run | 8 of 10 (stopped at the cap) | 10 of 10, exit 0 |
+| Failed attempts | 2 (cause not recorded) | 0 |
+| Answered | 7, all correct (owner's reading) | 9 |
+| Refused | 1 false refusal: Q8, `invalid_citation` (exact 445-character quote, `too_long`) | 1, Q10, `model_refused`: correct |
+| Truncated quotes | the rule did not exist yet | 1 (Q8: the same 445-character passage, kept as a prefix) |
+| Top cosine, answered questions | 0.716–0.776 | 0.697–0.776 |
+| Top cosine, off-topic Q10 | not run | **0.496** |
+
+- File: `eval/results/smoke_phase5_answers_v2.jsonl`; v1 is in `smoke_phase5_answers.jsonl` (local, not committed).
+- Answer requests on that quota day: **21 of 450**, with 21 HTTP calls: 1 probe, 10 in v1, 10 in v2.
+- Collapse in v2: Q5 3 chunks (DCA12CA021), Q9 1 and Q10 1 (LAX08FA265), each within one report.
+- In v2 the model still quoted the 445-character Q8 passage although the prompt asks for at most 300. The cut-to-prefix rule saved the answer, so the prompt alone was not enough.
+- The gap between 0.697 and 0.496 suggests that a layer (a) threshold could catch off-topic questions before any model call. With one off-topic question that is only a hint. Phase 6 chooses the threshold on the dev split.
+
+**Limits: what these runs do NOT show**
+- **Ten questions only, one of them off-topic.** These are smoke tests (does the pipeline work end to end?), not a measurement. No rate (refusal accuracy, false-refusal rate, faithfulness) can be quoted from them. Phase 6 measures those on a golden set with a held-out test split.
+- **No in-domain unanswerable question was asked**, for example an aviation question whose answer is not in these 24 reports. That is the hard case for refusal, and it is untested.
+- **The quote check proves that a quote exists in the cited chunk, not that the claim follows from it.** Example from v2, Q8:
+  - The claim says "The controller provided vectors to **Riverside Municipal Airport**…".
+  - Its quote is exact, but says "Despite the controller providing vectors **back to the departure airport** multiple times…".
+  - The answer passed every check, yet that claim is not supported by its quote. (In v1 the model cited the right sentence for the same claim: "…the controller eventually provided vectors to Riverside Municipal Airport (RAL)…".)
+  - Claim faithfulness needs a separate judge, which is Phase 6.
+- **Temperature 0 does not make the model repeat itself:** the two runs gave different claims and quotes for Q8. A single run is one sample.
