@@ -190,7 +190,9 @@ def test_the_loader_never_opens_test_jsonl(monkeypatch: pytest.MonkeyPatch) -> N
     assert len(questions) == 35 and {q.split for q in questions} == {"dev"}
 
 
-@pytest.mark.parametrize("path", [Path(rev.__file__)], ids=["module"])
+@pytest.mark.parametrize(
+    "path", [Path(rev.__file__), ROOT / "scripts" / "eval_retrieval.py"], ids=["module", "script"]
+)
 def test_the_code_does_not_name_the_test_split(path: Path) -> None:
     source = path.read_text(encoding="utf-8")
     for name in ("final_questions", "TEST_PATH", "test.jsonl", "TEST_SHA256"):
