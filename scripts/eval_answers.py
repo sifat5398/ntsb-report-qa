@@ -5,7 +5,8 @@
     cd backend && uv run python ../scripts/eval_answers.py judge --dry-run
     cd backend && uv run python ../scripts/eval_answers.py judge --probe 3   # asks first
     cd backend && uv run python ../scripts/eval_answers.py judge             # asks first
-    cd backend && uv run python ../scripts/eval_answers.py metrics           # no calls
+    cd backend && uv run python ../scripts/eval_answers.py labels            # no calls
+    cd backend && uv run python ../scripts/eval_answers.py metrics --labels <filled .csv>
 
 answer: 35 dev questions x 2 arms (vector / small / collapse on, k = 10 and k = 20),
 gemini answer model from ANSWER_MODEL. Question vectors come from the disk cache only:
@@ -22,6 +23,10 @@ eval/results/judge_dev_<date>.json (or judge_probe_dev_<date>.json).
 metrics: no calls. Every pre-registered metric for both arms, for all dev and without
 the 10 seen questions, the judge-vs-human check and the k rule (app.evaluation.
 answer_metrics). Writes eval/results/answer_metrics_dev_<date>.json.
+
+labels: no calls. A seeded sample of 45 distinct judged claims (about half per arm) to
+eval/labels/dev_claims_<date>.csv with a .key.json beside it; the judge's verdicts are
+in neither file. metrics --labels reads the filled CSV for agreement and kappa.
 
 Only dev questions are loaded (tuning_questions). Exit codes: 0 = done; 1 = an error
 or a failed check; 2 = cancelled or stopped (cap, budget, provider unavailable).
@@ -69,6 +74,7 @@ from app.evaluation.groq import (
     settings_key,
 )
 from app.evaluation.judge import run_task, task_prompt
+from app.evaluation.labels import LabelError, judged_claims, read_sheet, sample, write_sheet
 from app.evaluation.retrieval_eval import OfflineOnly, load_dev_questions, require_dev
 from app.generation.cache import AnswerCache, CachedAnswerModel, cache_key
 from app.generation.factory import gemini_answer_model
@@ -78,6 +84,7 @@ from app.generation.model import ModelError, ModelUnavailable
 EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
 RESULTS = REPO_ROOT / "eval" / "results"
 JUDGE_CACHE = REPO_ROOT / "data" / "cache" / "judge.sqlite"
+LABELS = REPO_ROOT / "eval" / "labels"
 
 
 def git_state() -> dict[str, Any]:
@@ -347,32 +354,89 @@ def latest(pattern: str) -> Path | None:
     return files[-1] if files else None
 
 
+def key_path(csv_path: Path) -> Path:
+    return csv_path.with_suffix(".key.json")
+
+
 def human_labels(args: argparse.Namespace) -> dict[str, str] | None:
     """Filled labels CSV -> claim key -> label; None when no labels were given."""
-    return None
+    if not args.labels:
+        return None
+    labels, blank = read_sheet(args.labels, key_path(args.labels))
+    if blank:
+        print(f"Labels: {len(blank)} row(s) still blank: {blank}")
+    return labels or None
+
+
+def load_pair(
+    args: argparse.Namespace,
+) -> tuple[Path, dict[str, Any], Path | None, dict[str, Any] | None] | None:
+    """The complete dev answers file and its (non-probe) judge file, if any."""
+    answers_path = args.answers or latest("answers_dev_*.json")
+    if answers_path is None or not answers_path.exists():
+        print("No answers file: run the answer step first.")
+        return None
+    answers = json.loads(answers_path.read_text(encoding="utf-8"))
+    if answers["meta"]["split"] != "dev" or not answers["meta"]["complete"]:
+        print(f"{answers_path.name} is not a complete dev answers file.")
+        return None
+    judge_path = args.judge or latest("judge_dev_*.json")
+    if judge_path is None or not judge_path.exists():
+        return answers_path, answers, None, None
+    judge = json.loads(judge_path.read_text(encoding="utf-8"))
+    if judge["meta"].get("probe") or judge["meta"]["answers_file"] != answers_path.name:
+        print(f"{judge_path.name} is a probe or belongs to another answers file.")
+        return None
+    return answers_path, answers, judge_path, judge
+
+
+def cmd_labels(args: argparse.Namespace) -> int:
+    questions = load_dev_questions()
+    require_dev(questions)
+    pair = load_pair(args)
+    if pair is None:
+        return EXIT_FAILED
+    answers_path, answers, judge_path, judge = pair
+    if judge is None or judge_path is None:
+        print("No judge file: the sample is drawn from judged claims; run the judge first.")
+        return EXIT_FAILED
+    items = judged_claims(answers["records"], judge["rows"])
+    chosen = sample(items, args.n)
+    out = args.out or LABELS / f"dev_claims_{date.today().isoformat()}.csv"
+    meta = {
+        "answers_file": answers_path.name,
+        "judge_file": judge_path.name,
+        "distinct_judged_claims": len(items),
+        "judge_complete": judge["meta"]["complete"],
+    }
+    try:
+        write_sheet(out, key_path(out), chosen, meta)
+    except FileExistsError as exc:
+        print(str(exc))
+        return EXIT_FAILED
+    per_arm = {a: sum(x.arm == a for x in chosen) for a in ("k10", "k20")}
+    print(
+        f"Distinct judged claims: {len(items)}; sampled {len(chosen)} {per_arm} "
+        f"(seed 20261210).\nWrote {out} and {key_path(out).name}. The judge's verdicts are "
+        f"not in either file. Fill the 'label' column with S, P or U (note is optional)."
+    )
+    return EXIT_OK
 
 
 def cmd_metrics(args: argparse.Namespace) -> int:
     questions = load_dev_questions()
     require_dev(questions)
-    answers_path = args.answers or latest("answers_dev_*.json")
-    if answers_path is None or not answers_path.exists():
-        print("No answers file: run the answer step first.")
+    pair = load_pair(args)
+    if pair is None:
         return EXIT_FAILED
-    answers = json.loads(answers_path.read_text(encoding="utf-8"))
-    if answers["meta"]["split"] != "dev" or not answers["meta"]["complete"]:
-        print(f"{answers_path.name} is not a complete dev answers file.")
+    answers_path, answers, judge_path, judge = pair
+    judge_rows: list[dict[str, Any]] = judge["rows"] if judge else []
+    judge_meta: dict[str, Any] = judge["meta"] if judge else {}
+    try:
+        human = human_labels(args)
+    except LabelError as exc:
+        print(f"Labels file problem: {exc}")
         return EXIT_FAILED
-    judge_path = args.judge or latest("judge_dev_*.json")
-    judge_rows: list[dict[str, Any]] = []
-    judge_meta: dict[str, Any] = {}
-    if judge_path is not None and judge_path.exists():
-        judge = json.loads(judge_path.read_text(encoding="utf-8"))
-        if judge["meta"].get("probe") or judge["meta"]["answers_file"] != answers_path.name:
-            print(f"{judge_path.name} is a probe or belongs to another answers file.")
-            return EXIT_FAILED
-        judge_rows, judge_meta = judge["rows"], judge["meta"]
-    human = human_labels(args)
     n_facts = {q.id: len(q.expected_facts) for q in questions}
     result = compute(answers["records"], judge_rows, n_facts, human)
     judged = judge_path.name if judge_rows and judge_path else "none (judge metrics missing)"
@@ -416,9 +480,17 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--answers", type=Path)
     m.add_argument("--judge", type=Path)
     m.add_argument("--out", type=Path)
+    m.add_argument("--labels", type=Path, help="the filled labels CSV (its .key.json beside it)")
+    lab = sub.add_parser("labels")
+    lab.add_argument("--answers", type=Path)
+    lab.add_argument("--judge", type=Path)
+    lab.add_argument("--n", type=int, default=45)
+    lab.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.step == "metrics":
         return cmd_metrics(args)
+    if args.step == "labels":
+        return cmd_labels(args)
     settings = get_settings()
     return cmd_answer(args, settings) if args.step == "answer" else cmd_judge(args, settings)
 

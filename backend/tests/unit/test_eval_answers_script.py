@@ -66,3 +66,45 @@ def test_metrics_step_refuses_an_incomplete_answers_file(tmp_path: Path) -> None
     answers = write(tmp_path / "answers_dev_x.json",
                     {"meta": {"split": "dev", "complete": False}, "records": []})  # fmt: skip
     assert load().main(["metrics", "--answers", str(answers)]) == 1
+
+
+def test_labels_step_then_metrics_with_the_filled_sheet(tmp_path: Path) -> None:
+    import csv
+
+    records = []
+    for arm in ("k10", "k20"):
+        for qid in ("G001", "G002"):
+            r = rec(qid, arm, True, False, qid == "G001")
+            r |= {
+                "question": f"{qid}?",
+                "claims": [{"text": f"{arm} claim {qid}", "citations": [1]}],
+                "citations": [{"n": 1, "quote": "q", "accident_number": "X", "section": "A",
+                               "chunk_text": "t"}],
+            }  # fmt: skip
+            records.append(r)
+    answers = write(tmp_path / "answers_dev_x.json",
+                    {"meta": {"split": "dev", "complete": True}, "records": records})  # fmt: skip
+    rows = [{"task_id": f"{arm}:{qid}:faith", "verdicts": [{"claim": 1, "label": lab,
+             "reason": "JUDGE-SAYS"}]}
+            for arm in ("k10", "k20") for qid, lab in (("G001", "S"), ("G002", "U"))]  # fmt: skip
+    meta = {"answers_file": answers.name, "complete": True}
+    judge = write(tmp_path / "judge_dev_x.json", {"meta": meta, "rows": rows})
+    sheet = tmp_path / "dev_claims_x.csv"
+    script = load()
+    common = ["--answers", str(answers), "--judge", str(judge)]
+    assert script.main(["labels", *common, "--out", str(sheet)]) == 0
+    text = sheet.read_text(encoding="utf-8-sig")
+    assert "JUDGE-SAYS" not in text
+    with sheet.open(newline="", encoding="utf-8-sig") as f:
+        table = list(csv.DictReader(f))
+    assert len(table) == 4
+    for row in table:  # the human agrees with the judge on every claim
+        row["label"] = "S" if "G001" in row["claim"] else "U"
+    with sheet.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=list(table[0]))
+        w.writeheader()
+        w.writerows(table)
+    out = tmp_path / "m.json"
+    assert script.main(["metrics", *common, "--labels", str(sheet), "--out", str(out)]) == 0
+    v = json.loads(out.read_text(encoding="utf-8"))["validation"]
+    assert v["n"] == 4 and v["agreement"] == 1.0 and v["kappa"] == 1.0
