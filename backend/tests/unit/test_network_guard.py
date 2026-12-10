@@ -105,3 +105,32 @@ def test_without_the_guard_a_key_in_dotenv_would_be_read(
     monkeypatch.delenv("GEMINI_API_KEY")
     visible = Settings(_env_file=env_file).gemini_api_key  # type: ignore[call-arg]
     assert visible is not None and visible.get_secret_value() == "key-from-a-dotenv-file"
+
+
+def test_groq_judge_without_a_mock_transport_cannot_send(
+    network_guard: NetworkGuard, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.evaluation import groq
+    from app.evaluation.groq import GroqJudgeModel, TokenLedger
+
+    monkeypatch.setattr(groq, "BASE_URL", "https://192.0.2.1/openai/v1")  # never Groq
+    judge = GroqJudgeModel(
+        "fake-key",
+        model="openai/gpt-oss-120b",
+        ledger=TokenLedger(None),
+        max_requests_per_run=1,
+        client=httpx.Client(timeout=0.5),
+        max_attempts=1,
+        sleep=lambda s: None,
+    )
+    with pytest.raises(NetworkBlocked):
+        judge.generate("system", "prompt", {"type": "object"})
+    assert network_guard.attempts
+    network_guard.attempts.clear()
+
+
+def test_the_real_groq_key_and_judge_ledger_are_hidden_from_tests() -> None:
+    settings = get_settings()
+    assert settings.groq_api_key is None or not settings.groq_api_key.get_secret_value()
+    assert "judge_usage.sqlite" in str(settings.judge_ledger_path)
+    assert settings.judge_ledger_path.parent != DEFAULT_LEDGER_PATH.parent

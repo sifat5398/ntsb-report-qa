@@ -12,6 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "usage.sqlite"
 DEFAULT_ANSWER_LEDGER_PATH = DEFAULT_LEDGER_PATH.with_name("answer_usage.sqlite")
+DEFAULT_JUDGE_LEDGER_PATH = DEFAULT_LEDGER_PATH.with_name("judge_usage.sqlite")
 
 
 class Settings(BaseSettings):
@@ -38,6 +39,13 @@ class Settings(BaseSettings):
     answer_daily_request_budget: int = 450
     # Layer (a), D-029: OFF (None) until Phase 6 calibrates it on the dev split.
     refusal_min_similarity: float | None = None
+
+    # Judge model (D-030): a different provider from the answer model.
+    groq_api_key: SecretStr | None = None
+    judge_model: str = "openai/gpt-oss-120b"
+    # Tokens per UTC day, kept across runs: a hard stop at 150K of Groq's 200K (D-030).
+    judge_ledger_path: Path = DEFAULT_JUDGE_LEDGER_PATH
+    judge_daily_token_budget: int = 150_000
 
 
 @lru_cache

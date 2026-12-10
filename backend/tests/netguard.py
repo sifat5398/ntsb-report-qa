@@ -8,10 +8,10 @@ there is no way to run the tests without it.
    the code under test catches the error (GeminiEmbedder retries network
    errors, for example). Postgres is reached by libpq (C code, not Python
    sockets) and the test database must be local anyway (D-021).
-2. The real key is never visible. GEMINI_API_KEY is set to "" (an environment
-   variable wins over backend/.env), so get_settings() cannot read the key, and
-   the daily-budget ledgers (embedding texts, answer requests) point at temporary
-   files, never data/cache.
+2. The real keys are never visible. GEMINI_API_KEY and GROQ_API_KEY are set to ""
+   (an environment variable wins over backend/.env), so get_settings() cannot read
+   them, and the daily-budget ledgers (embedding texts, answer requests, judge
+   tokens) point at temporary files, never data/cache.
 """
 
 from __future__ import annotations
@@ -101,8 +101,10 @@ def network_guard(monkeypatch: pytest.MonkeyPatch) -> Iterator[NetworkGuard]:
 @pytest.fixture(autouse=True)
 def no_real_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("EMBEDDING_LEDGER_PATH", str(tmp_path / "usage.sqlite"))
     monkeypatch.setenv("ANSWER_LEDGER_PATH", str(tmp_path / "answer_usage.sqlite"))
+    monkeypatch.setenv("JUDGE_LEDGER_PATH", str(tmp_path / "judge_usage.sqlite"))
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
