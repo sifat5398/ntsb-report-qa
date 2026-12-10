@@ -2,6 +2,8 @@
 
 Read-only analysis of the **dev** split only. Baseline: **vector / small / collapse on** (D-030). Source: `retrieval_dev_with_context_2026-12-11.json` (commit 308f365) plus a read-only rerun of the same baseline search at depth 50, because the results file stores only the top 10. Query vectors came from the disk cache: 22 hits, 0 misses, 0 API calls. test.jsonl was not opened. No code, rule or setting was changed.
 
+Reproducible: `cd backend && uv run python ../scripts/dev_miss_analysis.py` prints the depth-50 data behind this file (ranks, top 3, overlaps, hybrid detail) as JSON. It loads dev questions only, makes zero API calls (a query-cache miss stops it) and stops if its top 10 differs from the committed results. The labels and notes below were written by hand from that output.
+
 Check: for all 10 questions below, the rerun's top 10 equals the committed top 10 exactly (vector run, and the hybrid run for G001 and G016).
 
 How to read: *rank* is the rank in the collapsed baseline list (k = 50). *Chars* is how many characters of the quote a chunk holds (a hit needs half). "Vector rank" for chunks outside the top 50 is the exact count over all small chunks embedded with the model.

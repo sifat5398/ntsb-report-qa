@@ -191,7 +191,13 @@ def test_the_loader_never_opens_test_jsonl(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 @pytest.mark.parametrize(
-    "path", [Path(rev.__file__), ROOT / "scripts" / "eval_retrieval.py"], ids=["module", "script"]
+    "path",
+    [
+        Path(rev.__file__),
+        ROOT / "scripts" / "eval_retrieval.py",
+        ROOT / "scripts" / "dev_miss_analysis.py",
+    ],
+    ids=["module", "script", "miss_analysis"],
 )
 def test_the_code_does_not_name_the_test_split(path: Path) -> None:
     source = path.read_text(encoding="utf-8")
