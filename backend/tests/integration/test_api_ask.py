@@ -69,7 +69,7 @@ def test_answered(client: tuple[TestClient, list[FakeAnswerModel]]) -> None:
     (c,) = body["citations"]
     assert (c["n"], c["title"], c["page"], c["quote"]) == (1, "ANC21LA073", 1, QUOTE)
     assert body["claims"] == [{"text": "Ice built up on the airplane.", "citations": [1]}]
-    assert body["retrieval"]["strategy"] == "hybrid" and body["retrieval"]["collapse"] is True
+    assert body["retrieval"]["strategy"] == "vector" and body["retrieval"]["collapse"] is True
     assert body["retrieval"]["top_similarity"] is not None
     assert body["usage"]["model"] == "fake-answer-model"
     assert r.headers["X-Request-ID"] == body["request_id"]

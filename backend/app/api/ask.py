@@ -16,7 +16,7 @@ from app.embedding.base import Embedder
 from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.gemini import GeminiEmbedder
-from app.generation.answer import MAX_QUESTION_CHARS, AnswerResult, answer
+from app.generation.answer import DEFAULT_STRATEGY, MAX_QUESTION_CHARS, AnswerResult, answer
 from app.generation.cache import AnswerCache
 from app.generation.factory import gemini_answer_model
 from app.generation.model import AnswerModel, ModelError
@@ -29,7 +29,7 @@ class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
-    strategy: Literal["vector", "hybrid"] = "hybrid"  # "keyword" is a diagnostic only
+    strategy: Literal["vector", "hybrid"] = DEFAULT_STRATEGY  # "keyword" is a diagnostic only
     config: Literal["small", "large"] = "small"
     k: int = Field(default=10, ge=1, le=20)
     document_ids: list[UUID] | None = None

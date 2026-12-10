@@ -171,3 +171,26 @@ def test_normal_quotes_are_not_marked_truncated() -> None:
     result, _ = run(reply(("The engine lost power.", [("S1", POWER)])))
     assert not result.citations[0].quote_truncated
     assert log_record(result)["quotes_truncated"] == 0
+
+
+def test_default_retrieval_is_the_d030_choice() -> None:
+    """D-031: the D-030 rule chose vector / small / collapse on, k = 10 on dev.
+    Every entry point must use it unless the caller asks for something else."""
+    import inspect
+    from pathlib import Path
+
+    from app.api.ask import AskRequest
+    from app.generation.answer import DEFAULT_STRATEGY, answer
+
+    assert DEFAULT_STRATEGY == "vector"
+    params = inspect.signature(answer).parameters
+    assert {n: params[n].default for n in ("strategy", "config", "k", "collapse")} == {
+        "strategy": "vector",
+        "config": "small",
+        "k": 10,
+        "collapse": True,
+    }
+    body = AskRequest(question="Why?")
+    assert (body.strategy, body.config, body.k, body.collapse) == ("vector", "small", 10, True)
+    script = Path(__file__).resolve().parents[3] / "scripts" / "ask.py"
+    assert "default=DEFAULT_STRATEGY)" in script.read_text(encoding="utf-8")

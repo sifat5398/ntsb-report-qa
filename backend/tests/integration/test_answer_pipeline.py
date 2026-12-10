@@ -49,7 +49,7 @@ def test_answer_cites_the_right_chunk_and_page(conn: Conn, report: list[object])
     assert citation.chunk_id == report[-1]
     assert (citation.title, citation.page, citation.quote) == ("ANC21LA073", 1, quote)
     assert result.answer == "Ice built up on the airplane. [1]"
-    assert result.retrieval.strategy == "hybrid" and result.retrieval.collapse is True
+    assert result.retrieval.strategy == "vector" and result.retrieval.collapse is True
     assert set(result.timings_ms) >= {"retrieve", "generate", "total"}
 
 

@@ -303,7 +303,7 @@ Pipeline: **parse, clean, chunk, embed, store.**
 | **B. hybrid** | Vector top-N + keyword top-N, merged with Reciprocal Rank Fusion (RRF) |
 | **C. hybrid + rerank** | Take B's top-N, rerank with a stronger model, keep top-k |
 
-**Why hybrid?** Accident reports contain exact tokens such as registration numbers (`N97HA`), accident numbers, and aircraft models. Pure vector search is often weak on these. Keyword search is strong on them. This is a hypothesis; the eval will show if it is true.
+**Why hybrid?** Accident reports contain exact tokens such as registration numbers (`N97HA`), accident numbers, and aircraft models. Pure vector search is often weak on these. Keyword search is strong on them. This is a hypothesis; the eval will show if it is true. **Dev result (D-031, 2026-12-11):** at k = 10 hybrid did not beat vector on the dev questions under the D-030 rule, so the default is vector; hybrid stays available.
 
 **Why rerank?** The first stage is fast but rough. A second, slower stage reads the question and the chunk together. It costs latency and RAM, so we report latency next to quality.
 

@@ -23,7 +23,7 @@ import logging
 import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Literal
+from typing import Final, Literal
 from uuid import UUID
 
 from app.embedding.base import Embedder
@@ -34,6 +34,9 @@ from app.generation.prompt import build_prompt
 from app.ingestion.store import Conn
 from app.retrieval.models import ChunkConfig
 from app.retrieval.service import RetrievalResult, Strategy, retrieve
+
+# Chosen on dev by the D-030 selection rule (D-031): vector / small / collapse on.
+DEFAULT_STRATEGY: Final = "vector"
 
 log = logging.getLogger("ntsb.answer")
 
@@ -231,7 +234,7 @@ def answer(
     model: AnswerModel,
     question: str,
     *,
-    strategy: Strategy = "hybrid",
+    strategy: Strategy = DEFAULT_STRATEGY,
     config: ChunkConfig = "small",
     k: int = 10,
     document_ids: Sequence[UUID] | None = None,

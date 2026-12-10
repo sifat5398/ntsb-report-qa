@@ -40,6 +40,7 @@ from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache, text_hash
 from app.embedding.gemini import GeminiEmbedder
 from app.generation.answer import (
+    DEFAULT_STRATEGY,
     AnswerResult,
     answer_from_retrieval,
     check_question,
@@ -134,7 +135,7 @@ def main() -> int:
     parser.add_argument("questions", nargs="*")
     parser.add_argument("--questions-file", type=Path)
     parser.add_argument("--pick", help="row numbers of the questions file, e.g. 1,3,30")
-    parser.add_argument("--strategy", choices=["vector", "hybrid"], default="hybrid")
+    parser.add_argument("--strategy", choices=["vector", "hybrid"], default=DEFAULT_STRATEGY)
     parser.add_argument("--config", choices=["small", "large"], default="small")
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument("--no-collapse", action="store_true")
