@@ -62,6 +62,18 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def settings_key(
+    max_output_tokens: int = JUDGE_MAX_OUTPUT_TOKENS,
+    temperature: float = JUDGE_TEMPERATURE,
+    reasoning_effort: str = REASONING_EFFORT,
+) -> str:
+    """Everything besides the prompt that changes the reply (part of the cache key)."""
+    return (
+        f"temperature={temperature};max_completion_tokens={max_output_tokens};"
+        f"reasoning_effort={reasoning_effort};response_format=json_schema_strict"
+    )
+
+
 def estimate_tokens(system: str, prompt: str, max_output: int) -> int:
     return (len(system) + len(prompt)) // CHARS_PER_TOKEN_ESTIMATE + max_output
 
@@ -256,11 +268,7 @@ class GroqJudgeModel:
         return self.model
 
     def settings_key(self) -> str:
-        """Everything besides the prompt that changes the reply (part of the cache key)."""
-        return (
-            f"temperature={self.temperature};max_completion_tokens={self.max_output_tokens};"
-            f"reasoning_effort={self.reasoning_effort};response_format=json_schema_strict"
-        )
+        return settings_key(self.max_output_tokens, self.temperature, self.reasoning_effort)
 
     def body(self, system: str, prompt: str, schema: JsonSchema) -> dict[str, Any]:
         return {

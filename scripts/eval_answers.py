@@ -1,0 +1,353 @@
+"""The dev answer run and its judge run (D-030 pre-registration, 2026-12-11).
+
+    cd backend && uv run python ../scripts/eval_answers.py answer --dry-run
+    cd backend && uv run python ../scripts/eval_answers.py answer            # asks first
+    cd backend && uv run python ../scripts/eval_answers.py judge --dry-run
+    cd backend && uv run python ../scripts/eval_answers.py judge --probe 3   # asks first
+    cd backend && uv run python ../scripts/eval_answers.py judge             # asks first
+
+answer: 35 dev questions x 2 arms (vector / small / collapse on, k = 10 and k = 20),
+gemini answer model from ANSWER_MODEL. Question vectors come from the disk cache only:
+no embedding call. The dry run sends NOTHING and prints cached vs new answer calls,
+the answer ledger and the cap (new + 3 retry slack, 73 at most). Uncached calls are
+paced at one per 5 s. Writes eval/results/answers_dev_<date>.json.
+
+judge: Groq (JUDGE_MODEL) on the tasks built from the answers file. The dry run sends
+nothing and prints the task counts, cached vs new, estimated tokens and the token
+ledger (hard stop 150K per UTC day). --probe N sends only the first N new tasks (cap N,
+retries included) and prints real token counts and the rate-limit headers. Writes
+eval/results/judge_dev_<date>.json (or judge_probe_dev_<date>.json).
+
+Only dev questions are loaded (tuning_questions). Exit codes: 0 = done; 1 = an error
+or a failed check; 2 = cancelled or stopped (cap, budget, provider unavailable).
+No key is ever printed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import psycopg
+
+from app.config import Settings, get_settings
+from app.corpus.manifest import REPO_ROOT
+from app.embedding.base import Embedder, EmbeddingError
+from app.embedding.cache import CachedEmbedder, EmbeddingCache
+from app.embedding.gemini import DEFAULT_DIMENSIONS, DEFAULT_MODEL
+from app.evaluation.answer_eval import (
+    ARMS,
+    COLLAPSE,
+    CONFIG,
+    PACE_S,
+    RETRY_SLACK,
+    STRATEGY,
+    answer_cap,
+    judge_tasks,
+    plan_answers,
+    run_answers,
+)
+from app.evaluation.golden import DEV_PATH, file_sha256
+from app.evaluation.groq import (
+    JUDGE_MAX_OUTPUT_TOKENS,
+    TOKENS_PER_MINUTE,
+    GroqJudgeModel,
+    TokenLedger,
+    estimate_tokens,
+    settings_key,
+)
+from app.evaluation.judge import run_task, task_prompt
+from app.evaluation.retrieval_eval import OfflineOnly, load_dev_questions, require_dev
+from app.generation.cache import AnswerCache, CachedAnswerModel, cache_key
+from app.generation.factory import gemini_answer_model
+from app.generation.gemini import answer_budget
+from app.generation.model import ModelError, ModelUnavailable
+
+EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
+RESULTS = REPO_ROOT / "eval" / "results"
+JUDGE_CACHE = REPO_ROOT / "data" / "cache" / "judge.sqlite"
+
+
+def git_state() -> dict[str, Any]:
+    def run(*cmd: str) -> str:
+        return subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
+
+    return {
+        "commit": run("git", "rev-parse", "HEAD"),
+        "dirty": bool(run("git", "status", "--porcelain")),
+    }
+
+
+def confirm(args: argparse.Namespace, what: str) -> bool:
+    if args.yes:
+        return True
+    return input(f"Type 'yes' to send {what}: ").strip() == "yes"
+
+
+def write(path: Path, report: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def existing_complete(path: Path) -> bool:
+    if not path.exists():
+        return False
+    return bool(json.loads(path.read_text(encoding="utf-8"))["meta"].get("complete"))
+
+
+# ---------------------------------------------------------------- answer
+
+
+def cmd_answer(args: argparse.Namespace, settings: Settings) -> int:
+    questions = load_dev_questions()
+    require_dev(questions)
+    out = RESULTS / f"answers_dev_{date.today().isoformat()}.json"
+    model_id = settings.answer_model
+    key = settings.gemini_api_key
+    if not model_id or key is None or not key.get_secret_value().strip():
+        print("ANSWER_MODEL and GEMINI_API_KEY must be set in backend/.env.")
+        return EXIT_FAILED
+    emb_cache, ans_cache = EmbeddingCache(), AnswerCache()
+    ledger = answer_budget(settings.answer_ledger_path, settings.answer_daily_request_budget)
+    try:
+        model, raw = gemini_answer_model(settings, ans_cache, max_requests=0, budget=ledger)
+        offline = CachedEmbedder(OfflineOnly(DEFAULT_MODEL, DEFAULT_DIMENSIONS), emb_cache)
+        with psycopg.connect(settings.database_url, autocommit=True) as conn:
+            try:
+                planned = plan_answers(conn, Embedder(offline), questions, ans_cache, model)
+            except EmbeddingError as exc:
+                print(f"FAILED: {exc}")
+                return EXIT_FAILED
+        new = sum(p.needs_call for p in planned)
+        cap = answer_cap(new)
+        print(
+            f"Dev questions: {len(questions)} (dev.jsonl sha256 {file_sha256(DEV_PATH)[:16]}...); "
+            f"query vectors from cache: hits {offline.hits}, misses {offline.misses}, "
+            f"embedding calls 0."
+        )
+        print(f"Model {model_id}; {STRATEGY}/{CONFIG}, collapse={COLLAPSE}, min_similarity off.")
+        for arm, k in ARMS:
+            rows = [p for p in planned if p.arm == arm]
+            no_chunks = sum(not p.retrieval.chunks for p in rows)
+            new_arm = sum(p.needs_call for p in rows)
+            cached = len(rows) - new_arm - no_chunks
+            print(
+                f"  {arm} (k={k}): {len(rows)} questions; cached {cached}, new {new_arm}, "
+                f"no chunks (refused before the model) {no_chunks}"
+            )
+        print(
+            f"Answer calls to send: {new}; request cap: {cap}"
+            f"{f' ({new} + {RETRY_SLACK} retry slack)' if new else ''}; "
+            f"pace 1 per {PACE_S:.0f} s (about {new * PACE_S / 60:.1f} min).\n"
+            f"Answer ledger: {ledger.used_today()} of {ledger.limit} used, "
+            f"{ledger.remaining()} left (quota day {ledger.quota_day()}, Pacific).\n"
+            f"Output: {out.relative_to(REPO_ROOT)}"
+            f"{' (EXISTS and complete: will refuse)' if existing_complete(out) else ''}"
+        )
+        if new > ledger.remaining():
+            print("Not enough answer budget left today for this run.")
+            return EXIT_STOPPED
+        if args.dry_run:
+            print("Dry run: nothing was sent.")
+            return EXIT_OK
+        if existing_complete(out):
+            print(f"{out.name} exists and is complete; not overwritten.", file=sys.stderr)
+            return EXIT_FAILED
+        if cap and not confirm(args, f"up to {cap} answer request(s)"):
+            print("Cancelled. Nothing was sent.")
+            return EXIT_STOPPED
+        raw.max_requests_per_run = cap
+        done: list[dict[str, Any]] = []
+        code, stop = EXIT_OK, None
+        try:
+            run_answers(planned, model, failed_attempts=lambda: raw.failed_attempts,
+                        on_record=done.append)  # fmt: skip
+        except ModelUnavailable as exc:
+            code, stop = EXIT_STOPPED, str(exc)
+        except ModelError as exc:
+            code, stop = EXIT_FAILED, str(exc)
+        report = {
+            "meta": {
+                "date": date.today().isoformat(),
+                "split": "dev",
+                "complete": len(done) == len(planned),
+                "stopped": stop,
+                "git": git_state(),
+                "dev_jsonl_sha256": file_sha256(DEV_PATH),
+                "answer_model": model_id,
+                "answer_settings": raw.settings_key(),
+                "retrieval": {
+                    "strategy": STRATEGY,
+                    "config": CONFIG,
+                    "collapse": COLLAPSE,
+                    "arms": dict(ARMS),
+                    "min_similarity": None,
+                },  # fmt: skip
+                "requests_sent": raw.requests_sent,
+                "cache": {"hits": model.hits, "misses": model.misses},
+                "failed_attempts": len(raw.failed_attempts),
+                "cap": cap,
+            },
+            "records": done,
+        }
+        write(out, report)
+        print(
+            f"\nDone {len(done)} of {len(planned)}; requests sent {raw.requests_sent} "
+            f"(cap {cap}); failed attempts {len(raw.failed_attempts)}; "
+            f"answer cache hits {model.hits}, misses {model.misses}.\n"
+            f"Answer ledger now: {ledger.used_today()} of {ledger.limit} used.\n"
+            f"Wrote {out.relative_to(REPO_ROOT)}"
+        )
+        if stop:
+            print(f"Stopped: {stop}")
+        return code
+    finally:
+        emb_cache.close()
+        ans_cache.close()
+
+
+# ---------------------------------------------------------------- judge
+
+
+def latest_answers() -> Path | None:
+    files = sorted(RESULTS.glob("answers_dev_*.json"))
+    return files[-1] if files else None
+
+
+def cmd_judge(args: argparse.Namespace, settings: Settings) -> int:
+    questions = load_dev_questions()
+    require_dev(questions)
+    path = args.answers or latest_answers()
+    if path is None or not path.exists():
+        print("No answers file: run the answer step first.")
+        return EXIT_FAILED
+    answers = json.loads(path.read_text(encoding="utf-8"))
+    if answers["meta"]["split"] != "dev" or not answers["meta"]["complete"]:
+        print(f"{path.name} is not a complete dev answers file.")
+        return EXIT_FAILED
+    tasks = judge_tasks(answers["records"], questions)
+    cache = AnswerCache(JUDGE_CACHE)
+    ledger = TokenLedger(settings.judge_ledger_path, settings.judge_daily_token_budget)
+    try:
+        skey = settings_key()
+
+        def is_new(t: Any) -> bool:
+            system, prompt, _ = task_prompt(t)
+            return cache.get(cache_key(settings.judge_model, skey, system, prompt)) is None
+
+        new = [t for t in tasks if is_new(t)]
+        est = sum(estimate_tokens(*task_prompt(t)[:2], JUDGE_MAX_OUTPUT_TOKENS) for t in new)
+        faith = sum(t.task_id.endswith(":faith") for t in tasks)
+        stamp = date.today().isoformat()
+        limit = min(args.probe, len(new)) if args.probe else len(new)
+        cap = limit if args.probe else (limit + RETRY_SLACK if limit else 0)
+        out = RESULTS / (
+            f"judge_probe_dev_{stamp}.json" if args.probe else f"judge_dev_{stamp}.json"
+        )
+        print(
+            f"Answers: {path.relative_to(REPO_ROOT)}. Judge {settings.judge_model}.\n"
+            f"Tasks: {len(tasks)} ({faith} faithfulness, {len(tasks) - faith} facts); "
+            f"cached {len(tasks) - len(new)}, new {len(new)}.\n"
+            f"Estimated tokens for the new tasks (upper bound: prompt chars / 3 + "
+            f"{JUDGE_MAX_OUTPUT_TOKENS} output each): {est:,}.\n"
+            f"Judge ledger: {ledger.used_today():,} of {ledger.limit:,} tokens used today "
+            f"({ledger.day()}, UTC), {ledger.remaining():,} left.\n"
+            f"This run sends at most {limit} task(s); request cap {cap}"
+            f"{' (probe: retries count toward it)' if args.probe else ''}; "
+            f"paced under {TOKENS_PER_MINUTE:,} tokens/min.\nOutput: {out.relative_to(REPO_ROOT)}"
+        )
+        if args.dry_run:
+            print("Dry run: nothing was sent.")
+            return EXIT_OK
+        key = settings.groq_api_key
+        if key is None or not key.get_secret_value().strip():
+            print("GROQ_API_KEY is not set (put it in backend/.env).")
+            return EXIT_FAILED
+        if cap and not confirm(args, f"up to {cap} judge request(s) to Groq"):
+            print("Cancelled. Nothing was sent.")
+            return EXIT_STOPPED
+        raw = GroqJudgeModel(
+            key, model=settings.judge_model, ledger=ledger, max_requests_per_run=cap
+        )
+        model = CachedAnswerModel(raw, cache, raw.settings_key())
+        todo = new[:limit] if args.probe else tasks
+        rows: list[dict[str, Any]] = []
+        code, stop = EXIT_OK, None
+        for t in todo:
+            try:
+                row = run_task(model, t)
+            except ModelUnavailable as exc:
+                code, stop = EXIT_STOPPED, str(exc)
+                break
+            except ModelError as exc:
+                code, stop = EXIT_FAILED, str(exc)
+                break
+            if args.probe:
+                row["rate_limit_headers"] = dict(raw.last_rate_headers)
+                row["usage"] = dict(raw.last_usage)
+            rows.append(row)
+        report = {
+            "meta": {
+                "date": stamp,
+                "split": "dev",
+                "probe": bool(args.probe),
+                "complete": not args.probe and len(rows) == len(tasks),
+                "stopped": stop,
+                "git": git_state(),
+                "answers_file": path.name,
+                "judge_model": settings.judge_model,
+                "judge_settings": raw.settings_key(),
+                "requests_sent": raw.requests_sent,
+                "tokens_reported": raw.tokens_reported,
+                "cache": {"hits": model.hits, "misses": model.misses},
+                "failed_attempts": [asdict(f) for f in raw.failed_attempts],
+            },
+            "rows": rows,
+        }
+        write(out, report)
+        errors = sum("error" in r for r in rows)
+        print(
+            f"\nJudged {len(rows)}; requests sent {raw.requests_sent} (cap {cap}); "
+            f"tokens reported {raw.tokens_reported:,}; reply format errors {errors}; "
+            f"judge cache hits {model.hits}, misses {model.misses}.\n"
+            f"Judge ledger now: {ledger.used_today():,} of {ledger.limit:,}.\n"
+            f"Wrote {out.relative_to(REPO_ROOT)}"
+        )
+        if args.probe:
+            for r in rows:
+                print(f"  {r['task_id']}: in {r['tokens_in']}, out {r['tokens_out']}, "
+                      f"finish {r['finish_reason']}, parsed {'error' not in r}")  # fmt: skip
+            if rows:
+                print(f"  rate-limit headers (last call): {rows[-1]['rate_limit_headers']}")
+        if stop:
+            print(f"Stopped: {stop}")
+        return code
+    finally:
+        cache.close()
+        ledger.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    sub = parser.add_subparsers(dest="step", required=True)
+    a = sub.add_parser("answer")
+    a.add_argument("--dry-run", action="store_true")
+    a.add_argument("--yes", action="store_true")
+    j = sub.add_parser("judge")
+    j.add_argument("--answers", type=Path)
+    j.add_argument("--dry-run", action="store_true")
+    j.add_argument("--probe", type=int, default=0, help="send only the first N new tasks")
+    j.add_argument("--yes", action="store_true")
+    args = parser.parse_args(argv)
+    settings = get_settings()
+    return cmd_answer(args, settings) if args.step == "answer" else cmd_judge(args, settings)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
