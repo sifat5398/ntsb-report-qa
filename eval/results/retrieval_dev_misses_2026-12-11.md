@@ -268,3 +268,13 @@ Each of these was suggested by the dev results. Under D-030 the test split decid
 4. **Section-aware ranking:** boost Analysis / Probable Cause chunks, or lower the weight of header and data-table chunks. This is aimed at the pattern above, but it is a hand-tuned rule fitted on 8 dev questions.
 5. **Hybrid fusion:** weight the keyword list lower, or count only rare keyword stems, so common words do not give a second RRF term (G001, G016). This does not change the baseline, which is vector only.
 6. **Multi questions:** limit chunks per report in the top 10, so one report (G029: 6 of 10 from LAX08FA265) leaves room for others. This would not help single questions, whose answer is in one report.
+
+## Correction (2026-12-11): identifying words do not separate misses from hits
+
+A follow-up read-only check looked at the 14 answerable single questions' identifying words (place names, aircraft type, year) and asked whether they appear in the text that was embedded for the evidence chunk (`context + blank line + chunk text`, matched against `embed_hash`; the context is only `ACCIDENT_NUMBER | Section`).
+
+- All 5 single misses (G003, G006, G012, G017, G023) have no identifying word in the evidence chunk's embedded text. The words appear only elsewhere in the report (mostly the header chunk) or not at all.
+- **7 of the 9 found single questions have no identifying word there either** (G001, G002, G005, G007, G008, G010, G016). Only G004 and G028 have one.
+- The 5 multi questions are list questions with no identifying words.
+
+So this check does **not** separate misses from hits. Missing accident context in the evidence chunk is **not a proven cause** of the misses, and it is not one of the labels above. This was a one-off check; its script was not committed.
