@@ -5,6 +5,7 @@
     cd backend && uv run python ../scripts/eval_answers.py judge --dry-run
     cd backend && uv run python ../scripts/eval_answers.py judge --probe 3   # asks first
     cd backend && uv run python ../scripts/eval_answers.py judge             # asks first
+    cd backend && uv run python ../scripts/eval_answers.py metrics           # no calls
 
 answer: 35 dev questions x 2 arms (vector / small / collapse on, k = 10 and k = 20),
 gemini answer model from ANSWER_MODEL. Question vectors come from the disk cache only:
@@ -17,6 +18,10 @@ nothing and prints the task counts, cached vs new, estimated tokens and the toke
 ledger (hard stop 150K per UTC day). --probe N sends only the first N new tasks (cap N,
 retries included) and prints real token counts and the rate-limit headers. Writes
 eval/results/judge_dev_<date>.json (or judge_probe_dev_<date>.json).
+
+metrics: no calls. Every pre-registered metric for both arms, for all dev and without
+the 10 seen questions, the judge-vs-human check and the k rule (app.evaluation.
+answer_metrics). Writes eval/results/answer_metrics_dev_<date>.json.
 
 Only dev questions are loaded (tuning_questions). Exit codes: 0 = done; 1 = an error
 or a failed check; 2 = cancelled or stopped (cap, budget, provider unavailable).
@@ -53,6 +58,7 @@ from app.evaluation.answer_eval import (
     plan_answers,
     run_answers,
 )
+from app.evaluation.answer_metrics import compute, report_lines
 from app.evaluation.golden import DEV_PATH, file_sha256
 from app.evaluation.groq import (
     JUDGE_MAX_OUTPUT_TOKENS,
@@ -333,6 +339,68 @@ def cmd_judge(args: argparse.Namespace, settings: Settings) -> int:
         ledger.close()
 
 
+# ---------------------------------------------------------------- metrics
+
+
+def latest(pattern: str) -> Path | None:
+    files = sorted(RESULTS.glob(pattern))
+    return files[-1] if files else None
+
+
+def human_labels(args: argparse.Namespace) -> dict[str, str] | None:
+    """Filled labels CSV -> claim key -> label; None when no labels were given."""
+    return None
+
+
+def cmd_metrics(args: argparse.Namespace) -> int:
+    questions = load_dev_questions()
+    require_dev(questions)
+    answers_path = args.answers or latest("answers_dev_*.json")
+    if answers_path is None or not answers_path.exists():
+        print("No answers file: run the answer step first.")
+        return EXIT_FAILED
+    answers = json.loads(answers_path.read_text(encoding="utf-8"))
+    if answers["meta"]["split"] != "dev" or not answers["meta"]["complete"]:
+        print(f"{answers_path.name} is not a complete dev answers file.")
+        return EXIT_FAILED
+    judge_path = args.judge or latest("judge_dev_*.json")
+    judge_rows: list[dict[str, Any]] = []
+    judge_meta: dict[str, Any] = {}
+    if judge_path is not None and judge_path.exists():
+        judge = json.loads(judge_path.read_text(encoding="utf-8"))
+        if judge["meta"].get("probe") or judge["meta"]["answers_file"] != answers_path.name:
+            print(f"{judge_path.name} is a probe or belongs to another answers file.")
+            return EXIT_FAILED
+        judge_rows, judge_meta = judge["rows"], judge["meta"]
+    human = human_labels(args)
+    n_facts = {q.id: len(q.expected_facts) for q in questions}
+    result = compute(answers["records"], judge_rows, n_facts, human)
+    judged = judge_path.name if judge_rows and judge_path else "none (judge metrics missing)"
+    print(
+        f"Answers: {answers_path.name}; judge: {judged}; "
+        f"human labels: {len(human) if human else 'none'}."
+    )
+    for line in report_lines(result):
+        print(line)
+    out = args.out or RESULTS / f"answer_metrics_dev_{date.today().isoformat()}.json"
+    report = {
+        "meta": {
+            "date": date.today().isoformat(),
+            "split": "dev",
+            "git": git_state(),
+            "answers_file": answers_path.name,
+            "judge_file": judge_path.name if judge_rows and judge_path else None,
+            "judge_complete": bool(judge_meta.get("complete")),
+            "human_labels": len(human) if human else 0,
+            "definitions": "DECISIONS.md D-030, pre-registration of the dev answer run",
+        },
+        **result,
+    }
+    write(out, report)
+    print(f"\nWrote {out}")
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     sub = parser.add_subparsers(dest="step", required=True)
@@ -344,7 +412,13 @@ def main(argv: list[str] | None = None) -> int:
     j.add_argument("--dry-run", action="store_true")
     j.add_argument("--probe", type=int, default=0, help="send only the first N new tasks")
     j.add_argument("--yes", action="store_true")
+    m = sub.add_parser("metrics")
+    m.add_argument("--answers", type=Path)
+    m.add_argument("--judge", type=Path)
+    m.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
+    if args.step == "metrics":
+        return cmd_metrics(args)
     settings = get_settings()
     return cmd_answer(args, settings) if args.step == "answer" else cmd_judge(args, settings)
 
