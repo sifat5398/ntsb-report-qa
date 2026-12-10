@@ -570,3 +570,8 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
 - Who reads which split: tuning code reads the golden set only through `tuning_questions()` (dev only; refuses a file holding test questions). The test split opens only through `final_questions()`, which refuses unless `test.jsonl` has the sha256 above (`TEST_SHA256`, also checked against this entry by a unit test).
 - Limit: nothing chooses settings yet, so the tests prove the loaders behave; they cannot stop future code from reading `test.jsonl` directly. Phase 6 tuning code must use `tuning_questions()`.
 - `GeminiEmbedder.failures` now keeps the cause of every failed attempt (key scrubbed), so a run can report them.
+
+**Config selection rule (2026-12-10, written before the dev retrieval run)**
+Choose the config on dev by paired counts against the simplest config (vector, small, collapse as in the API). Pick another config only if it finds strictly more questions with no loss elsewhere; ties go to the simpler one.
+- "Collapse as in the API": the API uses collapse on (`collapse: bool = True` in `app/api/ask.py`), so the baseline is **vector / small / collapse on**.
+- "Finds a question": its recall@10 is 1. For a single question, every evidence quote is hit in the top 10. For a multi question, every expected report is found in the top 10. 10 is the k the API passes to the answer model.
