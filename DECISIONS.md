@@ -558,3 +558,7 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
 **Frozen test split (2026-12-10)**
 - sha256 of `eval/golden/test.jsonl`: `58a7d6672013ddfa70f1db944bd079b721231851e99c957f14091efa6efcf337`
 - Recorded after the AI-only check and before any run on the test split. Computed by `scripts/golden_check.py` and matched by `shasum -a 256`.
+- **2026-12-10, current hash:** `1c39717b49370d1b8b2dac1e22e27625cabdde520745b92480783b60c02930c0` (replaces the one above).
+  - Reworded the note field only, before any test-set result existed. Questions, evidence and facts are unchanged.
+  - The note "human check by Sifat pending" became "no human review yet (open item, see D-030)" in all 70 records.
+  - Check, comparing the previous commit with the new files field by field: `dev.jsonl` and `test.jsonl` 35 records each, notes changed in 35 each, other fields changed: 0, notes differing by more than that one replacement: 0. Result: PASS.
