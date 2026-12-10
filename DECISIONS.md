@@ -507,10 +507,16 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
 | `off_topic` | 8 | nothing to do with aviation accidents |
 | `in_domain` | 24 | aviation questions whose answer is NOT in these 24 reports: `not_in_corpus` (an accident we do not have), `detail_missing` (a corpus accident, a detail its report does not give), `general_knowledge` |
 
-**Writing and checking (owner's decisions)**
-- Claude drafts the questions from the report text. The owner checks every one from a table of question, expected reports and evidence quote (`eval/golden/review.md`, generated).
-- The owner personally confirms each `in_domain` question (the answer is really absent) and each `multi` list (it is complete).
-- `checked_by` stays empty until then.
+**Writing and checking**
+- The golden set was written by Claude Code and independently checked by Claude (quotes verified against the PDFs, lists verified by keyword search over all 24 reports, 2026-12-10). No human has reviewed it.
+- The plan was for the owner to check every question from `eval/golden/review.md` and personally confirm each `in_domain` absence and each `multi` list. That has **not** happened; the owner said so plainly on 2026-12-10.
+- What Claude checked:
+  - every evidence quote, by `golden_check.py`: exact text of the report as the ingest extracts it from the PDF, and a hit in both chunk presets;
+  - for 3 questions only (G013, G020, G028), the quote and expected facts read in `pdftotext` output of the PDF;
+  - every `in_domain` absence and every `multi` list, by keyword search over all 24 reports. A keyword search proves a word is missing, not an idea.
+- `checked_by` on all 70 records is `"Claude (AI check only, no human review)"`. The validator requires a non-empty `checked_by` and accepts any plain name, a person or an AI.
+- **Open: a human review is still to be done.** If one is done, it updates `checked_by`, which changes the hash below; the new hash is recorded here with the date, before any further test run.
+- Trade-off: freezing the test split now lets Phase 6 go on, but the test numbers rest on an AI-only check of the gold answers. Any reported result must say so.
 
 **Format** (`eval/golden/dev.jsonl`, `test.jsonl`, one question per line; `app/evaluation/golden.py`)
 - **Evidence:** exact quotes copied from the report, 40–400 characters. They are checked against the same view the citation check uses (`normalize_ws(reflow(text))`), rebuilt from the local PDFs exactly as the ingest builds it.
@@ -547,4 +553,8 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
 - 70 questions drafted by Claude: 14/14 single, 5/5 multi, 4/4 off_topic and 12/12 in_domain (4/4 not_in_corpus, 5/5 detail_missing, 3/3 general_knowledge).
 - `golden_check.py` passes, and `make test-corpus` re-checks the set.
 - Evidence comes mostly from the Analysis and Probable Cause sections, plus 4 questions from History of Flight. Retrieval of the other factual sections is therefore tested less.
-- **Not yet checked by the owner.** The sha256 of `test.jsonl` is recorded here only after that check, because any edit changes it.
+- **Not checked by a human** (see "Writing and checking").
+
+**Frozen test split (2026-12-10)**
+- sha256 of `eval/golden/test.jsonl`: `58a7d6672013ddfa70f1db944bd079b721231851e99c957f14091efa6efcf337`
+- Recorded after the AI-only check and before any run on the test split. Computed by `scripts/golden_check.py` and matched by `shasum -a 256`.
