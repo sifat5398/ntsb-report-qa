@@ -245,3 +245,11 @@ def test_settings_hide_the_key(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.gemini_api_key is not None
     assert KEY not in repr(settings)
     assert KEY not in str(settings.model_dump())
+
+
+def test_failed_attempts_are_recorded_with_their_cause() -> None:
+    rec = Recorder(error(429, "Resource exhausted"), error(503, "Unavailable"), ok)
+    embedder, _ = make(rec)
+    embedder.embed_raw(["a"], "RETRIEVAL_DOCUMENT")
+    assert embedder.failures == ["HTTP 429: Resource exhausted", "HTTP 503: Unavailable"]
+    assert embedder.requests_sent == 3

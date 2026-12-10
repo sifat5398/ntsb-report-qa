@@ -562,3 +562,11 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
   - Reworded the note field only, before any test-set result existed. Questions, evidence and facts are unchanged.
   - The note "human check by Sifat pending" became "no human review yet (open item, see D-030)" in all 70 records.
   - Check, comparing the previous commit with the new files field by field: `dev.jsonl` and `test.jsonl` 35 records each, notes changed in 35 each, other fields changed: 0, notes differing by more than that one replacement: 0. Result: PASS.
+
+**Step 1: golden question vectors (2026-12-10, code only; the run result is added when it lands)**
+- `scripts/embed_golden.py` embeds all 70 questions, dev and test, as `RETRIEVAL_QUERY` vectors into the disk cache, through `Embedder.embed_query`: the same call and the same cache key retrieval uses later. Retrieval is then measured from the cache at no quota cost.
+- Why test questions too: embedding is not looking. The script prints counts only (no vectors, no scores, no retrieval).
+- Cap: new texts + 3 retry slack, the same rule as `ask.py` (D-029); retries count toward it. The 900-text daily ledger budget (D-025) stays the hard limit. On a cap or budget stop, exit code 2; every vector received is already cached, so a rerun pays only for the rest.
+- Who reads which split: tuning code reads the golden set only through `tuning_questions()` (dev only; refuses a file holding test questions). The test split opens only through `final_questions()`, which refuses unless `test.jsonl` has the sha256 above (`TEST_SHA256`, also checked against this entry by a unit test).
+- Limit: nothing chooses settings yet, so the tests prove the loaders behave; they cannot stop future code from reading `test.jsonl` directly. Phase 6 tuning code must use `tuning_questions()`.
+- `GeminiEmbedder.failures` now keeps the cause of every failed attempt (key scrubbed), so a run can report them.

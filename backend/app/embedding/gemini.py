@@ -85,6 +85,7 @@ class GeminiEmbedder:
         self.jitter = jitter
         self.requests_sent = 0  # every HTTP call, retries included
         self.texts_sent = 0  # every text in those calls (what Google's limits count)
+        self.failures: list[str] = []  # the cause of every failed attempt, key scrubbed
 
     def __repr__(self) -> str:  # never show the key
         return f"GeminiEmbedder(model={self.model!r}, dimensions={self.dimensions})"
@@ -148,6 +149,7 @@ class GeminiEmbedder:
                 )
             except httpx.TransportError as exc:
                 problem = f"network error ({type(exc).__name__})"
+                self.failures.append(problem)
                 delay = self._backoff(attempt)
             else:
                 if response.status_code == 200:
@@ -155,6 +157,7 @@ class GeminiEmbedder:
                 error = _error_info(response)
                 message = self._scrub(error.get("message", ""))
                 problem = f"HTTP {response.status_code}: {message}"
+                self.failures.append(problem)
                 if response.status_code == 429:
                     if _is_daily_quota(error):
                         raise DailyQuotaExceeded(f"Gemini daily quota used up. {problem}")

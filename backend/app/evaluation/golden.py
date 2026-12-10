@@ -23,6 +23,10 @@ or an AI (e.g. "Claude (AI check only, no human review)"); empty is an error.
 
 Split: 50/50 by type (and by kind within in_domain) with a fixed seed. Questions
 used in an earlier run (`seen`, e.g. the Phase 5 smoke questions) go to dev only.
+Who may read which split: tuning code (thresholds, config choice) reads the golden set
+ONLY through tuning_questions(), which returns dev. The test split is read through
+final_questions(), which refuses unless test.jsonl still has the sha256 recorded in D-030.
+
 Nothing here touches the network or the database.
 """
 
@@ -240,6 +244,41 @@ def dumps(questions: Iterable[GoldenQuestion]) -> str:
 
 def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# sha256 of eval/golden/test.jsonl as recorded in DECISIONS.md D-030 (2026-12-10).
+TEST_SHA256 = "1c39717b49370d1b8b2dac1e22e27625cabdde520745b92480783b60c02930c0"
+
+
+class TestSetChanged(GoldenFormatError):
+    """test.jsonl differs from the frozen file recorded in D-030."""
+
+    __test__ = False  # not a pytest test class
+
+
+def tuning_questions(path: Path = DEV_PATH) -> list[GoldenQuestion]:
+    """The ONLY questions settings may be chosen on: the dev split."""
+    questions = read_jsonl(path)
+    wrong = [q.id for q in questions if q.split != "dev"]
+    if wrong:
+        raise GoldenFormatError(f"{path.name}: not dev, refused for tuning: {wrong}")
+    return questions
+
+
+def final_questions(
+    path: Path = TEST_PATH, expected_sha256: str = TEST_SHA256
+) -> list[GoldenQuestion]:
+    """The test split, only if the file is byte for byte the one frozen in D-030."""
+    actual = file_sha256(path)
+    if actual != expected_sha256:
+        raise TestSetChanged(
+            f"{path.name} sha256 {actual} is not the frozen {expected_sha256} (D-030)"
+        )
+    questions = read_jsonl(path)
+    wrong = [q.id for q in questions if q.split != "test"]
+    if wrong:
+        raise GoldenFormatError(f"{path.name}: not test: {wrong}")
+    return questions
 
 
 def _id(q: GoldenQuestion) -> str:
