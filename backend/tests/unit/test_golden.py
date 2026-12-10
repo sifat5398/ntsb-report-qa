@@ -47,6 +47,7 @@ def single(qid: str, **kw: object) -> GoldenQuestion:
         evidence=(Evidence("AAA10FA001", ENGINE),),
         expected_facts=("Total loss of engine power in the initial climb.",),
         author="claude",
+        checked_by="test reviewer",
     )
     return replace(base, **kw)  # type: ignore[arg-type]
 
@@ -85,7 +86,7 @@ def valid_set() -> tuple[list[GoldenQuestion], list[GoldenQuestion]]:
         ),
     ]  # fmt: skip
     split = assign_split(qs)
-    qs = [replace(q, split=split[q.id]) for q in qs]
+    qs = [replace(q, split=split[q.id], checked_by="test reviewer") for q in qs]
     return [q for q in qs if q.split == "dev"], [q for q in qs if q.split == "test"]
 
 
@@ -207,12 +208,22 @@ def test_validate_reports_copied_wording() -> None:
         ("G001", {"unanswerable_kind": "detail_missing"}, "has no unanswerable_kind"),
         ("G001", {"expected_reports": ("ZZZ99XX999",)}, "ZZZ99XX999 is not in the corpus"),
         ("G001", {"author": " "}, "author is empty"),
+        ("G001", {"checked_by": ""}, "checked_by is empty"),
+        ("G001", {"checked_by": " "}, "checked_by is empty"),
         ("G001", {"question": "x" * 501}, "1 to 500 characters"),
     ],
 )  # fmt: skip
 def test_answerable_rules(qid: str, change: dict[str, object], message: str) -> None:
     errors = edited(qid, **change)
     assert any(qid in e and message in e for e in errors), errors
+
+
+def test_an_ai_reviewer_is_accepted_as_checked_by() -> None:
+    dev, test = valid_set()
+    ai = "Claude (AI check only, no human review)"
+    dev = [replace(q, checked_by=ai) for q in dev]
+    test = [replace(q, checked_by=ai) for q in test]
+    assert check(dev, test) == []
 
 
 def test_evidence_must_be_exact_text_of_the_report() -> None:

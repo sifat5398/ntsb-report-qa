@@ -18,6 +18,9 @@ serves both chunk presets. A retrieved chunk is a HIT for an evidence quote when
 it contains at least half of the quote's characters (is_hit). Text that a report
 repeats (D-027) is found in every copy, so every copy counts.
 
+Checked by: every question names who checked it. Any plain name is accepted, a person
+or an AI (e.g. "Claude (AI check only, no human review)"); empty is an error.
+
 Split: 50/50 by type (and by kind within in_domain) with a fixed seed. Questions
 used in an earlier run (`seen`, e.g. the Phase 5 smoke questions) go to dev only.
 Nothing here touches the network or the database.
@@ -96,7 +99,7 @@ class GoldenQuestion:
     related_reports: tuple[str, ...] = ()  # in_domain: the corpus report(s) checked for absence
     seen: bool = False  # used in an earlier run: dev only
     author: str = ""
-    checked_by: str = ""  # empty until a human has checked it
+    checked_by: str = ""  # who checked it, said plainly (a person or an AI); required
     notes: str = ""
 
     @property
@@ -373,6 +376,8 @@ def _question_problems(q: GoldenQuestion, reports: Mapping[str, ReportText]) -> 
         p.append(f"question must be 1 to {MAX_QUESTION_CHARS} characters")
     if not q.author.strip():
         p.append("author is empty")
+    if not q.checked_by.strip():
+        p.append("checked_by is empty")
     if q.seen and q.split != "dev":
         p.append("a seen question must be in dev")
 
