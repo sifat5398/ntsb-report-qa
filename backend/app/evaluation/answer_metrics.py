@@ -187,6 +187,78 @@ def gold_evidence_metrics(
     }
 
 
+# ---------------------------------------------------------------- Phase 6b report (D-030b)
+
+SCOPES_6B = ("new36", "new32", "header4")
+
+
+def in_scope_6b(records: Sequence[Record], scope: str) -> list[Record]:
+    """new36: every 6b question; new32: without the header-field ids (the keep rule
+    uses this); header4: only the header-field ids, reported apart."""
+    if scope == "new36":
+        return list(records)
+    if scope == "new32":
+        return without_header_fields(records)
+    if scope == "header4":
+        return [r for r in records if r["id"] in HEADER_FIELD_IDS]
+    raise ValueError(f"unknown 6b scope {scope!r}")
+
+
+def finds_metrics(records: Sequence[Record]) -> dict[str, Any]:
+    answerable = [r for r in records if r["answerable"]]
+    found = sorted(r["id"] for r in answerable if r.get("retrieval_finds"))
+    return {
+        "answerable": len(answerable),
+        "finds": len(found),
+        "ids": found,
+        "not_ids": sorted(r["id"] for r in answerable if r["id"] not in found),
+    }
+
+
+def compute_6b(
+    records: Sequence[Record], evidence: Mapping[str, Sequence[str]], arms: Sequence[str]
+) -> dict[str, Any]:
+    """Deterministic metrics only (no judge, D-030b) per arm and 6b scope."""
+    out: dict[str, Any] = {"arms": {}}
+    for arm in arms:
+        out["arms"][arm] = {}
+        for scope in SCOPES_6B:
+            rs = in_scope_6b([r for r in records if r["arm"] == arm], scope)
+            out["arms"][arm][scope] = {
+                "cites_gold": gold_evidence_metrics(rs, evidence),
+                "refusals": refusal_metrics(rs),
+                "citations": citation_metrics(rs),
+                "retrieval_finds": finds_metrics(rs),
+            }
+    return out
+
+
+def report_lines_6b(result: Mapping[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for arm, by_scope in result["arms"].items():
+        for scope in SCOPES_6B:
+            m = by_scope[scope]
+            g, ref, cit, fin = m["cites_gold"], m["refusals"], m["citations"], m["retrieval_finds"]
+            t = ref["table"]
+            lines += [
+                f"\n-- {arm} / {scope} "
+                f"({ref['questions']} questions, {g['answerable']} answerable)",
+                f"  cites gold evidence {g['cites_gold']}/{g['answerable']}  not: {g['not_ids']}",
+                f"  retrieval finds {fin['finds']}/{fin['answerable']}  not: {fin['not_ids']}",
+                f"  false refusals {t['answerable_refused']}/{g['answerable']}  "
+                f"{[(x['id'], x['reason']) for x in ref['false_refusals']]}",
+                f"  unanswerable answered {t['unanswerable_answered']}"
+                f"/{t['unanswerable_answered'] + t['unanswerable_refused']}  "
+                f"{ref['unanswerable_answered_ids']}",
+                f"  refusal accuracy {fmt_ci(ref['refusal_accuracy'])}  "
+                f"by reason {ref['by_reason']}",
+                f"  invalid citations {cit['invalid']} of {cit['proposed']} proposed "
+                f"(validity {fmt_ci(cit['validity'], 'value')}); "
+                f"invalid_citation refusals {cit['invalid_citation_refusals']}",
+            ]
+    return lines
+
+
 # ---------------------------------------------------------------- judge-based
 
 

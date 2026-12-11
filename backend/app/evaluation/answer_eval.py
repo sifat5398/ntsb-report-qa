@@ -22,7 +22,13 @@ from typing import Any, Final
 from app.embedding.base import Embedder
 from app.evaluation.golden import GoldenQuestion
 from app.evaluation.judge import ClaimToJudge, FactTask, FaithTask, Source
-from app.evaluation.retrieval_eval import require_dev
+from app.evaluation.retrieval_eval import (
+    Hit,
+    multi_scores,
+    require_dev,
+    single_scores,
+    to_hits,
+)
 from app.generation.answer import AnswerResult, answer_from_retrieval
 from app.generation.cache import AnswerCache, CachedAnswerModel
 from app.generation.model import AnswerModel, JsonSchema, ModelReply
@@ -35,6 +41,8 @@ STRATEGY: Final = "vector"
 CONFIG: Final = "small"
 COLLAPSE = True
 ARMS: tuple[tuple[str, int], ...] = (("k10", 10), ("k20", 20))
+# D-030b: the Phase 6b baseline on the 36 new dev questions is the current system only.
+ARMS_6B: tuple[tuple[str, int], ...] = (("k10", 10),)
 RETRY_SLACK = 3
 PACE_S = 5.0
 ANSWERABLE = ("single", "multi")
@@ -91,11 +99,12 @@ def plan_answers(
     questions: Sequence[GoldenQuestion],
     cache: AnswerCache,
     model: CachedAnswerModel,
+    arms: Sequence[tuple[str, int]] = ARMS,
 ) -> list[Planned]:
     """Retrieve for every (question, arm) and mark which answer calls are new. No sends."""
     require_dev(questions)
     out: list[Planned] = []
-    for arm, k in ARMS:
+    for arm, k in arms:
         for q in sorted(questions, key=lambda x: x.id):
             r = retrieve(conn, embedder, q.question, STRATEGY, config=CONFIG, k=k,
                          collapse=COLLAPSE)  # fmt: skip
@@ -105,6 +114,17 @@ def plan_answers(
                 needs = cache.get(model.key(p.system, p.user)) is None
             out.append(Planned(q, arm, k, r, needs))
     return out
+
+
+def retrieval_finds(q: GoldenQuestion, chunks: Sequence[Hit]) -> bool | None:
+    """D-030 "finds": recall@10 is 1 (single: every evidence quote is hit in the top 10;
+    multi: every expected report is hit through one of its quotes in the top 10).
+    None for an unanswerable question."""
+    if q.type == "single":
+        return bool(single_scores(q, chunks)["recall@10"] == 1.0)
+    if q.type == "multi":
+        return bool(multi_scores(q, chunks)["recall@10"] == 1.0)
+    return None
 
 
 def citation_rows(result: AnswerResult) -> list[dict[str, Any]]:
@@ -151,6 +171,7 @@ def record(
         "output_error": result.output_error,
         "top_similarity": result.top_similarity,
         "chunks": [str(c.chunk_id) for c in result.retrieval.chunks],
+        "retrieval_finds": retrieval_finds(q, to_hits(result.retrieval)),
         "model": result.model,
         "cached": result.cached,
         "tokens_in": result.tokens_in,

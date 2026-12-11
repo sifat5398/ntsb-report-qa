@@ -7,6 +7,14 @@
     cd backend && uv run python ../scripts/eval_answers.py judge             # asks first
     cd backend && uv run python ../scripts/eval_answers.py labels            # no calls
     cd backend && uv run python ../scripts/eval_answers.py metrics --labels <filled .csv>
+    cd backend && uv run python ../scripts/eval_answers.py answer --set 6b --dry-run
+    cd backend && uv run python ../scripts/eval_answers.py metrics --set 6b
+
+--set 6b (D-030b): the 36 Phase 6b dev questions only (dev_6b.jsonl through
+tuning_questions()), one arm (k = 10, the current system), written to
+eval/results/answers_dev6b_<date>.json. metrics --set 6b reports the deterministic
+metrics only (cites gold evidence, retrieval finds, refusals, citations) for new36,
+new32 (without the header-field ids) and header4. No judge on the 6b baseline.
 
 answer: 35 dev questions x 2 arms (vector / small / collapse on, k = 10 and k = 20),
 gemini answer model from ANSWER_MODEL. Question vectors come from the disk cache only:
@@ -54,6 +62,7 @@ from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.gemini import DEFAULT_DIMENSIONS, DEFAULT_MODEL
 from app.evaluation.answer_eval import (
     ARMS,
+    ARMS_6B,
     COLLAPSE,
     CONFIG,
     PACE_S,
@@ -64,8 +73,8 @@ from app.evaluation.answer_eval import (
     plan_answers,
     run_answers,
 )
-from app.evaluation.answer_metrics import compute, report_lines
-from app.evaluation.golden import DEV_PATH, file_sha256
+from app.evaluation.answer_metrics import compute, compute_6b, report_lines, report_lines_6b
+from app.evaluation.golden import DEV_6B_PATH, DEV_PATH, file_sha256, tuning_questions
 from app.evaluation.groq import (
     JUDGE_MAX_OUTPUT_TOKENS,
     TOKENS_PER_MINUTE,
@@ -118,10 +127,17 @@ def existing_complete(path: Path) -> bool:
 # ---------------------------------------------------------------- answer
 
 
+def question_set(which: str) -> tuple[list[Any], Path, tuple[tuple[str, int], ...], str]:
+    """(questions, their file, arms, output stem) for the old dev set or the 6b set."""
+    if which == "6b":
+        return tuning_questions(DEV_6B_PATH), DEV_6B_PATH, ARMS_6B, "answers_dev6b"
+    return load_dev_questions(), DEV_PATH, ARMS, "answers_dev"
+
+
 def cmd_answer(args: argparse.Namespace, settings: Settings) -> int:
-    questions = load_dev_questions()
+    questions, qfile, arms, stem = question_set(args.which)
     require_dev(questions)
-    out = RESULTS / f"answers_dev_{date.today().isoformat()}.json"
+    out = RESULTS / f"{stem}_{date.today().isoformat()}.json"
     model_id = settings.answer_model
     key = settings.gemini_api_key
     if not model_id or key is None or not key.get_secret_value().strip():
@@ -134,19 +150,21 @@ def cmd_answer(args: argparse.Namespace, settings: Settings) -> int:
         offline = CachedEmbedder(OfflineOnly(DEFAULT_MODEL, DEFAULT_DIMENSIONS), emb_cache)
         with psycopg.connect(settings.database_url, autocommit=True) as conn:
             try:
-                planned = plan_answers(conn, Embedder(offline), questions, ans_cache, model)
+                planned = plan_answers(
+                    conn, Embedder(offline), questions, ans_cache, model, arms=arms
+                )
             except EmbeddingError as exc:
                 print(f"FAILED: {exc}")
                 return EXIT_FAILED
         new = sum(p.needs_call for p in planned)
         cap = answer_cap(new)
         print(
-            f"Dev questions: {len(questions)} (dev.jsonl sha256 {file_sha256(DEV_PATH)[:16]}...); "
+            f"Dev questions: {len(questions)} ({qfile.name} sha256 {file_sha256(qfile)[:16]}...); "
             f"query vectors from cache: hits {offline.hits}, misses {offline.misses}, "
             f"embedding calls 0."
         )
         print(f"Model {model_id}; {STRATEGY}/{CONFIG}, collapse={COLLAPSE}, min_similarity off.")
-        for arm, k in ARMS:
+        for arm, k in arms:
             rows = [p for p in planned if p.arm == arm]
             no_chunks = sum(not p.retrieval.chunks for p in rows)
             new_arm = sum(p.needs_call for p in rows)
@@ -190,17 +208,19 @@ def cmd_answer(args: argparse.Namespace, settings: Settings) -> int:
             "meta": {
                 "date": date.today().isoformat(),
                 "split": "dev",
+                "set": args.which,
                 "complete": len(done) == len(planned),
                 "stopped": stop,
                 "git": git_state(),
-                "dev_jsonl_sha256": file_sha256(DEV_PATH),
+                "questions_file": qfile.name,
+                "questions_sha256": file_sha256(qfile),
                 "answer_model": model_id,
                 "answer_settings": raw.settings_key(),
                 "retrieval": {
                     "strategy": STRATEGY,
                     "config": CONFIG,
                     "collapse": COLLAPSE,
-                    "arms": dict(ARMS),
+                    "arms": dict(arms),
                     "min_similarity": None,
                 },  # fmt: skip
                 "requests_sent": raw.requests_sent,
@@ -426,7 +446,47 @@ def cmd_labels(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_metrics_6b(args: argparse.Namespace) -> int:
+    if args.judge or args.labels or args.key:
+        print("metrics --set 6b uses no judge and no labels (D-030b).")
+        return EXIT_FAILED
+    questions = tuning_questions(DEV_6B_PATH)
+    path = args.answers or latest("answers_dev6b_*.json")
+    if path is None or not path.exists():
+        print("No 6b answers file: run answer --set 6b first.")
+        return EXIT_FAILED
+    answers = json.loads(path.read_text(encoding="utf-8"))
+    meta = answers["meta"]
+    if meta.get("set") != "6b" or not meta["complete"]:
+        print(f"{path.name} is not a complete 6b answers file.")
+        return EXIT_FAILED
+    evidence = {q.id: [e.quote for e in q.evidence] for q in questions}
+    arms = sorted({r["arm"] for r in answers["records"]})
+    result = compute_6b(answers["records"], evidence, arms)
+    print(f"Answers: {path.name} ({len(answers['records'])} records); no judge (D-030b).")
+    for line in report_lines_6b(result):
+        print(line)
+    out = args.out or RESULTS / f"answer_metrics_dev6b_{date.today().isoformat()}.json"
+    report = {
+        "meta": {
+            "date": date.today().isoformat(),
+            "split": "dev",
+            "set": "6b",
+            "git": git_state(),
+            "answers_file": path.name,
+            "questions_sha256": file_sha256(DEV_6B_PATH),
+            "definitions": "DECISIONS.md D-030b",
+        },
+        **result,
+    }
+    write(out, report)
+    print(f"\nWrote {out}")
+    return EXIT_OK
+
+
 def cmd_metrics(args: argparse.Namespace) -> int:
+    if args.which == "6b":
+        return cmd_metrics_6b(args)
     questions = load_dev_questions()
     require_dev(questions)
     pair = load_pair(args)
@@ -474,6 +534,7 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("answer")
     a.add_argument("--dry-run", action="store_true")
     a.add_argument("--yes", action="store_true")
+    a.add_argument("--set", choices=("dev", "6b"), default="dev", dest="which")
     j = sub.add_parser("judge")
     j.add_argument("--answers", type=Path)
     j.add_argument("--dry-run", action="store_true")
@@ -484,6 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--judge", type=Path)
     m.add_argument("--out", type=Path)
     m.add_argument("--labels", type=Path, help="the filled labels CSV (its .key.json beside it)")
+    m.add_argument("--set", choices=("dev", "6b"), default="dev", dest="which")
     m.add_argument(
         "--key", type=Path, help="the sheet's .key.json, when the filled CSV has another name"
     )

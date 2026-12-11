@@ -96,3 +96,47 @@ def test_a_partial_answer_to_an_unanswerable_question_is_caught_by_the_guard() -
     assert refusal["refusal_accuracy"]["mean"] == 0.0
     cites = citation_metrics([partial])
     assert (cites["proposed"], cites["invalid"]) == (2, 1)
+
+
+# ---------------------------------------------------------------- 6b scopes and finds
+
+
+def test_retrieval_finds_follows_the_d030_rule() -> None:
+    from app.evaluation.answer_eval import retrieval_finds
+    from app.evaluation.golden import Evidence, GoldenQuestion
+    from app.evaluation.retrieval_eval import Hit
+
+    def hit(rep: str, text: str) -> Hit:
+        return Hit("c", rep, 0, text, 1.0, 1.0)
+
+    q1 = GoldenQuestion("G071", "dev", "single", "q?", ("AAA",), (Evidence("AAA", QUOTE),))
+    assert retrieval_finds(q1, [hit("AAA", "x"), hit("AAA", QUOTE)]) is True
+    assert retrieval_finds(q1, [hit("BBB", QUOTE)]) is False  # right text, wrong report
+    q2 = GoldenQuestion("G091", "dev", "multi", "q?", ("AAA", "BBB"),
+                        (Evidence("AAA", QUOTE), Evidence("BBB", OTHER)))  # fmt: skip
+    assert retrieval_finds(q2, [hit("AAA", QUOTE), hit("BBB", OTHER)]) is True
+    assert retrieval_finds(q2, [hit("AAA", QUOTE)]) is False
+    q3 = GoldenQuestion("G103", "dev", "off_topic", "q?")
+    assert retrieval_finds(q3, [hit("AAA", QUOTE)]) is None
+    beyond = [hit("AAA", "x")] * 10 + [hit("AAA", QUOTE)]  # rank 11
+    assert retrieval_finds(q1, beyond) is False
+
+
+def test_6b_scopes_set_the_header_field_ids_apart() -> None:
+    from app.evaluation.answer_metrics import compute_6b
+
+    records = []
+    for qid, chunk, finds in (("G071", QUOTE, True), ("G092", QUOTE, True),
+                              ("G093", "unrelated", False)):  # fmt: skip
+        r = rec(qid, chunk) | {"arm": "k10", "retrieval_finds": finds}
+        records.append(r)
+    records.append(rec("G103", answerable=False, refused=True, reason="model_refused")
+                   | {"arm": "k10", "retrieval_finds": None})  # fmt: skip
+    evidence = {"G071": [QUOTE], "G092": [QUOTE], "G093": [QUOTE]}
+    m = compute_6b(records, evidence, ["k10"])["arms"]["k10"]
+    assert m["new36"]["cites_gold"]["cites_gold"] == 2
+    assert m["new32"]["cites_gold"]["ids"] == ["G071"]
+    assert m["header4"]["cites_gold"]["ids"] == ["G092"]
+    assert m["header4"]["retrieval_finds"] == {
+        "answerable": 2, "finds": 1, "ids": ["G092"], "not_ids": ["G093"]}  # fmt: skip
+    assert m["new32"]["refusals"]["questions"] == 2  # G071 and G103

@@ -152,3 +152,36 @@ def test_metrics_key_option_reads_a_renamed_filled_sheet(tmp_path: Path) -> None
     v = json.loads(out.read_text(encoding="utf-8"))["validation"]
     assert v["n"] == len(table) and v["agreement"] == 1.0
     assert script.main(["metrics", *common, "--key", str(key), "--out", str(out)]) == 1
+
+
+def test_metrics_set_6b_reports_deterministic_metrics_only(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.evaluation.golden import DEV_6B_PATH, read_jsonl
+
+    qs = {q.id: q for q in read_jsonl(DEV_6B_PATH)}
+    records = []
+    for qid in ("G071", "G092", "G103"):
+        q = qs[qid]
+        r = rec(qid, "k10", q.answerable, not q.answerable, False)
+        quote = q.evidence[0].quote if q.evidence else ""
+        r |= {"citations": [{"chunk_text": quote}] if q.answerable else [],
+              "retrieval_finds": True if q.answerable else None}  # fmt: skip
+        records.append(r)
+    meta = {"split": "dev", "set": "6b", "complete": True}
+    answers = write(tmp_path / "answers_dev6b_x.json", {"meta": meta, "records": records})
+    out = tmp_path / "m6b.json"
+    script = load()
+    assert script.main(["metrics", "--set", "6b", "--answers", str(answers),
+                        "--out", str(out)]) == 0  # fmt: skip
+    k10 = json.loads(out.read_text(encoding="utf-8"))["arms"]["k10"]
+    assert k10["new36"]["cites_gold"]["cites_gold"] == 2
+    assert k10["new32"]["cites_gold"]["ids"] == ["G071"]
+    assert k10["header4"]["cites_gold"]["ids"] == ["G092"]
+    printed = capsys.readouterr().out
+    assert "no judge" in printed and "header4" in printed and "faithfulness" not in printed
+    old = write(tmp_path / "answers_dev_x.json", {"meta": {"split": "dev", "complete": True},
+                                                  "records": records})  # fmt: skip
+    assert script.main(["metrics", "--set", "6b", "--answers", str(old)]) == 1
+    assert script.main(["metrics", "--set", "6b", "--answers", str(answers),
+                        "--judge", str(old)]) == 1  # fmt: skip

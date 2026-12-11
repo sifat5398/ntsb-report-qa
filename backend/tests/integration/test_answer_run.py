@@ -13,7 +13,7 @@ from gen_fixtures import label_of, reply
 from app.embedding.base import Embedder, EmbeddingError
 from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.fake import FakeEmbedder
-from app.evaluation.answer_eval import answer_cap, plan_answers, run_answers
+from app.evaluation.answer_eval import ARMS_6B, answer_cap, plan_answers, run_answers
 from app.evaluation.golden import Evidence, GoldenQuestion
 from app.evaluation.retrieval_eval import OfflineOnly
 from app.generation.cache import AnswerCache, CachedAnswerModel
@@ -80,3 +80,18 @@ def test_an_uncached_question_vector_stops_the_plan(conn: Conn, tmp_path: Path) 
     model = CachedAnswerModel(FakeAnswerModel("{}"), cache)
     with pytest.raises(EmbeddingError, match="no API calls"):
         plan_answers(conn, offline(tmp_path), [question()], cache, model)
+
+
+def test_the_6b_plan_has_one_arm_and_records_retrieval_finds(conn: Conn, tmp_path: Path) -> None:
+    def good(system: str, prompt: str) -> str:
+        return reply(("The weather was clear.", [(label_of(prompt, FILLER), FILLER)]))
+
+    fake = FakeAnswerModel(good)
+    cache = AnswerCache(tmp_path / "answers.sqlite")
+    model = CachedAnswerModel(fake, cache)
+    emb = offline(tmp_path, QUESTION)
+    plan = plan_answers(conn, emb, [question()], cache, model, arms=ARMS_6B)
+    assert [(p.arm, len(p.retrieval.chunks), p.needs_call) for p in plan] == [("k10", 10, True)]
+    rows = run_answers(plan, model, sleep=lambda s: None)
+    target_in_top10 = any(TARGET in c.text for c in plan[0].retrieval.chunks)
+    assert len(fake.calls) == 1 and rows[0]["retrieval_finds"] is target_in_top10
