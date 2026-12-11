@@ -621,3 +621,45 @@ No config finds strictly more with no loss; vector / small / collapse off is a t
 - DESIGN.md's "Why hybrid?" was a hypothesis (exact tokens such as registrations). On these dev questions it did not hold for k = 10; questions that rely on a registration or an accident number are not in the dev set.
 - **Earlier results:** the Phase 5 smoke runs in D-029 (2026-12-10, "7 of 8 answered", hybrid / small) stay true as a record of hybrid; they do not describe the new default. The answer cache stays valid: its key includes the prompt, which includes the retrieved chunks, so a question whose top 10 changes gets a new key and a new model call; old hybrid entries are not reused for vector and are not wrong.
 - Tests: two integration tests asserted `"hybrid"` and now assert `"vector"`. The pipeline test (13 chunks, k = 10, fake embedder) still cites the target chunk and page unchanged, so its test data did not change.
+
+## D-030b: Phase 6b improvement round, pre-registration (2026-12-12)
+Approved by the owner on 2026-12-12, written **before any 6b run**. Nothing below may change after a 6b number exists; a change needs a new dated entry. The Day 4 final test run (draft, not committed) is paused, not cancelled.
+
+**Scope and timebox.** 2 to 3 days, dev data only. After day 3 the round stops even if something looks promising: no new candidates, no second settings, no more questions. Phase 7 (guardrails) starts, then UI, observability, deploy, README. Left-over ideas go to a "future work" list here.
+
+**The test split.**
+- It stays untouched for the system: no run, no tuning.
+- One check opened it, through `final_questions()` only: `golden_check.py --extra` compares the new dev questions with the test questions (same text; a shared run of 5 words; or an evidence quote from the same report sharing at least half of the shorter quote) and prints only pass or fail and the **new** ids that fail, never a test id, test text, or which test question matched. On the first draft 4 new questions failed (G072, G080, G092, G096); they were replaced by questions on other passages or lists, and the check then passed.
+- Recorded for honesty: on 2026-12-12, while planning Day 4, Claude Code read `test.jsonl` directly (not through `final_questions()`) to print counts only (35 questions by type, 37 expected facts) and its sha256 (unchanged). No question text, evidence or fact text was printed.
+
+**New dev questions** (`eval/golden/dev_6b.jsonl`, G071-G106, commit `a521157`).
+- 36 questions: 20 single, 6 multi, 6 in_domain (2 `not_in_corpus` near misses, 2 `detail_missing`, 2 `general_knowledge`), 4 off_topic; 45 expected facts. `split = dev`, `seen = false`.
+- Same format and the same rules as the golden set (`validate_extra`): exact evidence quotes, 40-400 characters, a hit in both chunk presets, 1-3 facts, the 5-word wording rule, `multi` lists checked by keyword search over all 24 reports. No type counts and no seeded split (they are dev only by design), so the 70-question set and its frozen split are unchanged.
+- **Written from the report text only, without looking at any retrieval or answer output for them.**
+- `checked_by`: "Claude (AI check only, no human review)". The owner checks them independently (`eval/golden/review_6b.md`); nothing runs on them before the owner says they are final.
+
+**Two sets, always reported apart:** **old 35** (`dev.jsonl`) and **new 36** (`dev_6b.jsonl`).
+
+**Baseline on the old 35** (current system: vector / small / collapse on, k = 10; numbers already committed): retrieval finds 11 / 19; refusal accuracy 33 / 35; false refusals 2 / 19 (G012, G017); citation validity 31 / 31; unanswerable answered 0 / 16. Descriptive only: judge facts 22 / 41, judged claims 29 S of 29. The baseline on the new 36 is measured first, with the same system.
+
+**Primary metric (deterministic): "answer cites gold evidence".** For an answerable question: the answer is not refused AND at least one of its shown citations points to a chunk that is a **hit** for at least one of the question's gold evidence quotes under the D-030 rule (the chunk holds at least half of the quote's characters, `is_hit`). A refused answerable question scores 0. Counted as questions out of 19 (old) and 26 (new). Its code and tests (hand-made cases, one mutation check) are committed before any 6b run.
+
+**Guard metrics** (D-030 definitions): false refusals; invalid citations (citation validity); **unanswerable questions that get an answer**. The AI judge's fact coverage and claim faithfulness (kappa 0 on dev, no human check) are **reported as descriptive numbers only and decide nothing**; the judge is not run on the new baseline or any candidate until the end of the round.
+
+**Keep rule (each candidate, against the last kept state, by paired counts per question).** A change is kept only if, on the old 35 **and** on the new 36:
+1. "answer cites gold evidence" gains **at least 2 questions on each set** (a gain of 1 is noise; a gain on one set only is not kept);
+2. false refusals do not rise;
+3. invalid citations do not rise (citation validity does not fall);
+4. unanswerable questions that get an answer do not rise (0 of 16 on the old 35 in both arms today).
+Ties go to the simpler system. Each candidate has **one setting, written here before its run**; a second setting needs a new dated entry.
+
+**Candidates, in this order:**
+- **(a) Partial answers.** Today one invalid citation refuses the whole answer (`invalid_citation`). New: drop only the claims whose citations fail the exact quote check and keep the verified ones; if none is left, it is still an `invalid_citation` refusal; the answer says that some claims were removed. Quote rules unchanged. Tests: every shown claim has a citation whose quote matches its chunk exactly (`normalize_ws(reflow(...))`) and no dropped claim's text is shown; and an unanswerable question with one verified but irrelevant claim and one invalid claim is counted as "unanswerable answered" (the guard sees it). Cost: 0 answer calls (the prompt does not change, so cached replies are re-checked); measured on old 35 and new 36.
+- **(c1) k = 20** (with (a) if kept). Primary "answer cites gold evidence" with false refusals and invalid citations. Cost: old 35 cached from the D-030 run (0 calls), new 36 = 36 answer calls.
+- **(c2) Rerank** (only if k = 20 is not kept): the answer model orders the top 50 chunks; the top 10 go to the answer. About 71 rerank calls + 71 answer calls; written in detail here before it is built.
+- **(b) Keyword side of hybrid**: remove query stems that occur in more than 10% of small chunks (threshold fixed now), RRF unchanged, no weight search. First a retrieval screen at 0 answer calls ("finds" = every gold hit in the top 10 must gain at least 2 on both sets); only then answers and the full keep rule.
+- **(d) Richer chunk context** (only if days 1-2 leave time): the embed prefix becomes `ACCIDENT_NUMBER | location | aircraft | Section`, small preset only, up to 716 texts (one quota day of its own, cap = new texts + 3). Same retrieval screen first. Least supported: the identifying-word check (D-031 notes) did not separate misses from hits.
+
+**Costs and ledgers.** Query vectors for the new 36: 36 new texts, cap 39, embedding ledger 900/day (a dry run prints cached vs new first). Answers: baseline on the new 36 = 36 calls (cap 39); answer ledger 450/day; 1 call per 5 s. Every real call needs the owner's yes first.
+
+**After the round.** The Day 4 freeze list and plan are rewritten with the kept settings, the new commit hash and fresh code hashes; the test hash stays `1c39717b…30c0`. The Day 4 claims add: "the system was improved on dev in Phase 6b (71 dev questions); the test split was never used for it".
