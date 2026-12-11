@@ -595,6 +595,9 @@ Approved by the owner on 2026-12-11. Nothing below may change after a number exi
 7. **Cache, ledger, caps.** The answer cache key includes the prompt: reruns are free, the two arms never share entries, cache hits do not count in the ledger. Every HTTP attempt counts in the 450/day answer ledger. **Hard cap: answer HTTP calls per run = uncached + 3 retry slack (73 at most)**; retries count. A cap, budget or 429 stop exits with 2 and is reported before any rerun. A dry run (no calls) prints cached vs new calls, ledger used / left and the cap.
 8. **Untouched.** `test.jsonl` is not opened (the loaders and the source check cover the new scripts). Retrieval defaults stay as in D-031. **No refusal threshold (layer (a)) is set in this step.** For later: the useful range from the top-cosine table (small) is **0.54 to 0.6265**: every off-topic question is below 0.54 and the lowest answerable is 0.6265. The 12 in-domain unanswerable questions cannot be separated from answerable ones by cosine.
 
+**Observations (after the runs; they change nothing above)**
+- 2026-12-12, Groq probe (`eval/results/judge_probe_dev_2026-12-12.json`): the headers show a rolling 24 h request window (each request adds 86.4 s to `x-ratelimit-reset-requests`, = 86,400 s / 1,000); the 200K tokens/day limit is not in the headers, so the UTC-day judge ledger is unconfirmed; on the first call Groq took about 1.7x the reported tokens from the per-minute allowance (901 vs 517). No code was changed for this.
+
 ## D-031: Default retrieval is vector / small / collapse on (2026-12-11)
 **Decision:** the API (`POST /v1/ask`), `answer()` and `scripts/ask.py` now default to **vector** search, small chunks, k = 10, collapse on. Hybrid stays available per request. This supersedes "hybrid by default" in D-029 (lines marked there). One constant, `DEFAULT_STRATEGY` in `app/generation/answer.py`, holds it; `test_default_retrieval_is_the_d030_choice` pins all three entry points.
 
