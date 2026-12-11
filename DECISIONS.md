@@ -636,7 +636,7 @@ Approved by the owner on 2026-12-12, written **before any 6b run**. Nothing belo
 - 36 questions: 20 single, 6 multi, 6 in_domain (2 `not_in_corpus` near misses, 2 `detail_missing`, 2 `general_knowledge`), 4 off_topic; 45 expected facts. `split = dev`, `seen = false`.
 - Same format and the same rules as the golden set (`validate_extra`): exact evidence quotes, 40-400 characters, a hit in both chunk presets, 1-3 facts, the 5-word wording rule, `multi` lists checked by keyword search over all 24 reports. No type counts and no seeded split (they are dev only by design), so the 70-question set and its frozen split are unchanged.
 - **Written from the report text only, without looking at any retrieval or answer output for them.**
-- `checked_by`: "Claude (AI check only, no human review)". The owner checks them independently (`eval/golden/review_6b.md`); nothing runs on them before the owner says they are final.
+- `checked_by`: "Claude (AI check only, no human review)". They then had an independent check by the Claude chat assistant (AI), not a human (`eval/golden/review_6b.md`); no human has checked them, and nothing ran on them before that check was done.
 
 **Two sets, always reported apart:** **old 35** (`dev.jsonl`) and **new 36** (`dev_6b.jsonl`).
 
@@ -664,7 +664,7 @@ Ties go to the simpler system. Each candidate has **one setting, written here be
 
 **After the round.** The Day 4 freeze list and plan are rewritten with the kept settings, the new commit hash and fresh code hashes; the test hash stays `1c39717b…30c0`. The Day 4 claims add: "the system was improved on dev in Phase 6b (71 dev questions); the test split was never used for it".
 
-**Additions after the owner's check of the new questions (2026-12-12, before any 6b run)**
-- The owner checked all 36 new questions independently: all evidence quotes are exact in the PDFs, all 6 `multi` lists are complete and correct, and the unanswerables are absent. G102 (soft-field vs short-field takeoff) was replaced: CEN16FA216 describes part of a soft-field technique, so a verified partial claim could be built from it (a borderline unanswerable). The new G102 asks about magnetic variation; its key terms (variation, isogonic, declination, true course, magnetic course, true north) have 0 hits over all 24 reports (commit `ddf237b`).
+**Additions after an independent check by the Claude chat assistant (AI), not a human (2026-12-12, before any 6b run)**
+- An independent check by the Claude chat assistant (AI), not a human, covered all 36 new questions: all evidence quotes are exact in the PDFs, all 6 `multi` lists are complete and correct, and the unanswerables are absent. G102 (soft-field vs short-field takeoff) was replaced: CEN16FA216 describes part of a soft-field technique, so a verified partial claim could be built from it (a borderline unanswerable). The new G102 asks about magnetic variation; its key terms (variation, isogonic, declination, true course, magnetic course, true north) have 0 hits over all 24 reports (commit `ddf237b`).
 - **Header-field questions.** 4 of the 6 new `multi` questions ask for report header fields: G092, G093 and G094 (location) and G096 (operating rule, "Flight Conducted Under"). Their metrics are reported separately. **The keep rule is applied without them:** on the old 35 and on the new 36 minus these 4 (new 32: 22 answerable). A candidate's gain on the 4 counts only if the gain also appears there.
 - **Limitation for the write-up.** Dev and test questions come from the same 24 reports, sometimes from the same chunks. The test split therefore measures new questions on known documents, not new documents.
