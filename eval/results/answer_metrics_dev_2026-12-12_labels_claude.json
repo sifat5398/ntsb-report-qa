@@ -1,0 +1,534 @@
+{
+  "meta": {
+    "date": "2026-12-12",
+    "split": "dev",
+    "git": {
+      "commit": "48c32ad15729cee41c1a1973a65ce855b7178771",
+      "dirty": true
+    },
+    "answers_file": "answers_dev_2026-12-11.json",
+    "judge_file": "judge_dev_2026-12-12.json",
+    "judge_complete": true,
+    "labels_file": "dev_claims_2026-12-12.labeled_by_claude.csv",
+    "labels_key": "dev_claims_2026-12-12.key.json",
+    "labeller": "Claude (AI, not human)",
+    "human_labels": 0,
+    "labels_by_ai": 46,
+    "definitions": "DECISIONS.md D-030, pre-registration of the dev answer run"
+  },
+  "arms": {
+    "k10": {
+      "all": {
+        "refusals": {
+          "questions": 35,
+          "table": {
+            "answerable_answered": 17,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 16
+          },
+          "by_reason": {
+            "answered": 17,
+            "model_refused": 18
+          },
+          "refusal_accuracy": {
+            "n": 35,
+            "sum": 33.0,
+            "mean": 0.9429,
+            "ci95": [
+              0.8571,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 19,
+            "sum": 2.0,
+            "mean": 0.1053,
+            "ci95": [
+              0.0,
+              0.2632
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G012",
+              "reason": "model_refused"
+            },
+            {
+              "id": "G017",
+              "reason": "model_refused"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 31.0,
+            "den": 31.0,
+            "n_items": 17,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "proposed": 31,
+          "invalid": 0,
+          "replies_counted": 17,
+          "invalid_citation_refusals": 0,
+          "failed_quotes": []
+        },
+        "facts": {
+          "coverage_mean": {
+            "n": 19,
+            "sum": 11.1667,
+            "mean": 0.5877,
+            "ci95": [
+              0.4035,
+              0.7719
+            ]
+          },
+          "facts_stated": 22,
+          "facts_total": 41,
+          "judge_missing": []
+        },
+        "faithfulness": {
+          "faithfulness": {
+            "num": 29.0,
+            "den": 29.0,
+            "n_items": 17,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "labels": {
+            "S": 29,
+            "P": 0,
+            "U": 0
+          },
+          "judge_missing": [],
+          "refused_without_claims": 18
+        }
+      },
+      "unseen": {
+        "refusals": {
+          "questions": 25,
+          "table": {
+            "answerable_answered": 8,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 15
+          },
+          "by_reason": {
+            "answered": 8,
+            "model_refused": 17
+          },
+          "refusal_accuracy": {
+            "n": 25,
+            "sum": 23.0,
+            "mean": 0.92,
+            "ci95": [
+              0.8,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 10,
+            "sum": 2.0,
+            "mean": 0.2,
+            "ci95": [
+              0.0,
+              0.5
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G012",
+              "reason": "model_refused"
+            },
+            {
+              "id": "G017",
+              "reason": "model_refused"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 13.0,
+            "den": 13.0,
+            "n_items": 8,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "proposed": 13,
+          "invalid": 0,
+          "replies_counted": 8,
+          "invalid_citation_refusals": 0,
+          "failed_quotes": []
+        },
+        "facts": {
+          "coverage_mean": {
+            "n": 10,
+            "sum": 4.8333,
+            "mean": 0.4833,
+            "ci95": [
+              0.2,
+              0.75
+            ]
+          },
+          "facts_stated": 9,
+          "facts_total": 21,
+          "judge_missing": []
+        },
+        "faithfulness": {
+          "faithfulness": {
+            "num": 12.0,
+            "den": 12.0,
+            "n_items": 8,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "labels": {
+            "S": 12,
+            "P": 0,
+            "U": 0
+          },
+          "judge_missing": [],
+          "refused_without_claims": 17
+        }
+      }
+    },
+    "k20": {
+      "all": {
+        "refusals": {
+          "questions": 35,
+          "table": {
+            "answerable_answered": 17,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 16
+          },
+          "by_reason": {
+            "answered": 17,
+            "invalid_citation": 2,
+            "model_refused": 16
+          },
+          "refusal_accuracy": {
+            "n": 35,
+            "sum": 33.0,
+            "mean": 0.9429,
+            "ci95": [
+              0.8571,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 19,
+            "sum": 2.0,
+            "mean": 0.1053,
+            "ci95": [
+              0.0,
+              0.2632
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G003",
+              "reason": "invalid_citation"
+            },
+            {
+              "id": "G017",
+              "reason": "invalid_citation"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 42.0,
+            "den": 45.0,
+            "n_items": 19,
+            "value": 0.9333,
+            "ci95": [
+              0.8158,
+              1.0
+            ]
+          },
+          "proposed": 45,
+          "invalid": 3,
+          "replies_counted": 19,
+          "invalid_citation_refusals": 2,
+          "failed_quotes": [
+            {
+              "id": "G003",
+              "problem": "not_found",
+              "fuzzy_ratio": 0.9593
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            }
+          ]
+        },
+        "facts": {
+          "coverage_mean": {
+            "n": 19,
+            "sum": 13.8333,
+            "mean": 0.7281,
+            "ci95": [
+              0.5439,
+              0.8947
+            ]
+          },
+          "facts_stated": 28,
+          "facts_total": 41,
+          "judge_missing": []
+        },
+        "faithfulness": {
+          "faithfulness": {
+            "num": 33.0,
+            "den": 33.0,
+            "n_items": 17,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "labels": {
+            "S": 33,
+            "P": 0,
+            "U": 0
+          },
+          "judge_missing": [],
+          "refused_without_claims": 18
+        }
+      },
+      "unseen": {
+        "refusals": {
+          "questions": 25,
+          "table": {
+            "answerable_answered": 9,
+            "answerable_refused": 1,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 15
+          },
+          "by_reason": {
+            "answered": 9,
+            "invalid_citation": 1,
+            "model_refused": 15
+          },
+          "refusal_accuracy": {
+            "n": 25,
+            "sum": 24.0,
+            "mean": 0.96,
+            "ci95": [
+              0.88,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 10,
+            "sum": 1.0,
+            "mean": 0.1,
+            "ci95": [
+              0.0,
+              0.3
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G017",
+              "reason": "invalid_citation"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 20.0,
+            "den": 22.0,
+            "n_items": 10,
+            "value": 0.9091,
+            "ci95": [
+              0.6667,
+              1.0
+            ]
+          },
+          "proposed": 22,
+          "invalid": 2,
+          "replies_counted": 10,
+          "invalid_citation_refusals": 1,
+          "failed_quotes": [
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            }
+          ]
+        },
+        "facts": {
+          "coverage_mean": {
+            "n": 10,
+            "sum": 7.0,
+            "mean": 0.7,
+            "ci95": [
+              0.4,
+              1.0
+            ]
+          },
+          "facts_stated": 14,
+          "facts_total": 21,
+          "judge_missing": []
+        },
+        "faithfulness": {
+          "faithfulness": {
+            "num": 15.0,
+            "den": 15.0,
+            "n_items": 9,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "labels": {
+            "S": 15,
+            "P": 0,
+            "U": 0
+          },
+          "judge_missing": [],
+          "refused_without_claims": 16
+        }
+      }
+    }
+  },
+  "validation": {
+    "n": 46,
+    "agreement": 0.8478,
+    "exact_agreement_3way": 0.8478,
+    "kappa": 0.0,
+    "kappa_note": "",
+    "disagreements": [
+      {
+        "claim": "k10:G031:c2",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G002:c3",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G005:c1",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G010:c1",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G031:c2",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G034:c1",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      },
+      {
+        "claim": "k20:G037:c2",
+        "judge": "S",
+        "labeller_claude_ai": "P"
+      }
+    ],
+    "labeller": "Claude (AI, not human)"
+  },
+  "faithfulness_note": "claim faithfulness: judge agreement with the labels made by Claude (AI, not human) is below 0.6 (kappa 0.0)",
+  "k_rule": {
+    "k": 10,
+    "why": "judge-vs-labeller (Claude, AI, not human) kappa 0.00 is below 0.6: the k decision does not rest on the judge; k stays 10",
+    "checks": {
+      "facts_k10": 22,
+      "facts_k20": 28,
+      "facts_gain": 6,
+      "false_refusals_k10": 2,
+      "false_refusals_k20": 2,
+      "invalid_citations_k10": 0,
+      "invalid_citations_k20": 3,
+      "labels_by_claude_ai": 46,
+      "kappa": 0.0
+    },
+    "labeller": "Claude (AI, not human)"
+  },
+  "labeller_agreement_rows": {
+    "labeller": "Claude (AI, not human)",
+    "rows": 45,
+    "labels": {
+      "S": 38,
+      "P": 7,
+      "U": 0
+    },
+    "agree_s_vs_not_s": 38,
+    "agreement": 0.8444,
+    "ci95_clopper_pearson": [
+      0.7054,
+      0.9351
+    ],
+    "status": "post-hoc descriptive number; not part of the k rule",
+    "disagreements": [
+      {
+        "id": "L03",
+        "note": "taxiing is not stated in this chunk (only in the question)"
+      },
+      {
+        "id": "L09",
+        "note": "text says P337G, claim says T337G; \"local sightseeing\" is the owner's report, Part 91 air tour in the text"
+      },
+      {
+        "id": "L12",
+        "note": "aircraft model (Weatherly 620B) is not in this chunk; core facts are supported"
+      },
+      {
+        "id": "L15",
+        "note": "source says \"it is likely\" SLD; claim states it as fact (hedge dropped)"
+      },
+      {
+        "id": "L16",
+        "note": "aircraft model (G-164) is not in this chunk; core facts are supported"
+      },
+      {
+        "id": "L33",
+        "note": "aircraft model (G-164) is not in this chunk; core facts are supported"
+      },
+      {
+        "id": "L34",
+        "note": "\"Snow Quickie 2\" not in this chunk; source says \"only achieved\" and the expected 3,300-3,400 rpm; claim drops both"
+      }
+    ]
+  }
+}
