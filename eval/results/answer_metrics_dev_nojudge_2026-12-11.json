@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "date": "2026-12-11",
+    "split": "dev",
+    "git": {
+      "commit": "c034147",
+      "dirty": false
+    },
+    "answers_file": "answers_dev_2026-12-11.json",
+    "judge_file": null,
+    "scope_of_this_file": "refusal accuracy, false-refusal rate, citation validity only; no fact coverage, no faithfulness, k rule not applied (needs fact verdicts)",
+    "computed_with": "app.evaluation.answer_metrics.refusal_metrics / citation_metrics / in_scope",
+    "definitions": "DECISIONS.md D-030, pre-registration of the dev answer run"
+  },
+  "arms": {
+    "k10": {
+      "all": {
+        "refusals": {
+          "questions": 35,
+          "table": {
+            "answerable_answered": 17,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 16
+          },
+          "by_reason": {
+            "answered": 17,
+            "model_refused": 18
+          },
+          "refusal_accuracy": {
+            "n": 35,
+            "sum": 33.0,
+            "mean": 0.9429,
+            "ci95": [
+              0.8571,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 19,
+            "sum": 2.0,
+            "mean": 0.1053,
+            "ci95": [
+              0.0,
+              0.2632
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G012",
+              "reason": "model_refused"
+            },
+            {
+              "id": "G017",
+              "reason": "model_refused"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 31.0,
+            "den": 31.0,
+            "n_items": 17,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "proposed": 31,
+          "invalid": 0,
+          "replies_counted": 17,
+          "invalid_citation_refusals": 0,
+          "failed_quotes": []
+        }
+      },
+      "unseen": {
+        "refusals": {
+          "questions": 25,
+          "table": {
+            "answerable_answered": 8,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 15
+          },
+          "by_reason": {
+            "answered": 8,
+            "model_refused": 17
+          },
+          "refusal_accuracy": {
+            "n": 25,
+            "sum": 23.0,
+            "mean": 0.92,
+            "ci95": [
+              0.8,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 10,
+            "sum": 2.0,
+            "mean": 0.2,
+            "ci95": [
+              0.0,
+              0.5
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G012",
+              "reason": "model_refused"
+            },
+            {
+              "id": "G017",
+              "reason": "model_refused"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 13.0,
+            "den": 13.0,
+            "n_items": 8,
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "proposed": 13,
+          "invalid": 0,
+          "replies_counted": 8,
+          "invalid_citation_refusals": 0,
+          "failed_quotes": []
+        }
+      }
+    },
+    "k20": {
+      "all": {
+        "refusals": {
+          "questions": 35,
+          "table": {
+            "answerable_answered": 17,
+            "answerable_refused": 2,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 16
+          },
+          "by_reason": {
+            "answered": 17,
+            "invalid_citation": 2,
+            "model_refused": 16
+          },
+          "refusal_accuracy": {
+            "n": 35,
+            "sum": 33.0,
+            "mean": 0.9429,
+            "ci95": [
+              0.8571,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 19,
+            "sum": 2.0,
+            "mean": 0.1053,
+            "ci95": [
+              0.0,
+              0.2632
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G003",
+              "reason": "invalid_citation"
+            },
+            {
+              "id": "G017",
+              "reason": "invalid_citation"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 42.0,
+            "den": 45.0,
+            "n_items": 19,
+            "value": 0.9333,
+            "ci95": [
+              0.8158,
+              1.0
+            ]
+          },
+          "proposed": 45,
+          "invalid": 3,
+          "replies_counted": 19,
+          "invalid_citation_refusals": 2,
+          "failed_quotes": [
+            {
+              "id": "G003",
+              "problem": "not_found",
+              "fuzzy_ratio": 0.9593
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            }
+          ]
+        }
+      },
+      "unseen": {
+        "refusals": {
+          "questions": 25,
+          "table": {
+            "answerable_answered": 9,
+            "answerable_refused": 1,
+            "unanswerable_answered": 0,
+            "unanswerable_refused": 15
+          },
+          "by_reason": {
+            "answered": 9,
+            "invalid_citation": 1,
+            "model_refused": 15
+          },
+          "refusal_accuracy": {
+            "n": 25,
+            "sum": 24.0,
+            "mean": 0.96,
+            "ci95": [
+              0.88,
+              1.0
+            ]
+          },
+          "false_refusal_rate": {
+            "n": 10,
+            "sum": 1.0,
+            "mean": 0.1,
+            "ci95": [
+              0.0,
+              0.3
+            ]
+          },
+          "false_refusals": [
+            {
+              "id": "G017",
+              "reason": "invalid_citation"
+            }
+          ],
+          "unanswerable_answered_ids": []
+        },
+        "citations": {
+          "validity": {
+            "num": 20.0,
+            "den": 22.0,
+            "n_items": 10,
+            "value": 0.9091,
+            "ci95": [
+              0.6667,
+              1.0
+            ]
+          },
+          "proposed": 22,
+          "invalid": 2,
+          "replies_counted": 10,
+          "invalid_citation_refusals": 1,
+          "failed_quotes": [
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            },
+            {
+              "id": "G017",
+              "problem": "unknown_source",
+              "fuzzy_ratio": null
+            }
+          ]
+        }
+      }
+    }
+  }
+}
