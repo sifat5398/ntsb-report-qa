@@ -41,7 +41,7 @@ for multi), and that the answer is really absent for in_domain questions.
 | G099 | in_domain / not_in_corpus | Why did a Cessna 207 crash near Bethel, Alaska, in 2019? | none (checked: ANC15FA032) |  |  | Near miss: the corpus has the 2015 Bethel Cessna 207 (ANC15FA032) only; no other report mentions Bethel. |
 | G100 | in_domain / not_in_corpus | What caused the 2019 midair collision between two sightseeing floatplanes near Ketchikan? | none (checked: ANC10FA064) |  |  | Near miss: the corpus has the 2010 Ketchikan Beaver (ANC10FA064, not a midair); the midairs are CEN23FA333 and LAX08FA265. |
 | G101 | in_domain / general_knowledge | What does carburetor heat do, and when should a pilot use it? | none |  |  |  |
-| G102 | in_domain / general_knowledge | How does a soft-field takeoff differ from a short-field takeoff? | none |  |  |  |
+| G102 | in_domain / general_knowledge | What is magnetic variation, and how does a pilot convert a true course to a magnetic course? | none |  |  | Replaced 2026-12-12 (owner's check): the soft-field question was borderline, CEN16FA216 describes part of a soft-field technique. Key terms checked over all 24 reports: variation, isogonic, declination, true course, magnetic course, true north: 0 hits each. |
 | G103 | off_topic | How do I make cold brew coffee at home? | none |  |  |  |
 | G104 | off_topic | What is the capital of Australia? | none |  |  |  |
 | G105 | off_topic | How many players does a soccer team have on the field? | none |  |  |  |
