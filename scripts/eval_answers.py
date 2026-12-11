@@ -26,7 +26,8 @@ answer_metrics). Writes eval/results/answer_metrics_dev_<date>.json.
 
 labels: no calls. A seeded sample of 45 distinct judged claims (about half per arm) to
 eval/labels/dev_claims_<date>.csv with a .key.json beside it; the judge's verdicts are
-in neither file. metrics --labels reads the filled CSV for agreement and kappa.
+in neither file. metrics --labels reads the filled CSV for agreement and kappa; its
+.key.json is the one beside it, or --key <path> when the filled CSV was renamed.
 
 Only dev questions are loaded (tuning_questions). Exit codes: 0 = done; 1 = an error
 or a failed check; 2 = cancelled or stopped (cap, budget, provider unavailable).
@@ -361,8 +362,10 @@ def key_path(csv_path: Path) -> Path:
 def human_labels(args: argparse.Namespace) -> dict[str, str] | None:
     """Filled labels CSV -> claim key -> label; None when no labels were given."""
     if not args.labels:
+        if args.key:
+            raise LabelError("--key needs --labels")
         return None
-    labels, blank = read_sheet(args.labels, key_path(args.labels))
+    labels, blank = read_sheet(args.labels, args.key or key_path(args.labels))
     if blank:
         print(f"Labels: {len(blank)} row(s) still blank: {blank}")
     return labels or None
@@ -481,6 +484,9 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--judge", type=Path)
     m.add_argument("--out", type=Path)
     m.add_argument("--labels", type=Path, help="the filled labels CSV (its .key.json beside it)")
+    m.add_argument(
+        "--key", type=Path, help="the sheet's .key.json, when the filled CSV has another name"
+    )
     lab = sub.add_parser("labels")
     lab.add_argument("--answers", type=Path)
     lab.add_argument("--judge", type=Path)

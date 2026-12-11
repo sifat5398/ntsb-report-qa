@@ -108,3 +108,47 @@ def test_labels_step_then_metrics_with_the_filled_sheet(tmp_path: Path) -> None:
     assert script.main(["metrics", *common, "--labels", str(sheet), "--out", str(out)]) == 0
     v = json.loads(out.read_text(encoding="utf-8"))["validation"]
     assert v["n"] == 4 and v["agreement"] == 1.0 and v["kappa"] == 1.0
+
+
+def test_metrics_key_option_reads_a_renamed_filled_sheet(tmp_path: Path) -> None:
+    import csv
+
+    records = []
+    for arm in ("k10", "k20"):
+        r = rec("G001", arm, True, False, True)
+        r |= {
+            "question": "G001?",
+            "claims": [{"text": f"{arm} claim", "citations": [1]}],
+            "citations": [{"n": 1, "quote": "q", "accident_number": "X", "section": "A",
+                           "chunk_text": "t"}],
+        }  # fmt: skip
+        records.append(r)
+    answers = write(tmp_path / "answers_dev_x.json",
+                    {"meta": {"split": "dev", "complete": True}, "records": records})  # fmt: skip
+    rows = [{"task_id": f"{arm}:G001:faith", "verdicts": [{"claim": 1, "label": "S"}]}
+            for arm in ("k10", "k20")]  # fmt: skip
+    meta = {"answers_file": answers.name, "complete": True}
+    judge = write(tmp_path / "judge_dev_x.json", {"meta": meta, "rows": rows})
+    sheet = tmp_path / "dev_claims_x.csv"
+    script = load()
+    common = ["--answers", str(answers), "--judge", str(judge)]
+    assert script.main(["labels", *common, "--out", str(sheet)]) == 0
+    with sheet.open(newline="", encoding="utf-8-sig") as f:
+        table = list(csv.DictReader(f))
+    for row in table:
+        row["label"] = "S"
+    renamed = tmp_path / "dev_claims_x.labeled_by_someone.csv"  # no BOM, another name
+    with renamed.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(table[0]))
+        w.writeheader()
+        w.writerows(table)
+    key = sheet.with_suffix(".key.json")
+    out = tmp_path / "m.json"
+    labels = ["--labels", str(renamed)]
+    with pytest.raises(FileNotFoundError):  # the default key name does not exist
+        script.main(["metrics", *common, *labels, "--out", str(out)])
+    assert not out.exists()
+    assert script.main(["metrics", *common, *labels, "--key", str(key), "--out", str(out)]) == 0
+    v = json.loads(out.read_text(encoding="utf-8"))["validation"]
+    assert v["n"] == len(table) and v["agreement"] == 1.0
+    assert script.main(["metrics", *common, "--key", str(key), "--out", str(out)]) == 1
