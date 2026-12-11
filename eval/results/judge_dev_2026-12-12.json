@@ -1,0 +1,1448 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "probe": false,
+  "complete": true,
+  "stopped": null,
+  "git": {
+   "commit": "dcd1c7b50fbc01ace56847f6e8a06d0bf509e163",
+   "dirty": false
+  },
+  "answers_file": "answers_dev_2026-12-11.json",
+  "judge_model": "openai/gpt-oss-120b",
+  "judge_settings": "temperature=0.0;max_completion_tokens=2048;reasoning_effort=low;response_format=json_schema_strict",
+  "requests_sent": 65,
+  "tokens_reported": 46247,
+  "cache": {
+   "hits": 3,
+   "misses": 65
+  },
+  "failed_attempts": []
+ },
+ "rows": [
+  {
+   "task_id": "k10:G001:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": true,
+   "tokens_in": 434,
+   "tokens_out": 83,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot continued into turbulence/downdrafts and failed to maintain control low over terrain."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G001:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": true,
+   "tokens_in": 350,
+   "tokens_out": 121,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says pilot continued flight into significant turbulence and downdrafts."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions pilot failed to maintain control while flying low over rising terrain."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G002:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": true,
+   "tokens_in": 934,
+   "tokens_out": 318,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms unexpected SLD encounter causing ice accumulation and loss of control."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source states pilot climbed to 10,000 ft and encountered light rime icing."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source includes passenger reports of windshield ice, side‑window snow/ice, and heavy moisture on strut."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G002:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 385,
+   "tokens_out": 231,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Mentions supercooled liquid droplets, not specifically supercooled large droplet (SLD) icing."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Says ice accumulation caused loss of control, indicating performance degradation leading to upset."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G003:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 554,
+   "tokens_out": 78,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms aborted takeoff, perceived degraded performance, ground loop, and substantial right wing damage."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G003:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 358,
+   "tokens_out": 250,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions aborted takeoff but does not say load was not dumped."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Ground loop is mentioned, but reverse thrust is not referenced."
+    },
+    {
+     "fact": 3,
+     "stated": false,
+     "reason": "Cause given is degraded performance, not loss of directional control."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G004:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 715,
+   "tokens_out": 143,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states gyroplane and helicopter collided midair while maneuvering for landing."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source explicitly describes gyroplane impacting left side during prohibited 360° turn on base leg."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G004:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 376,
+   "tokens_out": 228,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer says the gyroplane impacted the left side of the helicopter."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions a prohibited 360-degree turn on the base leg."
+    },
+    {
+     "fact": 3,
+     "stated": false,
+     "reason": "Answer does not mention the pilot failing to see or avoid the helicopter."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G005:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 523,
+   "tokens_out": 137,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Sources confirm captain was adjusting instruments and course/heading knobs while taxiing when wing hit pole."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G005:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 347,
+   "tokens_out": 179,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says the captain was adjusting flight instruments and course/heading knobs while taxiing."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer directly mentions the left wing struck a light pole."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G006:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 426,
+   "tokens_out": 79,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot failed to maintain control in gusty crosswind, causing accelerated stall and uncontrolled descent."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G006:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 349,
+   "tokens_out": 174,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions gusty crosswind but does not specify a right bank."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer states pilot lost control leading to an accelerated stall."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G007:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 552,
+   "tokens_out": 131,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot's intentional flight into water as act of suicide."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms medical examiner classified manner of death as suicide."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G007:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 346,
+   "tokens_out": 138,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says the probable cause was intentional flight into water as a suicide."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G008:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 960,
+   "tokens_out": 295,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms pilot intended to return but flew east‑northeast."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source records pilot saying he had his hands full and Riverside was only place to land."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source describes witnesses seeing low‑altitude flight, nose drop, spin, and impact in backyard."
+    },
+    {
+     "claim": 4,
+     "label": "S",
+     "reason": "Probable cause statement matches claim about pilot’s failure to maintain airspeed and control."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G008:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 460,
+   "tokens_out": 317,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Off‑course is mentioned, but no descent is stated."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Describes nose drop, spin, and impact in a backyard."
+    },
+    {
+     "fact": 3,
+     "stated": true,
+     "reason": "Matches NTSB cause: failure to maintain airspeed and control after right‑engine loss."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G010:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 553,
+   "tokens_out": 101,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states engine speed reached 2,600‑2,690 rpm, lower than expected 3,300‑3,400 rpm."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G010:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 360,
+   "tokens_out": 129,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says engine speed reached only 2,600 to 2,690 rpm."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer states the expected speed was 3,300 to 3,400 rpm."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G016:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 513,
+   "tokens_out": 116,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms pilot was on a short post‑maintenance test flight to verify the spray system."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G016:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 331,
+   "tokens_out": 138,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says it was a short post‑maintenance test flight."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions the flight was to check the spray system."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G023:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 531,
+   "tokens_out": 105,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms hiring ~6 weeks prior and 3.5 total hours on that aircraft."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G023:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 338,
+   "tokens_out": 120,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says he had flown the airplane for a total of 3.5 hours, matching the fact."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G028:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 671,
+   "tokens_out": 183,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states envelope and burner assembly were located about 0.6 miles south of the accident site."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms envelope was later located about 0.6 miles south of the site in a private residence."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G028:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 352,
+   "tokens_out": 169,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says the envelope was discovered about 0.6 miles south of the accident site."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions the envelope was located in a private residence."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G029:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 725,
+   "tokens_out": 130,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms Rotorway helicopter and ELA Eclipse gyroplane collided midair near Oshkosh."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms Cessna R172K and Cirrus SR22 collided midair near Rock Springs, Wyoming."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G029:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 368,
+   "tokens_out": 247,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions a helicopter and a gyroplane colliding near Oshkosh, matching the fact."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions a Cessna R172K and a Cirrus SR22 colliding near Rock Springs, matching the fact."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G031:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 861,
+   "tokens_out": 244,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms Weatherly 620B accident was an agricultural flight under Part 137."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source states commercial pilot flew agricultural application airplane on post‑maintenance test flight."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source indicates Air Tractor AT‑401 operated by Northern Ag Service under Part 137 aerial application."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G031:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 402,
+   "tokens_out": 279,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions Air Tractor flight but omits aborted takeoff and ground loop."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Answer notes Weatherly agricultural flight, but does not say the engine stopped."
+    },
+    {
+     "fact": 3,
+     "stated": false,
+     "reason": "Answer describes G-164 test flight, but lacks mention of total loss of engine power."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G034:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 833,
+   "tokens_out": 148,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Sources state it was a Part 91 air tour and a local sightseeing flight."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source explicitly says it was a sightseeing passenger flight."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G034:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 365,
+   "tokens_out": 284,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions a balloon accident in Albuquerque, matching the hot air balloon fact."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Answer cites a Cessna P337G, not the T337G Skymaster specified in the fact."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G037:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 531,
+   "tokens_out": 107,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states the airplane touched down in the field, nosed over, and came to rest inverted."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G037:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 355,
+   "tokens_out": 290,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer does not mention Atkinson or Weatherly."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Answer does not mention Cambridge or P210."
+    },
+    {
+     "fact": 3,
+     "stated": true,
+     "reason": "Answer describes a G-164B nosing over and ending inverted, matching Myakka (G-164)."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G038:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 537,
+   "tokens_out": 87,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source explicitly states it was a domestic cargo flight."
+    }
+   ]
+  },
+  {
+   "task_id": "k10:G038:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 348,
+   "tokens_out": 198,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions a cargo flight but not Ketchikan Beaver or 640 pounds of cargo."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Answer confirms cargo flight at Matinicus Island but does not state it was a 15‑minute flight."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G001:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 447,
+   "tokens_out": 70,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states the same probable causes as the claim."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G001:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 363,
+   "tokens_out": 195,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly mentions pilot's decision to continue flying into significant turbulence and downdrafts."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer states failure to maintain control while operating at low altitude over rising terrain."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G002:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 1550,
+   "tokens_out": 391,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states unexpected SLD encounter caused ice accumulation and loss of control."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source lists failure to maintain minimum airspeed and autopilot disconnect as contributing factors."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Sources describe SLD degrading performance and upset after light rime icing."
+    },
+    {
+     "claim": 4,
+     "label": "S",
+     "reason": "Passengers reported heavy moisture, thick ice on windows, and chunks/sheets of ice around upset."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G002:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 437,
+   "tokens_out": 222,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions encountering supercooled liquid droplets and supercooled large droplets causing ice accumulation."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer says performance was degraded by the icing, resulting in an upset."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G004:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 713,
+   "tokens_out": 124,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states gyroplane and helicopter collided midair while maneuvering for landing in day visual conditions."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms gyroplane hit left side of helicopter during prohibited 360° turn on base leg."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G004:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 374,
+   "tokens_out": 217,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer says the gyroplane impacted the left side of the helicopter."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions a prohibited 360° turn on the base leg."
+    },
+    {
+     "fact": 3,
+     "stated": false,
+     "reason": "No mention of the pilot failing to see and avoid."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G005:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 465,
+   "tokens_out": 112,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms captain was adjusting course and heading knobs when wing struck pole."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G005:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 342,
+   "tokens_out": 173,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says the captain was adjusting the course and heading knobs while taxiing."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer directly mentions the left wing struck a light pole."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G006:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 428,
+   "tokens_out": 78,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot failed to maintain control in gusty crosswind causing stall and descent, matching claim."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G006:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 351,
+   "tokens_out": 217,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions gusty crosswind but does not say it caused a right bank."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer states pilot lost control leading to an accelerated stall."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G007:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 554,
+   "tokens_out": 129,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot's intentional flight into water as suicide."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source notes medical examiner classified manner of death as suicide."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G007:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 348,
+   "tokens_out": 119,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says NTSB found pilot intentionally flew into water as suicide, matching the fact."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G008:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 960,
+   "tokens_out": 308,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms pilot intended return but flew ENE instead of turning west."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source states controller vectored to Riverside and pilot said it was only place to land."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source describes witnesses seeing low‑altitude flight, nose drop, spin, and impact in backyard."
+    },
+    {
+     "claim": 4,
+     "label": "S",
+     "reason": "Source lists probable cause as pilot’s failure to maintain airspeed and control after right engine loss."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G008:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 460,
+   "tokens_out": 323,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Off‑course flight is mentioned, but no reference to descending."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Describes nose dropping, spinning, and impacting a residence backyard."
+    },
+    {
+     "fact": 3,
+     "stated": true,
+     "reason": "Specifies pilot failed to maintain control and airspeed after right engine loss."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G010:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 756,
+   "tokens_out": 163,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states engine speed achieved 2,600‑2,690 rpm during test flight."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source states expected engine speed was 3,300‑3,400 rpm."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G010:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 371,
+   "tokens_out": 121,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says engine speed was 2,600 to 2,690 rpm."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer explicitly says pilot expected 3,300 to 3,400 rpm."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G012:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 563,
+   "tokens_out": 69,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source describes exactly the described sequence and outcome."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G012:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 365,
+   "tokens_out": 168,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer says the airplane entered waist-high grass, matching the fact."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer explicitly mentions left main landing gear collapsed in soft soil."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G016:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 512,
+   "tokens_out": 103,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms pilot was on a short post‑maintenance test flight to verify spray system operation."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G016:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 330,
+   "tokens_out": 144,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions a short post‑maintenance test flight."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer says the flight was to verify the spray system functioned normally."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G023:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 516,
+   "tokens_out": 102,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms pilot flew accident airplane total 3.5 hours since hiring."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G023:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 323,
+   "tokens_out": 126,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says the pilot flew the airplane for 3.5 hours since being hired."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G028:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 473,
+   "tokens_out": 96,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states envelope was located about 0.6 miles south in a private residence."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G028:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 329,
+   "tokens_out": 134,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer says envelope was about 0.6 miles south of the accident site."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer says envelope was found in a private residence."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G029:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 979,
+   "tokens_out": 266,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms a midair collision between the specified helicopter and gyroplane near Oshkosh."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source details a midair collision between the Cessna R172K and Cirrus SR22 near Rock Springs."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source reports the 737-700 collided with the 757-300 while taxiing, matching the claim."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G029:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 422,
+   "tokens_out": 256,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions a helicopter and a gyroplane colliding near Oshkosh, matching the fact."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer describes a Cessna R172K and a Cirrus SR22 colliding near Rock Springs, matching the fact."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G031:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 1337,
+   "tokens_out": 232,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Sources confirm Part 137 agricultural flight, loss of engine power, terrain impact."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source describes post‑maintenance test, engine power loss, landing in a field."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Sources state Part 137 aerial application spraying fungicide, aborted takeoff, ground‑loop."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G031:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 428,
+   "tokens_out": 295,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer mentions Air Tractor aborted takeoff and ground looped."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer describes Weatherly loss of engine power during agricultural flight."
+    },
+    {
+     "fact": 3,
+     "stated": true,
+     "reason": "Answer notes G-164 engine power loss on a post‑maintenance test flight."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G034:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 831,
+   "tokens_out": 153,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Sources state it was a Part 91 air tour and a local sightseeing flight."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source explicitly says it was a Part 91 sightseeing passenger flight."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G034:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 363,
+   "tokens_out": 387,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer identifies the Albuquerque accident as a Cameron Balloons US O-120, a hot air balloon."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer explicitly mentions a Cessna T337G accident near Gold Hill."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G037:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 889,
+   "tokens_out": 157,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Sources state the aircraft touched down in a field, nosed over, and rested inverted."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms the airplane was landed in a field and nosed over during landing."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G037:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 386,
+   "tokens_out": 366,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions Weatherly 620B nosed over but does not reference Atkinson."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "No mention of Cambridge or P210 in the answer."
+    },
+    {
+     "fact": 3,
+     "stated": false,
+     "reason": "Answer describes a G-164 nosing over inverted but omits the Myakka identifier."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G038:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 747,
+   "tokens_out": 138,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states it was a domestic cargo flight."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source confirms transport of baggage and frozen fish."
+    }
+   ]
+  },
+  {
+   "task_id": "k20:G038:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 364,
+   "tokens_out": 237,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": false,
+     "reason": "Answer mentions cargo but does not specify 640 pounds."
+    },
+    {
+     "fact": 2,
+     "stated": false,
+     "reason": "Answer mentions cargo flight but does not mention a 15‑minute duration."
+    }
+   ]
+  }
+ ]
+}
