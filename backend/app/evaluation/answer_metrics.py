@@ -29,6 +29,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from app.evaluation.golden import is_hit
 from app.evaluation.retrieval_eval import BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, bootstrap_ci
 
 SCOPES = ("all", "unseen")
@@ -147,6 +148,42 @@ def citation_metrics(records: Sequence[Record]) -> dict[str, Any]:
             for r in used
             for f in r["quote_failures"]
         ],
+    }
+
+
+# ---------------------------------------------------------------- gold evidence (D-030b)
+
+# D-030b: the 4 new multi questions that ask for report header fields (location,
+# operating rule). Reported apart; the keep rule is applied without them.
+HEADER_FIELD_IDS = frozenset({"G092", "G093", "G094", "G096"})
+
+
+def without_header_fields(records: Sequence[Record]) -> list[Record]:
+    return [r for r in records if r["id"] not in HEADER_FIELD_IDS]
+
+
+def cites_gold(record: Record, quotes: Sequence[str]) -> bool:
+    """D-030b primary metric for one answerable question: the answer is not refused AND
+    at least one shown citation points to a chunk that is a hit (D-030 rule: the chunk
+    holds at least half of the quote's characters) for at least one gold quote."""
+    if record["refused"]:
+        return False
+    return any(is_hit(q, c["chunk_text"]) for c in record["citations"] for q in quotes)
+
+
+def gold_evidence_metrics(
+    records: Sequence[Record], evidence: Mapping[str, Sequence[str]]
+) -> dict[str, Any]:
+    """`evidence`: question id -> its gold evidence quotes. Answerable questions only;
+    a refused answerable question scores 0. Deterministic: no judge."""
+    answerable = [r for r in records if r["answerable"]]
+    hits = [r["id"] for r in answerable if cites_gold(r, evidence[r["id"]])]
+    return {
+        "answerable": len(answerable),
+        "cites_gold": len(hits),
+        "rate": mean_ci([1.0 if r["id"] in hits else 0.0 for r in answerable]),
+        "ids": sorted(hits),
+        "not_ids": sorted(r["id"] for r in answerable if r["id"] not in hits),
     }
 
 
