@@ -3,6 +3,10 @@
     cd backend && uv run python ../scripts/embed_golden.py --dry-run
     cd backend && uv run python ../scripts/embed_golden.py            # asks before sending
     cd backend && uv run python ../scripts/embed_golden.py --yes --max-requests 63
+    cd backend && uv run python ../scripts/embed_golden.py --set 6b --dry-run
+
+--set 6b: the Phase 6b dev questions only (eval/golden/dev_6b.jsonl, D-030b), read
+through tuning_questions(); the test split is not opened.
 
 Only the disk cache (data/cache/embeddings.sqlite) is written. SPENDS 1 text (1 HTTP
 call) per question text not yet cached. --dry-run sends nothing and needs no key.
@@ -11,7 +15,7 @@ retries count toward it. The daily text budget (900, data/cache/usage.sqlite, D-
 is the hard limit: a call that would pass it is refused before it is sent.
 Prints counts only: no vectors, no scores.
 
-Exit codes: 0 = done, all 70 cached; 1 = error, or fewer than all cached after the run;
+Exit codes: 0 = done, all cached; 1 = error, or fewer than all cached after the run;
 2 = stopped (cancelled, request cap, daily budget or quota). Progress is always saved.
 """
 
@@ -39,6 +43,7 @@ from app.evaluation.embed_golden import (
     unique_new_texts,
 )
 from app.evaluation.golden import (
+    DEV_6B_PATH,
     GoldenFormatError,
     GoldenQuestion,
     final_questions,
@@ -58,6 +63,14 @@ def print_table(questions: list[GoldenQuestion], cache: EmbeddingCache) -> None:
     print(f"{'total':<7}{total_q:>10}{total_c:>8}{total_q - total_c:>6}")
 
 
+def load_questions(which: str) -> list[GoldenQuestion]:
+    """golden: dev via the tuning loader, test only if it is the frozen file (D-030).
+    6b: the extra dev questions only (D-030b); the test split is not opened."""
+    if which == "6b":
+        return tuning_questions(DEV_6B_PATH)
+    return [*tuning_questions(), *final_questions()]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="send nothing; print the plan")
@@ -68,10 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         help=f"HTTP-call cap (default: new texts + {RETRY_SLACK} retry slack)",
     )
     parser.add_argument("--yes", action="store_true", help="do not ask before sending")
+    parser.add_argument("--set", choices=("golden", "6b"), default="golden", dest="which")
     args = parser.parse_args(argv)  # fmt: skip
 
-    try:  # dev via the tuning loader; test only if it is the frozen file (D-030)
-        questions = [*tuning_questions(), *final_questions()]
+    try:
+        questions = load_questions(args.which)
     except (OSError, GoldenFormatError) as exc:
         print(f"Cannot read the golden set: {exc}", file=sys.stderr)
         return EXIT_FAILED

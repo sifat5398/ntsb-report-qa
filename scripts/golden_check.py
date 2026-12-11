@@ -3,6 +3,7 @@
     cd backend && uv run python ../scripts/golden_check.py
     cd backend && uv run python ../scripts/golden_check.py --table ../eval/golden/review.md
     cd backend && uv run python ../scripts/golden_check.py --split-from DRAFT.jsonl
+    cd backend && uv run python ../scripts/golden_check.py --extra
 
 Default: read eval/golden/dev.jsonl and test.jsonl, rebuild every report's text and
 chunks from data/raw/ exactly as the ingest does, run every check, print the counts
@@ -10,6 +11,10 @@ per split and type and the sha256 of test.jsonl (recorded in D-030 before any ru
 --split-from: read a draft with all questions, give each the seeded split and write
 dev.jsonl and test.jsonl in canonical form (then the checks run on them).
 --table: also write the table a reviewer uses to check every question.
+--extra: check ONLY the Phase 6b dev questions (eval/golden/dev_6b.jsonl, D-030b) with
+the same rules, then check that none copies a test question. The test split is opened
+only through final_questions() and only for that check; the output is pass or fail and
+the ids of NEW questions that fail, never a test id, test text, or which one matched.
 Exit codes: 0 = valid; 1 = a check failed or a file is unreadable.
 """
 
@@ -22,6 +27,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from app.evaluation.golden import (
+    DEV_6B_PATH,
     DEV_PATH,
     TEST_PATH,
     GoldenFormatError,
@@ -29,9 +35,12 @@ from app.evaluation.golden import (
     assign_split,
     dumps,
     file_sha256,
+    final_questions,
     load_reports,
+    overlaps_held_out,
     read_jsonl,
     validate,
+    validate_extra,
 )
 
 EXIT_OK, EXIT_FAILED = 0, 1
@@ -86,11 +95,54 @@ def table(questions: list[GoldenQuestion]) -> str:
     return "\n".join(out)
 
 
+def check_extra(table_path: Path | None) -> int:
+    try:
+        dev, extra = read_jsonl(DEV_PATH), read_jsonl(DEV_6B_PATH)
+    except (OSError, GoldenFormatError) as exc:
+        print(f"Cannot read the 6b questions: {exc}", file=sys.stderr)
+        return EXIT_FAILED
+    reports = load_reports()
+    errors = validate_extra(extra, dev, reports)
+    counts = Counter(q.type for q in extra)
+    kinds = Counter(q.unanswerable_kind for q in extra if q.unanswerable_kind)
+    facts = sum(len(q.expected_facts) for q in extra)
+    print(f"{DEV_6B_PATH.name}: {len(extra)} questions, {len(reports)} reports, {facts} facts.")
+    for qtype in ("single", "multi", "off_topic", "in_domain"):
+        print(f"  {qtype:<11}{counts[qtype]:>3}")
+    for kind in ("not_in_corpus", "detail_missing", "general_knowledge"):
+        print(f"    {kind:<19}{kinds[kind]:>3}")
+    for who, n in sorted(Counter(q.checked_by or "(empty)" for q in extra).items()):
+        print(f"checked_by {who!r}: {n}")
+    try:
+        failing = overlaps_held_out(extra, final_questions())
+    except GoldenFormatError as exc:  # includes TestSetChanged
+        print(f"Overlap check could not run: {exc}", file=sys.stderr)
+        return EXIT_FAILED
+    print(
+        "Overlap with the test split (via final_questions()): "
+        + ("pass" if not failing else f"FAIL for new ids {failing}")
+    )
+    if table_path:
+        table_path.write_text(table(extra) + "\n", encoding="utf-8")
+        print(f"Review table: {table_path}")
+    if errors:
+        print(f"\n{len(errors)} problem(s):")
+        for line in errors:
+            print(f"  {line}")
+    if errors or failing:
+        return EXIT_FAILED
+    print("All checks passed.")
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--split-from", type=Path, help="draft .jsonl with all questions")
     parser.add_argument("--table", type=Path, help="write the review table here")
+    parser.add_argument("--extra", action="store_true", help="check dev_6b.jsonl only")
     args = parser.parse_args(argv)
+    if args.extra:
+        return check_extra(args.table)
     try:
         if args.split_from:
             write_split(args.split_from)

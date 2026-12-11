@@ -58,6 +58,9 @@ Split = Literal["dev", "test"]
 GOLDEN_DIR = REPO_ROOT / "eval" / "golden"
 DEV_PATH = GOLDEN_DIR / "dev.jsonl"
 TEST_PATH = GOLDEN_DIR / "test.jsonl"
+# Phase 6b (D-030b): extra dev-only questions in their own file, so the 70-question set,
+# its type counts and its seeded split stay exactly as frozen in D-030.
+DEV_6B_PATH = GOLDEN_DIR / "dev_6b.jsonl"
 
 TARGETS: dict[QuestionType, int] = {"single": 28, "multi": 10, "off_topic": 8, "in_domain": 24}
 SPLIT_SEED = 20261210
@@ -478,3 +481,67 @@ def _evidence_problems(e: Evidence, reports: Mapping[str, ReportText]) -> list[s
         for preset, chunks in sorted(report.chunks.items())
         if not any(is_hit(q, c) for c in chunks)
     ]
+
+
+# ---------------------------------------------------------------- Phase 6b extra dev set
+
+
+def validate_extra(
+    extra: Sequence[GoldenQuestion],
+    dev: Sequence[GoldenQuestion],
+    reports: Mapping[str, ReportText],
+) -> list[str]:
+    """The dev_6b.jsonl checks (D-030b): every rule of the golden set for each question
+    (evidence, facts, kinds, wording), all dev and not seen, ids and question texts new.
+    No type counts and no seeded split: these questions are dev only by design."""
+    errors: list[str] = []
+    ids = Counter(q.id for q in extra)
+    errors += [f"{qid}: id used {n} times" for qid, n in ids.items() if n > 1]
+    dev_ids = {q.id for q in dev}
+    errors += [f"{q.id}: id already used in dev.jsonl" for q in extra if q.id in dev_ids]
+    texts = Counter(normalize_ws(q.question).lower() for q in [*dev, *extra])
+    errors += [f"question used {n} times: {t!r}" for t, n in texts.items() if n > 1]
+    for q in extra:
+        if q.split != "dev":
+            errors.append(f"{q.id}: split is {q.split}; a 6b question is dev only")
+        if q.seen:
+            errors.append(f"{q.id}: seen is true; a 6b question is new")
+        errors += [f"{q.id}: {p}" for p in _question_problems(q, reports)]
+    return errors
+
+
+def _longest_common(a: str, b: str) -> int:
+    from difflib import SequenceMatcher
+
+    m = SequenceMatcher(None, a, b, autojunk=False)
+    return m.find_longest_match(0, len(a), 0, len(b)).size
+
+
+def overlaps_held_out(
+    new: Sequence[GoldenQuestion], held_out: Sequence[GoldenQuestion]
+) -> list[str]:
+    """Ids of NEW questions that copy a held-out question (D-030b): the same text, a shared
+    run of COPY_WORDS words, or the same passage asked about (an evidence quote of the same
+    report sharing at least half of the shorter quote). Returns new ids only, never which
+    held-out question matched, so the caller cannot leak test content."""
+    texts = {normalize_ws(h.question).lower() for h in held_out}
+    runs: set[tuple[str, ...]] = set()
+    for h in held_out:
+        runs |= _runs(copy_words(h.question), COPY_WORDS)
+    quotes: dict[str, list[str]] = {}
+    for h in held_out:
+        for e in h.evidence:
+            quotes.setdefault(e.report, []).append(normalize_ws(e.quote))
+    out: list[str] = []
+    for q in new:
+        same_text = normalize_ws(q.question).lower() in texts
+        copied = bool(_runs(copy_words(q.question), COPY_WORDS) & runs)
+        same_passage = any(
+            2 * _longest_common(nq, hq) >= min(len(nq), len(hq))
+            for e in q.evidence
+            for nq in [normalize_ws(e.quote)]
+            for hq in quotes.get(e.report, [])
+        )
+        if same_text or copied or same_passage:
+            out.append(q.id)
+    return sorted(out)

@@ -21,10 +21,12 @@ from app.evaluation.golden import (
     file_sha256,
     from_json,
     is_hit,
+    overlaps_held_out,
     read_jsonl,
     report_text,
     to_json,
     validate,
+    validate_extra,
 )
 from app.ingestion.models import Page
 
@@ -329,3 +331,83 @@ def test_in_domain_questions_split_evenly_within_each_kind() -> None:
     for kind, half in (("not_in_corpus", 4), ("detail_missing", 5), ("general_knowledge", 3)):
         dev = [q for q in qs if q.unanswerable_kind == kind and split[q.id] == "dev"]
         assert len(dev) == half, kind
+
+
+# ---------------------------------------------------------------- Phase 6b extra dev set
+
+
+def extra_set() -> list[GoldenQuestion]:
+    return [
+        single("G071", question="What did the examiners find in the tanks?",
+               evidence=(Evidence("AAA10FA001", FUEL),),
+               checked_by="Claude (AI check only, no human review)"),
+        GoldenQuestion("G072", "dev", "in_domain", "What was the tower frequency?",
+                       unanswerable_kind="detail_missing", related_reports=("BBB11LA002",),
+                       author="claude", checked_by="test reviewer"),
+    ]  # fmt: skip
+
+
+def test_a_valid_extra_set_has_no_errors_without_type_counts_or_split() -> None:
+    dev, _ = valid_set()
+    assert validate_extra(extra_set(), dev, REPORTS) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"split": "test"}, "G071: split is test; a 6b question is dev only"),
+        ({"seen": True}, "G071: seen is true; a 6b question is new"),
+        ({"id": "G001"}, "G001: id already used in dev.jsonl"),
+        ({"question": "Why did the motor quit on the climb-out?"}, "question used 2 times"),
+        ({"evidence": (Evidence("AAA10FA001", ENGINE.replace("total", "all")),)},
+         "evidence not found in AAA10FA001"),
+        ({"question": "Why had the engine lost total power during it?"}, "copies 5 words"),
+        ({"expected_facts": ()}, "1 to 3 non-empty expected facts"),
+    ],
+)  # fmt: skip
+def test_extra_set_rules(change: dict[str, object], message: str) -> None:
+    dev, _ = valid_set()
+    dev = [q for q in dev if q.id == "G001"] or [single("G001")]
+    extra = extra_set()
+    extra[0] = replace(extra[0], **change)  # type: ignore[arg-type]
+    errors = validate_extra(extra, dev, REPORTS)
+    assert any(message in e for e in errors), errors
+
+
+def test_extra_set_duplicate_ids_are_caught() -> None:
+    extra = extra_set()
+    extra[1] = replace(extra[1], id="G071")
+    assert "G071: id used 2 times" in validate_extra(extra, [], REPORTS)
+
+
+def held(qid: str, question: str, *evidence: Evidence) -> GoldenQuestion:
+    return GoldenQuestion(qid, "test", "single", question, ("AAA10FA001",), evidence,
+                          ("fact",), author="x", checked_by="x")  # fmt: skip
+
+
+def test_overlap_finds_same_text_copied_words_and_same_passage_and_names_new_ids_only() -> None:
+    test_q = [
+        held("G900", "What did the examiners find in the tanks?", Evidence("AAA10FA001", ENGINE)),
+        held("G901", "How many hours had the pilot logged in that make and model?"),
+        held("G902", "Any question", Evidence("AAA10FA001", FUEL[:60])),
+    ]
+    new = [
+        single("G071", question="what did the examiners  find in the tanks?"),  # same text
+        single("G072", question="Hours logged in that make and model, how many?"),  # 5 words
+        single("G073", question="Which contaminant was present?",
+               evidence=(Evidence("AAA10FA001", FUEL),)),  # same passage (60 of 84 chars)
+        single("G074", question="Was anyone hurt?",
+               evidence=(Evidence("BBB11LA002", LOGBOOK),)),  # other report, other passage
+    ]  # fmt: skip
+    out = overlaps_held_out(new, test_q)
+    assert out == ["G071", "G072", "G073"]
+    assert not any(t.id in out for t in test_q)
+
+
+def test_overlap_needs_half_of_the_shorter_quote_from_the_same_report() -> None:
+    test_q = [held("G900", "Q?", Evidence("AAA10FA001", FUEL))]
+    short_shared = single("G071", question="Other?", evidence=(Evidence("AAA10FA001", ENGINE),))
+    assert overlaps_held_out([short_shared], test_q) == []
+    other_report = single("G072", question="Other two?", evidence=(Evidence("BBB11LA002", FUEL),))
+    assert overlaps_held_out([other_report], test_q) == []
+    assert overlaps_held_out([single("G073", question="x?")], []) == []
