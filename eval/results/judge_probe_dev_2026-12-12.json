@@ -1,0 +1,148 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "probe": true,
+  "complete": false,
+  "stopped": null,
+  "git": {
+   "commit": "f72a8b2e856eb026defb4a153bb918719bb595cf",
+   "dirty": false
+  },
+  "answers_file": "answers_dev_2026-12-11.json",
+  "judge_model": "openai/gpt-oss-120b",
+  "judge_settings": "temperature=0.0;max_completion_tokens=2048;reasoning_effort=low;response_format=json_schema_strict",
+  "requests_sent": 3,
+  "tokens_reported": 2240,
+  "cache": {
+   "hits": 0,
+   "misses": 3
+  },
+  "failed_attempts": []
+ },
+ "rows": [
+  {
+   "task_id": "k10:G001:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 434,
+   "tokens_out": 83,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source states pilot continued into turbulence/downdrafts and failed to maintain control low over terrain."
+    }
+   ],
+   "rate_limit_headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "999",
+    "x-ratelimit-remaining-tokens": "7099",
+    "x-ratelimit-reset-requests": "1m26.4s",
+    "x-ratelimit-reset-tokens": "6.757s"
+   },
+   "usage": {
+    "queue_time": 0.322022154,
+    "prompt_tokens": 434,
+    "prompt_time": 0.022406775,
+    "completion_tokens": 83,
+    "completion_time": 0.174159407,
+    "total_tokens": 517,
+    "total_time": 0.196566182,
+    "completion_tokens_details": {
+     "reasoning_tokens": 17
+    }
+   }
+  },
+  {
+   "task_id": "k10:G001:facts",
+   "kind": "facts",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 350,
+   "tokens_out": 121,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "fact": 1,
+     "stated": true,
+     "reason": "Answer explicitly says pilot continued flight into significant turbulence and downdrafts."
+    },
+    {
+     "fact": 2,
+     "stated": true,
+     "reason": "Answer mentions pilot failed to maintain control while flying low over rising terrain."
+    }
+   ],
+   "rate_limit_headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "998",
+    "x-ratelimit-remaining-tokens": "6793",
+    "x-ratelimit-reset-requests": "2m52.8s",
+    "x-ratelimit-reset-tokens": "9.052s"
+   },
+   "usage": {
+    "queue_time": 0.376271628,
+    "prompt_tokens": 350,
+    "prompt_time": 0.019132982,
+    "completion_tokens": 121,
+    "completion_time": 0.252264505,
+    "total_tokens": 471,
+    "total_time": 0.271397487,
+    "completion_tokens_details": {
+     "reasoning_tokens": 23
+    }
+   }
+  },
+  {
+   "task_id": "k10:G002:faith",
+   "kind": "faith",
+   "model": "openai/gpt-oss-120b",
+   "cached": false,
+   "tokens_in": 934,
+   "tokens_out": 318,
+   "finish_reason": "stop",
+   "verdicts": [
+    {
+     "claim": 1,
+     "label": "S",
+     "reason": "Source confirms unexpected SLD encounter causing ice accumulation and loss of control."
+    },
+    {
+     "claim": 2,
+     "label": "S",
+     "reason": "Source states pilot climbed to 10,000 ft and encountered light rime icing."
+    },
+    {
+     "claim": 3,
+     "label": "S",
+     "reason": "Source includes passenger reports of windshield ice, side‑window snow/ice, and heavy moisture on strut."
+    }
+   ],
+   "rate_limit_headers": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "997",
+    "x-ratelimit-remaining-tokens": "5794",
+    "x-ratelimit-reset-requests": "4m19.2s",
+    "x-ratelimit-reset-tokens": "16.544s"
+   },
+   "usage": {
+    "queue_time": 0.318134094,
+    "prompt_tokens": 934,
+    "prompt_time": 0.049215233,
+    "completion_tokens": 318,
+    "completion_time": 0.666603203,
+    "total_tokens": 1252,
+    "total_time": 0.715818436,
+    "completion_tokens_details": {
+     "reasoning_tokens": 171
+    }
+   }
+  }
+ ]
+}
