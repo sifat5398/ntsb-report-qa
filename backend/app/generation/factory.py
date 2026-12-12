@@ -6,7 +6,8 @@ from app.config import Settings
 from app.embedding.budget import DailyBudget
 from app.generation.cache import AnswerCache, CachedAnswerModel
 from app.generation.gemini import GeminiAnswerModel, answer_budget
-from app.generation.model import ModelError
+from app.generation.model import MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_S, ModelError
+from app.generation.output import SCHEMA_VERSION
 
 
 def gemini_answer_model(
@@ -15,8 +16,13 @@ def gemini_answer_model(
     *,
     max_requests: int | None = None,
     budget: DailyBudget | None = None,
+    max_output_tokens: int = MAX_OUTPUT_TOKENS,
+    timeout: float = REQUEST_TIMEOUT_S,
+    schema_version: str = SCHEMA_VERSION,
 ) -> tuple[CachedAnswerModel, GeminiAnswerModel]:
-    """Returns (the cached model to use, the raw client for its counters)."""
+    """Returns (the cached model to use, the raw client for its counters). The defaults
+    are the answer model's; the reranker passes its own output limit, timeout and
+    schema version (D-030b c2)."""
     key = settings.gemini_api_key
     if key is None or not key.get_secret_value().strip():
         raise ModelError("GEMINI_API_KEY is not set (put it in backend/.env).")
@@ -31,5 +37,7 @@ def gemini_answer_model(
             settings.answer_max_requests_per_run if max_requests is None else max_requests
         ),
         schema_field=settings.answer_schema_field,
+        max_output_tokens=max_output_tokens,
+        timeout=timeout,
     )
-    return CachedAnswerModel(raw, cache, raw.settings_key()), raw
+    return CachedAnswerModel(raw, cache, raw.settings_key(), schema_version), raw

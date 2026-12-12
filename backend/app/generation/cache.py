@@ -20,8 +20,12 @@ from app.generation.output import SCHEMA_VERSION
 DEFAULT_ANSWER_CACHE = Path(__file__).resolve().parents[3] / "data" / "cache" / "answers.sqlite"
 
 
-def cache_key(model: str, settings: str, system: str, prompt: str) -> str:
-    payload = json.dumps([model, settings, SCHEMA_VERSION, system, prompt])
+def cache_key(
+    model: str, settings: str, system: str, prompt: str, schema_version: str = SCHEMA_VERSION
+) -> str:
+    """`schema_version` defaults to the answer schema, so answer keys never change; the
+    reranker (D-030b c2) passes its own and keeps its replies in a separate file."""
+    payload = json.dumps([model, settings, schema_version, system, prompt])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -61,10 +65,17 @@ class AnswerCache:
 class CachedAnswerModel:
     """An AnswerModel that calls `inner` only on a cache miss."""
 
-    def __init__(self, inner: AnswerModel, cache: AnswerCache, settings: str = "") -> None:
+    def __init__(
+        self,
+        inner: AnswerModel,
+        cache: AnswerCache,
+        settings: str = "",
+        schema_version: str = SCHEMA_VERSION,
+    ) -> None:
         self.inner = inner
         self.cache = cache
         self.settings = settings
+        self.schema_version = schema_version
         self.hits = 0
         self.misses = 0
 
@@ -73,7 +84,7 @@ class CachedAnswerModel:
         return self.inner.model_id
 
     def key(self, system: str, prompt: str) -> str:
-        return cache_key(self.model_id, self.settings, system, prompt)
+        return cache_key(self.model_id, self.settings, system, prompt, self.schema_version)
 
     def generate(self, system: str, prompt: str, schema: JsonSchema) -> ModelReply:
         key = self.key(system, prompt)
