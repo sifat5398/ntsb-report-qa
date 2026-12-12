@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "set": "old35",
+  "arm": "k10",
+  "git": {
+   "commit": "649fc1b857690ba46f0da65dd160065c1f7ff807",
+   "dirty": false
+  },
+  "answers_file": "answers_dev_2026-12-11.json",
+  "questions_sha256": "bc7b9c47dfab67de05d676d68523bb0f19744d6adbbd64b9212ade0f8b872895",
+  "retrieval_finds_source": "chunk texts read from the database by stored chunk id",
+  "definitions": "DECISIONS.md D-030 (finds), D-030b (cites gold evidence)"
+ },
+ "arms": {
+  "k10": {
+   "old35": {
+    "cites_gold": {
+     "answerable": 19,
+     "cites_gold": 9,
+     "rate": {
+      "n": 19,
+      "sum": 9.0,
+      "mean": 0.4737,
+      "ci95": [
+       0.2632,
+       0.6842
+      ]
+     },
+     "ids": [
+      "G001",
+      "G004",
+      "G005",
+      "G007",
+      "G010",
+      "G016",
+      "G028",
+      "G031",
+      "G037"
+     ],
+     "not_ids": [
+      "G002",
+      "G003",
+      "G006",
+      "G008",
+      "G012",
+      "G017",
+      "G023",
+      "G029",
+      "G034",
+      "G038"
+     ]
+    },
+    "refusals": {
+     "questions": 35,
+     "table": {
+      "answerable_answered": 17,
+      "answerable_refused": 2,
+      "unanswerable_answered": 0,
+      "unanswerable_refused": 16
+     },
+     "by_reason": {
+      "answered": 17,
+      "model_refused": 18
+     },
+     "refusal_accuracy": {
+      "n": 35,
+      "sum": 33.0,
+      "mean": 0.9429,
+      "ci95": [
+       0.8571,
+       1.0
+      ]
+     },
+     "false_refusal_rate": {
+      "n": 19,
+      "sum": 2.0,
+      "mean": 0.1053,
+      "ci95": [
+       0.0,
+       0.2632
+      ]
+     },
+     "false_refusals": [
+      {
+       "id": "G012",
+       "reason": "model_refused"
+      },
+      {
+       "id": "G017",
+       "reason": "model_refused"
+      }
+     ],
+     "unanswerable_answered_ids": []
+    },
+    "citations": {
+     "validity": {
+      "num": 31.0,
+      "den": 31.0,
+      "n_items": 17,
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "proposed": 31,
+     "invalid": 0,
+     "replies_counted": 17,
+     "invalid_citation_refusals": 0,
+     "failed_quotes": []
+    },
+    "retrieval_finds": {
+     "answerable": 19,
+     "finds": 11,
+     "ids": [
+      "G001",
+      "G002",
+      "G004",
+      "G005",
+      "G007",
+      "G008",
+      "G010",
+      "G016",
+      "G028",
+      "G031",
+      "G034"
+     ],
+     "not_ids": [
+      "G003",
+      "G006",
+      "G012",
+      "G017",
+      "G023",
+      "G029",
+      "G037",
+      "G038"
+     ]
+    }
+   }
+  }
+ }
+}
