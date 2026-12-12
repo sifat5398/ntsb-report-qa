@@ -1,0 +1,132 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "git": {
+   "commit": "436e658760dbbb43c4dd5a715fd3548edb022e8c",
+   "dirty": true
+  },
+  "results_file": "rerank_dev_2026-12-12.json",
+  "set": "all",
+  "definitions": "DECISIONS.md D-030 (finds), D-030b (c2, gate A)"
+ },
+ "scopes": {
+  "old35": {
+   "questions": 35,
+   "answerable": 19,
+   "finds": {
+    "baseline": 11,
+    "reranked": 16,
+    "gained": [
+     "G006",
+     "G012",
+     "G017",
+     "G023",
+     "G037"
+    ],
+    "lost": [],
+    "net": 5
+   },
+   "recall@10_sum": {
+    "baseline": 12.1667,
+    "reranked": 17.0
+   },
+   "recall@10_changed": {
+    "up": [
+     "G006",
+     "G012",
+     "G017",
+     "G023",
+     "G037",
+     "G038"
+    ],
+    "down": []
+   },
+   "fallbacks": {},
+   "labels": {
+    "unknown_labels": 0,
+    "repeated_labels": 0,
+    "extra_labels": 0
+   }
+  },
+  "new32": {
+   "questions": 32,
+   "answerable": 22,
+   "finds": {
+    "baseline": 21,
+    "reranked": 22,
+    "gained": [
+     "G078"
+    ],
+    "lost": [],
+    "net": 1
+   },
+   "recall@10_sum": {
+    "baseline": 21.0,
+    "reranked": 22.0
+   },
+   "recall@10_changed": {
+    "up": [
+     "G078"
+    ],
+    "down": []
+   },
+   "fallbacks": {},
+   "labels": {
+    "unknown_labels": 0,
+    "repeated_labels": 0,
+    "extra_labels": 0
+   }
+  },
+  "header4": {
+   "questions": 4,
+   "answerable": 4,
+   "finds": {
+    "baseline": 3,
+    "reranked": 4,
+    "gained": [
+     "G096"
+    ],
+    "lost": [],
+    "net": 1
+   },
+   "recall@10_sum": {
+    "baseline": 3.3333,
+    "reranked": 4.0
+   },
+   "recall@10_changed": {
+    "up": [
+     "G096"
+    ],
+    "down": []
+   },
+   "fallbacks": {},
+   "labels": {
+    "unknown_labels": 0,
+    "repeated_labels": 0,
+    "extra_labels": 0
+   }
+  }
+ },
+ "calls": {
+  "calls_measured": 71,
+  "latency_ms": {
+   "median": 1273.2,
+   "max": 3382.4
+  },
+  "tokens_in": {
+   "mean": 8690,
+   "max": 10701
+  },
+  "tokens_out": {
+   "mean": 45,
+   "max": 78
+  },
+  "pool_size_min": 31,
+  "pool_prefix_is_baseline": 71
+ },
+ "gate_a": {
+  "passed": true,
+  "reasons": []
+ }
+}
