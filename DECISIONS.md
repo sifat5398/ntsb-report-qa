@@ -533,7 +533,7 @@ Plan approved by the owner on 2026-12-10, with these decisions. The results go i
   - Questions used in an earlier run (`seen`) go to dev only. These are the 10 Phase 5 smoke questions, reused in dev by the owner's decision.
   - The other 20 HNSW-check questions are not reused, and no test question repeats one of them.
   - The checker fails if a question was moved between files by hand.
-- **The test file is frozen:** the sha256 of `test.jsonl` is recorded here after the owner's check and before any run. The runner will refuse the test split unless asked for the final run.
+- **The test file is frozen:** the sha256 of `test.jsonl` is recorded here before any run. The plan was to record it after a human check by the owner; that human review did not happen, so the hash was recorded after the AI-only check (see "Writing and checking" and "Frozen test split" below). The runner will refuse the test split unless asked for the final run.
 - `scripts/golden_check.py` runs all the checks (no network, no database), prints the counts and the test hash, and writes the review table.
 
 **Metrics and the rest of the plan** (approved; details are recorded as each step lands)
