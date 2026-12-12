@@ -1,0 +1,413 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "set": "6b",
+  "git": {
+   "commit": "ad404fa3ccec43b8927593a5451b941fc0973aec",
+   "dirty": true
+  },
+  "answers_file": "answers_dev6b_2026-12-12.json",
+  "questions_sha256": "5bdc2f92973290750043524d2211fc26670224758df9f5567f89e137dba8b32c",
+  "definitions": "DECISIONS.md D-030b"
+ },
+ "arms": {
+  "k10": {
+   "new36": {
+    "cites_gold": {
+     "answerable": 26,
+     "cites_gold": 23,
+     "rate": {
+      "n": 26,
+      "sum": 23.0,
+      "mean": 0.8846,
+      "ci95": [
+       0.7692,
+       1.0
+      ]
+     },
+     "ids": [
+      "G071",
+      "G072",
+      "G073",
+      "G074",
+      "G075",
+      "G076",
+      "G077",
+      "G079",
+      "G080",
+      "G081",
+      "G082",
+      "G083",
+      "G084",
+      "G085",
+      "G086",
+      "G087",
+      "G088",
+      "G089",
+      "G090",
+      "G092",
+      "G093",
+      "G094",
+      "G096"
+     ],
+     "not_ids": [
+      "G078",
+      "G091",
+      "G095"
+     ]
+    },
+    "refusals": {
+     "questions": 36,
+     "table": {
+      "answerable_answered": 24,
+      "answerable_refused": 2,
+      "unanswerable_answered": 0,
+      "unanswerable_refused": 10
+     },
+     "by_reason": {
+      "answered": 24,
+      "invalid_citation": 2,
+      "model_refused": 10
+     },
+     "refusal_accuracy": {
+      "n": 36,
+      "sum": 34.0,
+      "mean": 0.9444,
+      "ci95": [
+       0.8611,
+       1.0
+      ]
+     },
+     "false_refusal_rate": {
+      "n": 26,
+      "sum": 2.0,
+      "mean": 0.0769,
+      "ci95": [
+       0.0,
+       0.1923
+      ]
+     },
+     "false_refusals": [
+      {
+       "id": "G091",
+       "reason": "invalid_citation"
+      },
+      {
+       "id": "G095",
+       "reason": "invalid_citation"
+      }
+     ],
+     "unanswerable_answered_ids": []
+    },
+    "citations": {
+     "validity": {
+      "num": 34.0,
+      "den": 38.0,
+      "n_items": 26,
+      "value": 0.8947,
+      "ci95": [
+       0.7436,
+       1.0
+      ]
+     },
+     "proposed": 38,
+     "invalid": 4,
+     "replies_counted": 26,
+     "invalid_citation_refusals": 2,
+     "failed_quotes": [
+      {
+       "id": "G091",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.4583
+      },
+      {
+       "id": "G091",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.3966
+      },
+      {
+       "id": "G095",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.396
+      },
+      {
+       "id": "G095",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.4158
+      }
+     ]
+    },
+    "retrieval_finds": {
+     "answerable": 26,
+     "finds": 24,
+     "ids": [
+      "G071",
+      "G072",
+      "G073",
+      "G074",
+      "G075",
+      "G076",
+      "G077",
+      "G079",
+      "G080",
+      "G081",
+      "G082",
+      "G083",
+      "G084",
+      "G085",
+      "G086",
+      "G087",
+      "G088",
+      "G089",
+      "G090",
+      "G091",
+      "G092",
+      "G093",
+      "G094",
+      "G095"
+     ],
+     "not_ids": [
+      "G078",
+      "G096"
+     ]
+    }
+   },
+   "new32": {
+    "cites_gold": {
+     "answerable": 22,
+     "cites_gold": 19,
+     "rate": {
+      "n": 22,
+      "sum": 19.0,
+      "mean": 0.8636,
+      "ci95": [
+       0.7273,
+       1.0
+      ]
+     },
+     "ids": [
+      "G071",
+      "G072",
+      "G073",
+      "G074",
+      "G075",
+      "G076",
+      "G077",
+      "G079",
+      "G080",
+      "G081",
+      "G082",
+      "G083",
+      "G084",
+      "G085",
+      "G086",
+      "G087",
+      "G088",
+      "G089",
+      "G090"
+     ],
+     "not_ids": [
+      "G078",
+      "G091",
+      "G095"
+     ]
+    },
+    "refusals": {
+     "questions": 32,
+     "table": {
+      "answerable_answered": 20,
+      "answerable_refused": 2,
+      "unanswerable_answered": 0,
+      "unanswerable_refused": 10
+     },
+     "by_reason": {
+      "answered": 20,
+      "invalid_citation": 2,
+      "model_refused": 10
+     },
+     "refusal_accuracy": {
+      "n": 32,
+      "sum": 30.0,
+      "mean": 0.9375,
+      "ci95": [
+       0.8438,
+       1.0
+      ]
+     },
+     "false_refusal_rate": {
+      "n": 22,
+      "sum": 2.0,
+      "mean": 0.0909,
+      "ci95": [
+       0.0,
+       0.2273
+      ]
+     },
+     "false_refusals": [
+      {
+       "id": "G091",
+       "reason": "invalid_citation"
+      },
+      {
+       "id": "G095",
+       "reason": "invalid_citation"
+      }
+     ],
+     "unanswerable_answered_ids": []
+    },
+    "citations": {
+     "validity": {
+      "num": 22.0,
+      "den": 26.0,
+      "n_items": 22,
+      "value": 0.8462,
+      "ci95": [
+       0.6429,
+       1.0
+      ]
+     },
+     "proposed": 26,
+     "invalid": 4,
+     "replies_counted": 22,
+     "invalid_citation_refusals": 2,
+     "failed_quotes": [
+      {
+       "id": "G091",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.4583
+      },
+      {
+       "id": "G091",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.3966
+      },
+      {
+       "id": "G095",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.396
+      },
+      {
+       "id": "G095",
+       "problem": "not_found",
+       "fuzzy_ratio": 0.4158
+      }
+     ]
+    },
+    "retrieval_finds": {
+     "answerable": 22,
+     "finds": 21,
+     "ids": [
+      "G071",
+      "G072",
+      "G073",
+      "G074",
+      "G075",
+      "G076",
+      "G077",
+      "G079",
+      "G080",
+      "G081",
+      "G082",
+      "G083",
+      "G084",
+      "G085",
+      "G086",
+      "G087",
+      "G088",
+      "G089",
+      "G090",
+      "G091",
+      "G095"
+     ],
+     "not_ids": [
+      "G078"
+     ]
+    }
+   },
+   "header4": {
+    "cites_gold": {
+     "answerable": 4,
+     "cites_gold": 4,
+     "rate": {
+      "n": 4,
+      "sum": 4.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "ids": [
+      "G092",
+      "G093",
+      "G094",
+      "G096"
+     ],
+     "not_ids": []
+    },
+    "refusals": {
+     "questions": 4,
+     "table": {
+      "answerable_answered": 4,
+      "answerable_refused": 0,
+      "unanswerable_answered": 0,
+      "unanswerable_refused": 0
+     },
+     "by_reason": {
+      "answered": 4
+     },
+     "refusal_accuracy": {
+      "n": 4,
+      "sum": 4.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "false_refusal_rate": {
+      "n": 4,
+      "sum": 0.0,
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "false_refusals": [],
+     "unanswerable_answered_ids": []
+    },
+    "citations": {
+     "validity": {
+      "num": 12.0,
+      "den": 12.0,
+      "n_items": 4,
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "proposed": 12,
+     "invalid": 0,
+     "replies_counted": 4,
+     "invalid_citation_refusals": 0,
+     "failed_quotes": []
+    },
+    "retrieval_finds": {
+     "answerable": 4,
+     "finds": 3,
+     "ids": [
+      "G092",
+      "G093",
+      "G094"
+     ],
+     "not_ids": [
+      "G096"
+     ]
+    }
+   }
+  }
+ }
+}

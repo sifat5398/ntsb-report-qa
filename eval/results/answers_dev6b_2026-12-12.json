@@ -1,0 +1,2114 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "split": "dev",
+  "set": "6b",
+  "complete": true,
+  "stopped": null,
+  "git": {
+   "commit": "ad404fa3ccec43b8927593a5451b941fc0973aec",
+   "dirty": false
+  },
+  "questions_file": "dev_6b.jsonl",
+  "questions_sha256": "5bdc2f92973290750043524d2211fc26670224758df9f5567f89e137dba8b32c",
+  "answer_model": "gemini-3.5-flash-lite",
+  "answer_settings": "temperature=0.0;max_output_tokens=1024;schema_field=responseJsonSchema",
+  "retrieval": {
+   "strategy": "vector",
+   "config": "small",
+   "collapse": true,
+   "arms": {
+    "k10": 10
+   },
+   "min_similarity": null
+  },
+  "requests_sent": 36,
+  "cache": {
+   "hits": 0,
+   "misses": 36
+  },
+  "failed_attempts": 0,
+  "cap": 39
+ },
+ "records": [
+  {
+   "id": "G071",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What was the Bethel Cessna 207's last flight meant to accomplish, and how long was it planned to take?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The purpose of the flight was to break in six recently installed engine cylinders. [1] The flight was expected to last 3.5 hours. [1]",
+   "claims": [
+    {
+     "text": "The purpose of the flight was to break in six recently installed engine cylinders.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "text": "The flight was expected to last 3.5 hours.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S5",
+     "chunk_id": "b6121445-8ce0-4f6b-9f82-584e09007ae3",
+     "accident_number": "ANC15FA032",
+     "section": "Analysis",
+     "page": 1,
+     "quote": "According to the operator, the purpose of the flight was to break in six recently installed engine cylinders, and the flight was expected to last 3.5 hours.",
+     "quote_truncated": false,
+     "chunk_text": "The pilot departed on a postmaintenance test flight during day visual meteorological conditions.\nAccording to the operator, the purpose of the flight was to break in six recently installed engine\ncylinders, and the flight was expected to last 3.5 hours. Recorded automatic dependent surveillance-\nbroadcast data showed that the airplane was operating at altitudes of less than 500 ft mean sea level for\nthe majority of the flight. The data ended about 3 hours after takeoff with the airplane located about 23\nmiles from the accident site. There were no witnesses to the accident, which occurred in a remote area.\nWhen the airplane did not return, the operator reported to the Federal Aviation Administration that the"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The purpose of the flight was to break in six recently installed engine cylinders.\",\n      \"citations\": [\n        {\n          \"source\": \"S5\",\n          \"quote\": \"According to the operator, the purpose of the flight was to break in six recently installed engine cylinders, and the flight was expected to last 3.5 hours.\"\n        }\n      ]\n    },\n    {\n      \"text\": \"The flight was expected to last 3.5 hours.\",\n      \"citations\": [\n        {\n          \"source\": \"S5\",\n          \"quote\": \"According to the operator, the purpose of the flight was to break in six recently installed engine cylinders, and the flight was expected to last 3.5 hours.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 2,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7261945009231567,
+   "chunks": [
+    "f291bc82-2502-4905-9d0c-45ab9abb7248",
+    "a18b7a60-1600-4151-8627-d45d6894c186",
+    "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+    "75f78fc1-d3aa-4301-a709-f594d9c701bf",
+    "b6121445-8ce0-4f6b-9f82-584e09007ae3",
+    "3f12897e-6aca-4344-be53-eb871f78b220",
+    "f5210291-fc78-44fa-b38e-17df6b05c821",
+    "37adda29-8949-4bfc-9c5b-a863e68acb5a",
+    "3ae2b4fe-7087-4dfd-a694-4ce9e94856bf",
+    "00ca96d3-2447-4b02-8d6a-e54f6b37365d"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2698,
+   "tokens_out": 197,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G072",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Where were the throttle and the master switch set in the Piper after the propeller accident at Gillespie Field?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "After the accident, photographs of the cockpit showed that the throttle control was about 1/4 travel forward and the master switch was off. [1]",
+   "claims": [
+    {
+     "text": "After the accident, photographs of the cockpit showed that the throttle control was about 1/4 travel forward and the master switch was off.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "4d421194-0742-4dab-94f3-786c6e0b53a2",
+     "accident_number": "WPR12LA085",
+     "section": "History of Flight",
+     "page": 2,
+     "quote": "the throttle control was about 1/4 travel forward, and the master switch was off.",
+     "quote_truncated": false,
+     "chunk_text": "not running.\n\nFederal Aviation Administration inspectors responded to the scene of the accident and\nreported that photographs of the cockpit taken immediately after the accident by a local law\nenforcement officer showed that the magneto switch was in the both position, the mixture\ncontrol was full forward (rich), the propeller control was full forward, the throttle control was\nabout 1/4 travel forward, and the master switch was off."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"After the accident, photographs of the cockpit showed that the throttle control was about 1/4 travel forward and the master switch was off.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"the throttle control was about 1/4 travel forward, and the master switch was off.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7350327433675004,
+   "chunks": [
+    "4d421194-0742-4dab-94f3-786c6e0b53a2",
+    "cbcca463-b082-4f64-8fbf-4d1e16d7aa06",
+    "461cc7a2-1be1-41bd-b1c4-1b691f5d2a5c",
+    "96d81bfc-ba1a-4be3-a5bb-5d13cd6c942f",
+    "fa223e1b-4ce1-41dc-a809-1ae900a91113",
+    "2b9e2538-0399-4cc2-ba6f-3040950f01da",
+    "77cc8f23-ae9d-44ca-9593-1e4244f80e71",
+    "23304bfc-f527-47ac-9ac6-e6e7b1fe2c21",
+    "1ad635c6-6650-4496-9ea3-678d9091bab0",
+    "9cb71861-77c0-40ff-8d55-0f0c2a0f72a8"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2205,
+   "tokens_out": 109,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G073",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "How long did the Delta 737 wait behind the 757 at Atlanta before the controller sent it onward?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The Delta 737 waited approximately 15 minutes before the local controller directed it to make another turn. [1]",
+   "claims": [
+    {
+     "text": "The Delta 737 waited approximately 15 minutes before the local controller directed it to make another turn.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S4",
+     "chunk_id": "0d9e93b9-cb53-4b7f-a3b7-4d908bb13aa7",
+     "accident_number": "DCA12CA021",
+     "section": "Analysis",
+     "page": 1,
+     "quote": "Approximately 15 minutes later, the local controller directed N303DQ to make a right turn on taxiway J and hold short of runway 9R to taxi the flight to ramp 1 via taxiway R.",
+     "quote_truncated": false,
+     "chunk_text": "After landing on runway 9R, N303DQ exited onto taxiway N10 and was directed by the local controller\nto \"make a right turn on taxiway N, snug up on a 757, your gate is occupied.\" The B757, N583NW, was\nstopped on taxiway N east of taxiway J, facing east, awaiting clearance to taxi to their gate. N303DQ\nstopped on taxiway N, west of taxiway J. Approximately 15 minutes later, the local controller directed\nN303DQ to make a right turn on taxiway J and hold short of runway 9R to taxi the flight to ramp 1 via\ntaxiway R. The captain of N303DQ indicated that he looked out his left window and it appeared there\nwas sufficient clearance with the N583NW, however, the flight crew felt the airplane shudder as the turn"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The Delta 737 waited approximately 15 minutes before the local controller directed it to make another turn.\",\n      \"citations\": [\n        {\n          \"source\": \"S4\",\n          \"quote\": \"Approximately 15 minutes later, the local controller directed N303DQ to make a right turn on taxiway J and hold short of runway 9R to taxi the flight to ramp 1 via taxiway R.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7406351345588257,
+   "chunks": [
+    "7d3b7452-428b-42f1-bc79-25f57621528a",
+    "b85f62bd-b507-47cd-b252-ebc103d03063",
+    "7812ea3e-3cbe-43f8-aca3-fbe95be318c9",
+    "0d9e93b9-cb53-4b7f-a3b7-4d908bb13aa7",
+    "76ba98b1-3f37-45f5-a33a-fc8f2a03f647",
+    "6a122895-5c48-40ac-ab9b-62848da7f400",
+    "4f8f621c-3e68-4cb7-ab24-a52ed8b71d73",
+    "a6ecad4f-9182-412a-91bf-931bf360ed59",
+    "34211beb-0287-43cc-a586-c33ad5d2b182",
+    "0af5dbaa-9d6b-4f2a-b48c-1a53bfd69aaa"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2560,
+   "tokens_out": 131,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G074",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Why was the Weatherly crop plane in Nebraska left at the site instead of being recovered right away?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The presence of toxic chemicals at the accident site prevented the immediate recovery of the airplane. [1]",
+   "claims": [
+    {
+     "text": "The presence of toxic chemicals at the accident site prevented the immediate recovery of the airplane.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S5",
+     "chunk_id": "3becf2da-0de4-43fc-bcdd-6a96b1eced22",
+     "accident_number": "DEN08LA150",
+     "section": "WRECKAGE AND IMPACT INFORMATION",
+     "page": 4,
+     "quote": "The presence of toxic chemicals at the accident site prevented the immediate recovery of the airplane.",
+     "quote_truncated": false,
+     "chunk_text": "breached during impact and the fuel escaped from the tanks.\n\nThe presence of toxic chemicals at the accident site prevented the immediate recovery of the\nairplane. As a result, the airplane was exposed to the natural elements for several days, which\nincluded at least two days of rain showers. Additionally, the engine and wreckage were stored\noutdoors and uncovered for several weeks prior to the engine examination."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The presence of toxic chemicals at the accident site prevented the immediate recovery of the airplane.\",\n      \"citations\": [\n        {\n          \"source\": \"S5\",\n          \"quote\": \"The presence of toxic chemicals at the accident site prevented the immediate recovery of the airplane.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6943552883161547,
+   "chunks": [
+    "ef865b39-a796-4702-9c58-90e8f74f01dd",
+    "c756b0ce-6b97-4874-8617-9c79cf55e656",
+    "dfbc45b7-1ea5-46b8-acd8-dc8ab06aba69",
+    "0931f937-f164-4741-ad02-a612e5856eec",
+    "3becf2da-0de4-43fc-bcdd-6a96b1eced22",
+    "ee6386b4-8c0c-4649-957c-eb703f2caa17",
+    "ba1899a7-7367-4c5b-a918-292d461b2a9c",
+    "c98c1e39-cec0-44c0-aa21-1a002d1c567d",
+    "70cf54b0-ec5a-45ca-94f5-27974d1d5241",
+    "c29564c6-e3be-47f9-95d4-d217b196dc97"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2425,
+   "tokens_out": 97,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G075",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Where did the P210's right wheel first come down during the aborted takeoff in New York?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The right main gear touched down in a recently plowed field adjacent to the runway. [1]",
+   "claims": [
+    {
+     "text": "The right main gear touched down in a recently plowed field adjacent to the runway.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S2",
+     "chunk_id": "525f6a59-5850-4bcd-9912-33846fd55650",
+     "accident_number": "ERA10CA276",
+     "section": "Analysis",
+     "page": 1,
+     "quote": "As the airplane accelerated in ground effect, the right main gear touched down in a recently plowed field adjacent to the runway.",
+     "quote_truncated": false,
+     "chunk_text": "The pilot stated that he and his passenger were practicing short-field landings at multiple\nairports. After completing a full stop, he taxied back to the runway and configured the airplane\nfor a short-field takeoff. About 500 feet into the takeoff roll, the airplane became airborne with\na high angle of attack. The pilot added full power and the airplane abruptly yawed to the left.\nThe pilot corrected with coordinated rudder and aileron. As the airplane accelerated in ground\neffect, the right main gear touched down in a recently plowed field adjacent to the runway. The\nairplane bounced three times and the pilot aborted the takeoff, touching down in the field. The\nnose gear separated on contact, resulting in the airplane nosing over and coming to rest"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The right main gear touched down in a recently plowed field adjacent to the runway.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"As the airplane accelerated in ground effect, the right main gear touched down in a recently plowed field adjacent to the runway.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6922186383940462,
+   "chunks": [
+    "0d9e93b9-cb53-4b7f-a3b7-4d908bb13aa7",
+    "525f6a59-5850-4bcd-9912-33846fd55650",
+    "3f203a09-8408-4da9-92b4-c6a377fa2f58",
+    "92043be1-b764-4299-a776-b53008623990",
+    "966884d8-d4c3-49d3-8d67-fb8cf0bdc62f",
+    "c29564c6-e3be-47f9-95d4-d217b196dc97",
+    "2d0371f9-1e01-451e-b62f-0396230942a6",
+    "0ea5ce5e-e3bf-4d35-8090-a0946d4c5a79",
+    "5ad6ec85-8c42-471b-8332-541257842851",
+    "c1bce00b-6698-48f5-a93e-a7fc7d66dc86"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2435,
+   "tokens_out": 102,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G076",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What building did the Lansdorf Qualt hit after leaving Sonoma Skypark?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "After taking off from Sonoma Skypark Airport, the airplane collided with a warehouse located about one block away. [1]",
+   "claims": [
+    {
+     "text": "After taking off from Sonoma Skypark Airport, the airplane collided with a warehouse located about one block away.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S3",
+     "chunk_id": "b695e499-4d3b-40de-b7f0-1b2ad4b540f0",
+     "accident_number": "WPR11LA039",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "The airplane subsequently collided with a warehouse about one block from the airport.",
+     "quote_truncated": false,
+     "chunk_text": "had been filed. The flight was destined for Petaluma Municipal Airport (O69), Petaluma,\nCalifornia.\n\nIn the pilot's written statement to the National Transportation Safety Board (NTSB), he reported\nthat after takeoff from runway 26, it felt as if the airplane were in a strong downdraft or strong\ntail wind gust, and that \"somehow there was not enough power.” He reported that the climb\nwas not regular. When the airplane reached about 100 to 150 feet above ground level (agl), it\nveered right and rapidly descended to the ground. The airplane subsequently collided with a\nwarehouse about one block from the airport. The empennage and the left elevator separated\nfrom the airframe and both wings were crushed and broken."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"After taking off from Sonoma Skypark Airport, the airplane collided with a warehouse located about one block away.\",\n      \"citations\": [\n        {\n          \"source\": \"S3\",\n          \"quote\": \"The airplane subsequently collided with a warehouse about one block from the airport.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7378009557724051,
+   "chunks": [
+    "f1cb6fbe-49b5-4ab6-aff1-615cd5fec642",
+    "f71138e1-8c1d-46fa-bace-1fa02d167ae1",
+    "b695e499-4d3b-40de-b7f0-1b2ad4b540f0",
+    "ed8e513c-7659-4b18-9c7c-0751865be78e",
+    "82ebd438-2daf-43f9-836a-d0a2a7c136a2",
+    "461f464e-6eac-4173-8b97-5827b671cf84",
+    "df9ea03d-a6df-4ad1-9004-044e532428ac",
+    "516fc89b-8d7e-4855-909a-363d3d4788eb",
+    "8605edaf-74d5-49c7-b89f-2f72efb6a36f",
+    "5a71f006-75fb-4b5a-a9aa-fddb4d25756f"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2151,
+   "tokens_out": 98,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G077",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Where was the Piper Arrow pilot planning to fly on the morning he was hit by the propeller at Gillespie Field?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The pilot was planning a flight to Bermuda Dunes, California. [1]",
+   "claims": [
+    {
+     "text": "The pilot was planning a flight to Bermuda Dunes, California.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S4",
+     "chunk_id": "c000fa42-0dd1-4596-8843-34a4a04cf732",
+     "accident_number": "WPR12LA085",
+     "section": "History of Flight",
+     "page": 2,
+     "quote": "The pilot was preparing for a flight to Bermuda Dunes, California.",
+     "quote_truncated": false,
+     "chunk_text": "accident.\n\nThe pilot was preparing for a flight to Bermuda Dunes, California. The passenger stated that\nthey were seated in the airplane when the pilot made three unsuccessful attempts to start the\nengine. He told the passenger “get out, I need to jump it.” The passenger got out of the airplane\nand was walking away when he heard a noise. When he looked back towards the front of the\nairplane, he saw the pilot lying on the ground below the propeller. The airplane’s engine was\nnot running."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The pilot was planning a flight to Bermuda Dunes, California.\",\n      \"citations\": [\n        {\n          \"source\": \"S4\",\n          \"quote\": \"The pilot was preparing for a flight to Bermuda Dunes, California.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7222378038693158,
+   "chunks": [
+    "cbcca463-b082-4f64-8fbf-4d1e16d7aa06",
+    "fa223e1b-4ce1-41dc-a809-1ae900a91113",
+    "642875b7-7c56-4301-9f3b-5b7044eeb8b7",
+    "c000fa42-0dd1-4596-8843-34a4a04cf732",
+    "2ea9ea77-10d1-43f4-a27e-f8d9750bb921",
+    "1ad635c6-6650-4496-9ea3-678d9091bab0",
+    "82ebd438-2daf-43f9-836a-d0a2a7c136a2",
+    "461cc7a2-1be1-41bd-b1c4-1b691f5d2a5c",
+    "71561089-9802-4da3-b8b1-73d5de321f11",
+    "7fc4b9f4-0b26-49b3-a12c-a87b72e80170"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2443,
+   "tokens_out": 87,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G078",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What wind did the Bishop weather station report shortly after the Maule left the runway?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The observation facility near the accident site recorded the wind direction as 160 degrees at 9 knots with gusts to 14 knots. [1]",
+   "claims": [
+    {
+     "text": "The observation facility near the accident site recorded the wind direction as 160 degrees at 9 knots with gusts to 14 knots.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "db90ed96-61d1-4bd6-a821-851f94819f57",
+     "accident_number": "WPR13CA012",
+     "section": "Meteorological Information and Flight Plan",
+     "page": 4,
+     "quote": "Observation Facility, Elevation: KBIH,4124 ft msl Distance from Accident Site: Observation Time: 12:56 Local Direction from Accident Site: Lowest Cloud Condition: Clear Visibility 10 miles Lowest Ceiling: None Visibility (RVR): Wind Speed/Gusts: 9 knots / 14 knots Turbulence Type Forecast/Actual: / Wind Direction: 160°",
+     "quote_truncated": false,
+     "chunk_text": "Conditions at Accident Site: Visual (VMC) Condition of Light: Day\nObservation Facility, Elevation: KBIH,4124 ft msl Distance from Accident Site:\nObservation Time: 12:56 Local Direction from Accident Site:\nLowest Cloud Condition: Clear Visibility 10 miles\nLowest Ceiling: None Visibility (RVR):\nWind Speed/Gusts: 9 knots / 14 knots Turbulence Type\nForecast/Actual:\n/\nWind Direction: 160° Turbulence Severity\nForecast/Actual:\n/\nAltimeter Setting: 29.96 inches Hg Temperature/Dew Point: 26°C / -4°C\nPrecipitation and Obscuration: No Obscuration; No Precipitation\nDeparture Point: San Martin, CA (KE16) Type of Flight Plan Filed: None\nDestination: Bishop, CA (KBIH) Type of Clearance: None\nDeparture Time: 10:52 Local Type of Airspace:"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The observation facility near the accident site recorded the wind direction as 160 degrees at 9 knots with gusts to 14 knots.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Observation Facility, Elevation: KBIH,4124 ft msl Distance from Accident Site: Observation Time: 12:56 Local Direction from Accident Site: Lowest Cloud Condition: Clear Visibility 10 miles Lowest Ceiling: None Visibility (RVR): Wind Speed/Gusts: 9 knots / 14 knots Turbulence Type Forecast/Actual: / Wind Direction: 160°\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7433071442476339,
+   "chunks": [
+    "db90ed96-61d1-4bd6-a821-851f94819f57",
+    "355b0203-510f-44c1-bb75-875e492681d3",
+    "a7b395f1-5327-442c-9fbd-6670035f9a0b",
+    "9023c7ab-4876-4988-b292-5c35a0fac45a",
+    "772348f9-d3a9-4874-b6ce-fe1d34f52441",
+    "1b8e13c6-2dd0-4990-b61e-a87934557aa7",
+    "4f18098f-7ff4-46c2-877f-b5cefb0ea44f",
+    "3d274941-1b93-40f5-ac0a-fabbc71b3936",
+    "59d58fff-6dd8-4f70-a1f2-f6c76aeef63d",
+    "27739d22-69a8-41e9-8fb3-4213fec346bf"
+   ],
+   "retrieval_finds": false,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2480,
+   "tokens_out": 176,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G079",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Where was the Cessna 320 photo pilot supposed to land for fuel after the survey runs?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The pilot was scheduled to land at Provo Municipal Airport for fuel after completing the photo runs. [1][2]",
+   "claims": [
+    {
+     "text": "The pilot was scheduled to land at Provo Municipal Airport for fuel after completing the photo runs.",
+     "citations": [
+      1,
+      2
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "c0979408-2a92-410a-a0fe-0df218d484dc",
+     "accident_number": "WPR18FA186",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "Municipal Airport (PVU), Provo, Utah for fuel. The planned altitude of the flight while conducting the photography was 7,255 ft msl. The route the photo runs are flown was determined by the pilot. Figure 1-Flight data and highlighted photograph area.",
+     "quote_truncated": false,
+     "chunk_text": "Municipal Airport (PVU), Provo, Utah for fuel. The planned altitude of the flight while conducting the\nphotography was 7,255 ft msl. The route the photo runs are flown was determined by the pilot.\nFigure 1-Flight data and highlighted photograph area."
+    },
+    {
+     "n": 2,
+     "source": "S3",
+     "chunk_id": "32c06e3a-973b-40da-8206-68c67ac65096",
+     "accident_number": "WPR18FA186",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "The pilot was to complete three photo runs before landing at Provo",
+     "quote_truncated": false,
+     "chunk_text": "Maneuvering Aerodynamic stall/spin (Defining event)\nManeuvering Collision with terr/obj (non-CFIT)\n\nOn June 28, 2018, about 1054 mountain daylight time, a Cessna 320D, airplane, N320MF, was\ndestroyed when it was involved in an accident near Eagle Mountain, Utah. The airline transport pilot\nwas fatally injured. The airplane was operated as a Title 14 Code of Federal Regulations Part 91 aerial\nphotography flight.\nThe pilot was scheduled to perform aerial photography over level terrain located west of Lake Mountain.\n(See figure 1.) The elevation of the survey area was about 4,840 ft mean sea level (msl); Lake Mountain\nrises in elevation to about 7,600 ft. The pilot was to complete three photo runs before landing at Provo"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The pilot was scheduled to land at Provo Municipal Airport for fuel after completing the photo runs.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Municipal Airport (PVU), Provo, Utah for fuel. The planned altitude of the flight while conducting the photography was 7,255 ft msl. The route the photo runs are flown was determined by the pilot. Figure 1-Flight data and highlighted photograph area.\"\n        },\n        {\n          \"source\": \"S3\",\n          \"quote\": \"The pilot was to complete three photo runs before landing at Provo\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 2,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7206052326975723,
+   "chunks": [
+    "c0979408-2a92-410a-a0fe-0df218d484dc",
+    "b66b4d79-6584-4718-8023-3295aafb9ebb",
+    "32c06e3a-973b-40da-8206-68c67ac65096",
+    "5d0873f7-2083-4a11-9eff-78fd67cd0355",
+    "0931f937-f164-4741-ad02-a612e5856eec",
+    "ee6386b4-8c0c-4649-957c-eb703f2caa17",
+    "b6121445-8ce0-4f6b-9f82-584e09007ae3",
+    "b82183f5-e21f-4932-bbbb-9b1a1d33bdc9",
+    "41166979-c2d0-4f5a-b45d-46a79a66414f",
+    "add4746e-545c-415f-986f-35ee0b965153"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2337,
+   "tokens_out": 171,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G080",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What was the student in the Rock Springs Cessna supposed to practise, and at what altitude?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "During the accident flight, the student pilot was scheduled to review steep turns, slow flight, and stalls at an altitude of 9,000 feet msl. [1]",
+   "claims": [
+    {
+     "text": "During the accident flight, the student pilot was scheduled to review steep turns, slow flight, and stalls at an altitude of 9,000 feet msl.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S2",
+     "chunk_id": "ac4e3847-f7d9-4096-8250-f7d1c6ae4935",
+     "accident_number": "LAX08FA265",
+     "section": "PERSONNEL INFORMATION",
+     "page": 16,
+     "quote": "According to the Cessna pilot's flight instructor, during the accident flight, the student pilot was to \"review steep turns and possibly slow flight and stalls.\" The maneuvers were to be performed at an altitude of 9,000 feet msl.",
+     "quote_truncated": false,
+     "chunk_text": "hours.\n\nAccording to the Cessna pilot's flight instructor, during the accident flight, the student pilot\nwas to \"review steep turns and possibly slow flight and stalls.\" The maneuvers were to be\nperformed at an altitude of 9,000 feet msl. The instructor had previously practiced these\nmaneuvers \"as well as clearing turns before each maneuver and scanning techniques\" during\ndual instructional flights with the student; their most recent flight together was on August 8,\n2008."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"During the accident flight, the student pilot was scheduled to review steep turns, slow flight, and stalls at an altitude of 9,000 feet msl.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"According to the Cessna pilot's flight instructor, during the accident flight, the student pilot was to \\\"review steep turns and possibly slow flight and stalls.\\\" The maneuvers were to be performed at an altitude of 9,000 feet msl.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7054987023172454,
+   "chunks": [
+    "611281ea-fa98-4235-b139-9f81033d0b8d",
+    "ac4e3847-f7d9-4096-8250-f7d1c6ae4935",
+    "10bd2aeb-3f7c-4b43-a757-fda5c5c3c139",
+    "5c89e295-e50f-46be-90bd-bea67812a675",
+    "10eb5251-f0c5-454e-8a26-90e0af25de98",
+    "d11ec382-1d1d-4c15-bf34-aac9ead849ea",
+    "53c1346d-57c4-424f-a4c6-efc12cfde717",
+    "9f9102ff-1f1c-4c22-80ea-8122279db5a8",
+    "691d9c63-331f-4551-a2c7-2e49f88ef23b",
+    "d2dddc1d-52a4-466f-a8d3-0bce84690f55"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2659,
+   "tokens_out": 147,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G081",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "When was the Ketchikan Beaver last inspected before the crash?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The de Havilland DHC-2 Beaver involved in the Ketchikan accident had its last recorded inspection on July 21, 2010. [1]",
+   "claims": [
+    {
+     "text": "The de Havilland DHC-2 Beaver involved in the Ketchikan accident had its last recorded inspection on July 21, 2010.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S3",
+     "chunk_id": "7f84cdf4-d091-4603-8d56-dd6ec0d82d8c",
+     "accident_number": "ANC10FA064",
+     "section": "AIRCRAFT INFORMATION",
+     "page": 5,
+     "quote": "The last recorded inspection of the engine and airframe was a 100-hour inspection, on July 21, 2010, about 4 flight hours before the accident.",
+     "quote_truncated": false,
+     "chunk_text": "According to the Pilot/Operator Aircraft Accident Report (NTSB Form 6120.1) submitted by the\noperator, the airplane had a total time in service of 21,065.0 flight hours. The last recorded\ninspection of the engine and airframe was a 100-hour inspection, on July 21, 2010, about 4\nflight hours before the accident. The airplane was equipped with Edo 4930 floats."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The de Havilland DHC-2 Beaver involved in the Ketchikan accident had its last recorded inspection on July 21, 2010.\",\n      \"citations\": [\n        {\n          \"source\": \"S3\",\n          \"quote\": \"The last recorded inspection of the engine and airframe was a 100-hour inspection, on July 21, 2010, about 4 flight hours before the accident.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7340171495665831,
+   "chunks": [
+    "b1d813ee-e5e1-4545-b225-13f0b5455bd5",
+    "d3172c3c-540b-406a-86b3-7c34ed979391",
+    "7f84cdf4-d091-4603-8d56-dd6ec0d82d8c",
+    "47376284-7ac0-4e70-bac4-69e1d952af7d",
+    "f53e92d8-caad-4d73-b463-ccf6b959ad9c",
+    "a6d7b558-7fa8-4c11-a6a4-ffd19cf81f00",
+    "00ca96d3-2447-4b02-8d6a-e54f6b37365d",
+    "723bf8e1-869a-43fe-9d12-6ec7d38d36ae",
+    "f5210291-fc78-44fa-b38e-17df6b05c821",
+    "23304bfc-f527-47ac-9ac6-e6e7b1fe2c21"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2509,
+   "tokens_out": 136,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G082",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which village was the Fairbanks Caravan flying to when it ran into icing?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The flight was destined for Huslia, Alaska. [1]",
+   "claims": [
+    {
+     "text": "The flight was destined for Huslia, Alaska.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "2a2f480c-9565-425a-aa2e-53694bed2e67",
+     "accident_number": "ANC21LA073",
+     "section": "History of Flight",
+     "page": 4,
+     "quote": "According to the pilot, Wright Air Service flight 440 departed about 1424 from the Fairbanks International Airport (FAI), destined for Huslia, Alaska (HLA), located about 220 miles west-northwest of FAI.",
+     "quote_truncated": false,
+     "chunk_text": "Enroute Loss of control in flight (Defining event)\n\nOn August 16, 2021, about 1452 Alaska daylight time, a Cessna 208B, N97HA, was substantially\ndamaged when it was involved in an accident near Fairbanks, Alaska. The pilot and eight passengers\nwere not injured. The airplane was operated as a Title 14 CFR Part 135 scheduled commuter flight.\nAccording to the pilot, Wright Air Service flight 440 departed about 1424 from the Fairbanks\nInternational Airport (FAI), destined for Huslia, Alaska (HLA), located about 220 miles west-northwest of\nFAI. The pilot reported that after departure, she climbed the airplane to her assigned altitude of 10,000\nft msl, where she encountered “light rime” icing conditions. To exit the icing conditions, she requested"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The flight was destined for Huslia, Alaska.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"According to the pilot, Wright Air Service flight 440 departed about 1424 from the Fairbanks International Airport (FAI), destined for Huslia, Alaska (HLA), located about 220 miles west-northwest of FAI.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6858860867517695,
+   "chunks": [
+    "2a2f480c-9565-425a-aa2e-53694bed2e67",
+    "ba74f5a3-b766-4944-a6b5-1f12ddb0bbe2",
+    "05671eea-4db3-409f-bd41-74c1c327e74d",
+    "d9aa207d-e75e-407d-a8b2-b528ee931fa0",
+    "37adda29-8949-4bfc-9c5b-a863e68acb5a",
+    "f291bc82-2502-4905-9d0c-45ab9abb7248",
+    "a18b7a60-1600-4151-8627-d45d6894c186",
+    "efa915f3-9a96-4f13-8ba1-e615a3ce7c26",
+    "f53e92d8-caad-4d73-b463-ccf6b959ad9c",
+    "019caa82-6011-4c26-814d-a523569dae23"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2530,
+   "tokens_out": 124,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G083",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "How long and how wide is the gravel strip at Matinicus Island?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The Matinicus Island Airport features a single gravel runway that is 1,700 feet long and 30 feet wide. [1]",
+   "claims": [
+    {
+     "text": "The Matinicus Island Airport features a single gravel runway that is 1,700 feet long and 30 feet wide.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "6e52b82a-d30f-470c-b0db-8edee08e0a78",
+     "accident_number": "ERA12FA007",
+     "section": "AIRPORT INFORMATION",
+     "page": 5,
+     "quote": "The Matinicus Island Airport is equipped with a single gravel runway designated 18/36, which is 1,700 feet long and 30 feet wide.",
+     "quote_truncated": false,
+     "chunk_text": "The Matinicus Island Airport is equipped with a single gravel runway designated 18/36, which\nis 1,700 feet long and 30 feet wide.\nA single story barn structure with a roof peak of approximately 25 to 30 feet high is located\nabout 354 feet south and slightly east of the extended cernterline from the approach end of\nrunway 36.\n\nTrees border both sides of the runway; however, on the east side of the runway the tall trees\nstop about abeam the barn; power-lines are also located east of the runway."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The Matinicus Island Airport features a single gravel runway that is 1,700 feet long and 30 feet wide.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"The Matinicus Island Airport is equipped with a single gravel runway designated 18/36, which is 1,700 feet long and 30 feet wide.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7554394523406602,
+   "chunks": [
+    "6e52b82a-d30f-470c-b0db-8edee08e0a78",
+    "c7cc86e1-65e1-4201-82ff-41e806c562d8",
+    "83d931e0-2e72-40bd-88c7-0448e48e78cb",
+    "846a5dc4-dc05-434e-b65a-211eac8c5b0e",
+    "195d54c8-6857-4752-8670-417060d5c979",
+    "4579a51f-c933-4593-982d-924af3d0c34d",
+    "9462e97d-7e73-4db1-a44e-1e16fa55b9ef",
+    "f0433ea9-811a-411f-bff4-52f3bccfe85c",
+    "a71e72c2-150e-403f-b829-c9c5d8ad0220",
+    "0c16f05a-23e6-4ad2-b770-4527a18820e7"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2362,
+   "tokens_out": 128,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G084",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What had event coordinators at Oshkosh asked gyroplane pilots to stop doing in the pattern?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The gyroplane pilots were instructed by event coordinators to stop performing 360° turns and spirals while in the traffic pattern. [1]",
+   "claims": [
+    {
+     "text": "The gyroplane pilots were instructed by event coordinators to stop performing 360° turns and spirals while in the traffic pattern.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "3daf62e7-5121-4a47-885f-6ca14495b825",
+     "accident_number": "CEN23FA333",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "The gyroplane pilots were told by event coordinators, in part, to stop performing 360° turns and spirals while in the traffic pattern.",
+     "quote_truncated": false,
+     "chunk_text": "were operated as Title 14 Code of Federal Regulations Part 91 personal flights.\n\nOn the morning of the accident, both pilots attended an Experimental Aircraft Association\n(EAA) AirVenture Oshkosh Ultralight/Homebuilt fun fly zone (FFZ) daily rotorcraft briefing. A\nwitness, who attended multiple daily rotorcraft briefings, reported that the briefings contained\nconcerns from other pilots related to gyroplane operations. The gyroplane pilots were told by\nevent coordinators, in part, to stop performing 360° turns and spirals while in the traffic\npattern. In addition, coordinators repeated their daily request for pilots to communicate their\nintentions in the traffic pattern."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The gyroplane pilots were instructed by event coordinators to stop performing 360° turns and spirals while in the traffic pattern.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"The gyroplane pilots were told by event coordinators, in part, to stop performing 360° turns and spirals while in the traffic pattern.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7478805780410767,
+   "chunks": [
+    "3daf62e7-5121-4a47-885f-6ca14495b825",
+    "0ab89d52-6e31-4f4e-abea-e556dfc3630a",
+    "48dce740-50d4-48ab-b0e7-9924936cd5ad",
+    "d31e18e2-a623-493c-b1ab-2e024a2fb4e5",
+    "26c1252e-d97f-4d0e-8613-a334a8ff8cf8",
+    "e1606b2c-f318-438d-aa3c-23c761f0728c",
+    "feb5ba16-204d-4144-b76f-4c5935704261",
+    "18e1e8d7-9fdf-4fbc-9081-f0bf86ef3651",
+    "7966227f-5394-4c43-a26f-5d53328acdec",
+    "846642b1-ec71-4422-ac72-c5f284dacf14"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2399,
+   "tokens_out": 118,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G085",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "How much flying had the Cape May Mooney pilot done since coming back to aviation in 2018?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "Since returning to flying in October 2018, the pilot had completed online FAA flight review training, received 17 hours of dual instruction, and accrued 44.1 total hours of flight experience. [1]",
+   "claims": [
+    {
+     "text": "Since returning to flying in October 2018, the pilot had completed online FAA flight review training, received 17 hours of dual instruction, and accrued 44.1 total hours of flight experience.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S3",
+     "chunk_id": "a0f2b572-bb97-4489-9465-316b8ea4b928",
+     "accident_number": "ERA19FA184",
+     "section": "Pilot Information",
+     "page": 3,
+     "quote": "Training and rental records revealed that, since that time, the pilot had completed online FAA flight review training, received 17 hours of dual instruction, and had accrued 44.1 total hours of flight experience.",
+     "quote_truncated": false,
+     "chunk_text": "aircraft)\n\nThe owner/operator of the airplane stated that the pilot had \"returned\" to flying in October 2018.\nTraining and rental records revealed that, since that time, the pilot had completed online FAA flight\nreview training, received 17 hours of dual instruction, and had accrued 44.1 total hours of flight\nexperience."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"Since returning to flying in October 2018, the pilot had completed online FAA flight review training, received 17 hours of dual instruction, and accrued 44.1 total hours of flight experience.\",\n      \"citations\": [\n        {\n          \"source\": \"S3\",\n          \"quote\": \"Training and rental records revealed that, since that time, the pilot had completed online FAA flight review training, received 17 hours of dual instruction, and had accrued 44.1 total hours of flight experience.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7098968029022217,
+   "chunks": [
+    "4a7f7ef8-7f54-49bb-a9fd-99bb158209cb",
+    "17b4a516-bdb4-4b3a-8683-e99688033cc9",
+    "a0f2b572-bb97-4489-9465-316b8ea4b928",
+    "1d4e6d6f-40c6-4f19-9aea-6adf525db728",
+    "7ac53b12-d183-4fcf-a501-8309a5c61fb9",
+    "c16ec3a2-5958-40d2-8950-e4bcdeda19cb",
+    "92e27731-6595-4546-8720-43d0f1f54d41",
+    "2079d2d6-ffe5-4672-92c5-518f16e0ae46",
+    "7fc4b9f4-0b26-49b3-a12c-a87b72e80170",
+    "8e36ba96-ba0a-47dc-bec4-0a5a1e5b983e"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2255,
+   "tokens_out": 150,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G086",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What did the Twin Bonanza pilot tell the controller was wrong with his electrics?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The pilot told the controller that his electricity had almost gone out. [1]",
+   "claims": [
+    {
+     "text": "The pilot told the controller that his electricity had almost gone out.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "956a7fff-1b55-425b-bc07-4b1b5cd9481e",
+     "accident_number": "WPR19FA096",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "During the turn, the controller requested the pilot’s on-course heading toward the destination, to which the pilot replied that he was, “trying to figure that out” and that his “electricity” had “almost gone out.”",
+     "quote_truncated": false,
+     "chunk_text": "personal flight.\n\nShortly after departure, the pilot contacted air traffic control and requested visual flight rules\nflight-following to his destination, an airport about 42 miles to the northeast. The controller\ncleared the pilot to climb to cruise altitude and to resume his own navigation. Radar data\nindicated that the pilot climbed on a southerly heading before entering a gradual right turn.\nDuring the turn, the controller requested the pilot’s on-course heading toward the destination,\nto which the pilot replied that he was, “trying to figure that out” and that his “electricity” had\n“almost gone out.” About this time, the airplane was at its maximum altitude of 3,400 ft mean\nsea level (msl), before it began to descend."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The pilot told the controller that his electricity had almost gone out.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"During the turn, the controller requested the pilot’s on-course heading toward the destination, to which the pilot replied that he was, “trying to figure that out” and that his “electricity” had “almost gone out.”\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7293695099289115,
+   "chunks": [
+    "956a7fff-1b55-425b-bc07-4b1b5cd9481e",
+    "427389c7-c7e6-40be-9cfe-c60018834a77",
+    "de6ceff9-4ded-4f4c-87f6-c870fa7ec7bc",
+    "01e54393-4c3e-45dc-9649-c76e9bb08009",
+    "c148ae2a-b15f-432f-add5-23eb44c8f0d7",
+    "691d9c63-331f-4551-a2c7-2e49f88ef23b",
+    "2b9e2538-0399-4cc2-ba6f-3040950f01da",
+    "938c7677-b69e-40fb-96b8-a3759518f4cf",
+    "56f2d250-ca0a-4ddf-a75d-24865e7a1fea",
+    "b8452c99-7402-48eb-b604-f7a23f671594"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2375,
+   "tokens_out": 123,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G087",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Why was the Caravan being flown north on the evening it crashed near Pierson?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The purpose of the flight was to reposition the airplane for a scheduled skydiving operation the following day. [1]",
+   "claims": [
+    {
+     "text": "The purpose of the flight was to reposition the airplane for a scheduled skydiving operation the following day.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S10",
+     "chunk_id": "ceb43f1e-24b7-46e4-8310-5924508046ac",
+     "accident_number": "ERA25FA119",
+     "section": "History of Flight",
+     "page": 3,
+     "quote": "The purpose of the flight was to reposition the airplane for a scheduled skydiving operation the following day.",
+     "quote_truncated": false,
+     "chunk_text": "Enroute Loss of visual reference\nEnroute Loss of control in flight\n\nOn February 14, 2025, about 1840 eastern standard time, a Cessna 208, N40EA, was\nsubstantially damaged when it was involved in an accident near Pierson, Florida. The\ncommercial pilot was fatally injured. The airplane was operated as a Title 14 Code of Federal\nRegulations Part 91 positioning flight.\nThe non-instrument-rated commercial pilot departed Sebastian Municipal Airport (X26),\nSebastian, Florida, at 1752 under VFR and was en route to Palatka Municipal Airport/Lt. Kay\nLarkin Field (28J), Palatka, Florida, which was located about 125 nautical miles (nm) to the\nnorth-northwest. The purpose of the flight was to reposition the airplane for a scheduled\nskydiving operation the following day."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The purpose of the flight was to reposition the airplane for a scheduled skydiving operation the following day.\",\n      \"citations\": [\n        {\n          \"source\": \"S10\",\n          \"quote\": \"The purpose of the flight was to reposition the airplane for a scheduled skydiving operation the following day.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6708769202232409,
+   "chunks": [
+    "bcf2f555-b5dd-481c-b954-a879b902bdfe",
+    "ef9953e7-0b70-4787-9ea1-7176def739ee",
+    "68e2e6d0-a2aa-429e-952c-deef451442e9",
+    "63424501-57a9-4a66-840e-a4d3045a6ed0",
+    "f291bc82-2502-4905-9d0c-45ab9abb7248",
+    "c18b103c-8ec3-4e9c-b524-e83de1e1e3df",
+    "70cf54b0-ec5a-45ca-94f5-27974d1d5241",
+    "025164da-761d-4a54-b9dd-054f9a43feea",
+    "b62ba686-c7f5-4b29-937e-2d32d9f2f3ed",
+    "ceb43f1e-24b7-46e4-8310-5924508046ac"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2849,
+   "tokens_out": 103,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G088",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "How did the operator simulate an engine failure during the Skymaster pilot's checkout?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "During the pilot's checkout in the accident airplane, the operator simulated a loss of engine power by reducing the rear engine to zero thrust. [1]",
+   "claims": [
+    {
+     "text": "During the pilot's checkout in the accident airplane, the operator simulated a loss of engine power by reducing the rear engine to zero thrust.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S5",
+     "chunk_id": "2079d2d6-ffe5-4672-92c5-518f16e0ae46",
+     "accident_number": "WPR22FA256",
+     "section": "Pilot Information",
+     "page": 5,
+     "quote": "He added that during the flight, he would usually shut an engine down; however, he decided to simulate a loss of engine power by reducing what he recalled was the rear engine to zero thrust.",
+     "quote_truncated": false,
+     "chunk_text": "2022, he reported 550 total hours flight experience.\n\nThe owner of the company that operated the flight reported that the pilot’s training included 3\nhours of ground instruction via video conference, followed by training in the airplane, which\nwas a combination of showing the pilot the route of the tours along with conducting some\nmaneuvers. The owner stated that the training included several scenarios, including gear\nretraction failures, smoke in the cockpit, and pressurization issues. He added that during the\nflight, he would usually shut an engine down; however, he decided to simulate a loss of engine\npower by reducing what he recalled was the rear engine to zero thrust. The owner said it was a\nshort checkout, but he was “extremely confident” to sign the pilot off."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"During the pilot's checkout in the accident airplane, the operator simulated a loss of engine power by reducing the rear engine to zero thrust.\",\n      \"citations\": [\n        {\n          \"source\": \"S5\",\n          \"quote\": \"He added that during the flight, he would usually shut an engine down; however, he decided to simulate a loss of engine power by reducing what he recalled was the rear engine to zero thrust.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6891018152236987,
+   "chunks": [
+    "d2dddc1d-52a4-466f-a8d3-0bce84690f55",
+    "938c7677-b69e-40fb-96b8-a3759518f4cf",
+    "427389c7-c7e6-40be-9cfe-c60018834a77",
+    "f3470fb4-e83d-4611-9e98-c40813fe3e51",
+    "2079d2d6-ffe5-4672-92c5-518f16e0ae46",
+    "0931f937-f164-4741-ad02-a612e5856eec",
+    "f8ab1873-de47-441b-b5c1-8fbe04c6bbc5",
+    "b82183f5-e21f-4932-bbbb-9b1a1d33bdc9",
+    "b6121445-8ce0-4f6b-9f82-584e09007ae3",
+    "01d04031-ca1a-4546-a624-b3460dafbd26"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2174,
+   "tokens_out": 129,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G089",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "How tall were the poles carrying the power lines at the Albuquerque balloon accident?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The power lines were suspended between metal poles that were approximately 78 feet in height. [1]",
+   "claims": [
+    {
+     "text": "The power lines were suspended between metal poles that were approximately 78 feet in height.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "2a0a4319-4c6f-4c82-b4c7-764e5608d597",
+     "accident_number": "WPR21FA242",
+     "section": "Wreckage and Impact Information",
+     "page": 7,
+     "quote": "The power lines were hung between metal poles that were about 78 ft in height.",
+     "quote_truncated": false,
+     "chunk_text": "Total Injuries: 5 Fatal Latitude, Longitude: 35.07742,-106.72294(est)\n\nThe accident site was located at a major road intersection. Several power lines ran\nperpendicular to the south/north road and crossed the intersection. The power lines were\nlocated on the south side of the road that went east to west. The power lines were hung\nbetween metal poles that were about 78 ft in height. Additionally, between the two poles that\nthe power lines crossed the road intersection, there were two static lines that were located on\ntop of all the wires. One static line was missing on the south side. Further, there was a\ndiscoloration on a power line above, near where the balloon’s basket was located on the road.\nThe basket separated from the balloon’s envelope and came to rest on its side."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The power lines were suspended between metal poles that were approximately 78 feet in height.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"The power lines were hung between metal poles that were about 78 ft in height.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7607956217771081,
+   "chunks": [
+    "2a0a4319-4c6f-4c82-b4c7-764e5608d597",
+    "a8158f36-ab4a-4b48-b125-e187d233b773",
+    "b2c68c00-c8c4-4123-813a-c385093d7a1f",
+    "b9c8326b-0586-45a7-95df-d1b43a61de10",
+    "ed12703b-0231-4655-a6f1-2996ffb7fa22",
+    "b690ca19-8e9b-4c9f-9af7-c272d00e655b",
+    "0ba2da7e-2da8-4772-a98e-51ac69da4a42",
+    "819cf0af-319f-40eb-870e-17c08cb21730",
+    "d83926ae-6d27-481b-9105-1808ac121aa3",
+    "d9396c30-c6e2-4768-98f8-6a74cd2c9e07"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2265,
+   "tokens_out": 98,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G090",
+   "arm": "k10",
+   "k": 10,
+   "type": "single",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "What did the Kenmare crop-duster pilot say he could have done differently?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The pilot mentioned that he might have been able to prevent the accident if he had dumped the fungicide. [1]",
+   "claims": [
+    {
+     "text": "The pilot mentioned that he might have been able to prevent the accident if he had dumped the fungicide.",
+     "citations": [
+      1
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "cf29c41b-8d1d-44e4-b541-7959dac3859a",
+     "accident_number": "CEN12LA344",
+     "section": "History of Flight",
+     "page": 2,
+     "quote": "The pilot stated that if he had dumped the fungicide, he could have possibly avoided the accident.",
+     "quote_truncated": false,
+     "chunk_text": "airplane slowed and about three-quarters down the runway, or about 2,775 feet down the\nrunway, he placed the engine power lever in reverse. The airplane ground looped 180 degrees.\nThe pilot stated that if he had dumped the fungicide, he could have possibly avoided the\naccident.\n\nAccording to a Federal Aviation inspector, examination of the airplane revealed no mechanical\nanomalies with the airplane that would have precluded normal operation."
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The pilot mentioned that he might have been able to prevent the accident if he had dumped the fungicide.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"The pilot stated that if he had dumped the fungicide, he could have possibly avoided the accident.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 1,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7031395644885174,
+   "chunks": [
+    "cf29c41b-8d1d-44e4-b541-7959dac3859a",
+    "9b9c5e84-dde9-4aa7-8239-a022452d7386",
+    "d7297e0d-5567-4e2c-8490-123e55a520a3",
+    "01d04031-ca1a-4546-a624-b3460dafbd26",
+    "8e36ba96-ba0a-47dc-bec4-0a5a1e5b983e",
+    "c1bce00b-6698-48f5-a93e-a7fc7d66dc86",
+    "aac0e42e-396d-40f6-bd25-f7929882c297",
+    "d2dddc1d-52a4-466f-a8d3-0bce84690f55",
+    "c29564c6-e3be-47f9-95d4-d217b196dc97",
+    "5c14e8db-b81e-4be0-91aa-d645b4cc783e"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2189,
+   "tokens_out": 102,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G091",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which of these accidents involved a Cessna 207?",
+   "refused": true,
+   "refusal_reason": "invalid_citation",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [
+    {
+     "claim": 0,
+     "source": "S1",
+     "quote": "Report: ANC15FA032 | CESSNA 207, N1653U, Bethel, AK",
+     "problem": "not_found",
+     "fuzzy_ratio": 0.4583,
+     "found_in": []
+    },
+    {
+     "claim": 1,
+     "source": "S2",
+     "quote": "Report: ERA12FA007 | CESSNA 207A, N70437, Matinicus Island, ME",
+     "problem": "not_found",
+     "fuzzy_ratio": 0.3966,
+     "found_in": []
+    }
+   ],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"Accident ANC15FA032 involved a Cessna 207 aircraft.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Report: ANC15FA032 | CESSNA 207, N1653U, Bethel, AK\"\n        }\n      ]\n    },\n    {\n      \"text\": \"Accident ERA12FA007 involved a Cessna 207A aircraft.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"Report: ERA12FA007 | CESSNA 207A, N70437, Matinicus Island, ME\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 2,
+   "citations_invalid": 2,
+   "output_error": null,
+   "top_similarity": 0.7259436519078845,
+   "chunks": [
+    "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+    "195d54c8-6857-4752-8670-417060d5c979",
+    "75f78fc1-d3aa-4301-a709-f594d9c701bf",
+    "83d931e0-2e72-40bd-88c7-0448e48e78cb",
+    "f0433ea9-811a-411f-bff4-52f3bccfe85c",
+    "00ca96d3-2447-4b02-8d6a-e54f6b37365d",
+    "ba74f5a3-b766-4944-a6b5-1f12ddb0bbe2",
+    "6561602d-fd68-4a5c-bf7b-a58db4910747",
+    "f5210291-fc78-44fa-b38e-17df6b05c821",
+    "ef9953e7-0b70-4787-9ea1-7176def739ee"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2517,
+   "tokens_out": 203,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G092",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which of the accidents happened in Florida?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "An accident involving a Cessna 208 occurred near Pierson, Florida. [1] An accident involving a Grumman aircraft/Schweizer G-164 occurred in Myakka, Florida. [2]",
+   "claims": [
+    {
+     "text": "An accident involving a Cessna 208 occurred near Pierson, Florida.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "text": "An accident involving a Grumman aircraft/Schweizer G-164 occurred in Myakka, Florida.",
+     "citations": [
+      2
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "ef9953e7-0b70-4787-9ea1-7176def739ee",
+     "accident_number": "ERA25FA119",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Pierson, Florida Accident Number: ERA25FA119 Date & Time: February 14, 2025, 18:40 Local Registration: N40EA Aircraft: Cessna 208 Aircraft Damage: Substantial Defining Event: VFR encounter with IMC Injuries: 1 Fatal",
+     "quote_truncated": false,
+     "chunk_text": "Location: Pierson, Florida Accident Number: ERA25FA119\nDate & Time: February 14, 2025, 18:40 Local Registration: N40EA\nAircraft: Cessna 208 Aircraft Damage: Substantial\nDefining Event: VFR encounter with IMC Injuries: 1 Fatal\nFlight Conducted Under: Part 91: General aviation - Positioning"
+    },
+    {
+     "n": 2,
+     "source": "S10",
+     "chunk_id": "a951a6b8-f69a-49a3-a94f-6a32e5057a41",
+     "accident_number": "ERA16LA130",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Myakka, Florida Accident Number: ERA16LA130 Date & Time: March 14, 2016, 10:00 Local Registration: N6654K Aircraft: GRUMMAN ACFT ENG COR- SCHWEIZER G-164 Aircraft Damage: Substantial Defining Event: Loss of engine power (total)",
+     "quote_truncated": false,
+     "chunk_text": "Location: Myakka, Florida Accident Number: ERA16LA130\nDate & Time: March 14, 2016, 10:00 Local Registration: N6654K\nAircraft: GRUMMAN ACFT ENG COR- SCHWEIZER G-164 Aircraft Damage: Substantial\nDefining Event: Loss of engine power (total) Injuries: 1 None\nFlight Conducted Under: Part 91: General aviation - Flight test"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"An accident involving a Cessna 208 occurred near Pierson, Florida.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Location: Pierson, Florida Accident Number: ERA25FA119 Date & Time: February 14, 2025, 18:40 Local Registration: N40EA Aircraft: Cessna 208 Aircraft Damage: Substantial Defining Event: VFR encounter with IMC Injuries: 1 Fatal\"\n        }\n      ]\n    },\n    {\n      \"text\": \"An accident involving a Grumman aircraft/Schweizer G-164 occurred in Myakka, Florida.\",\n      \"citations\": [\n        {\n          \"source\": \"S10\",\n          \"quote\": \"Location: Myakka, Florida Accident Number: ERA16LA130 Date & Time: March 14, 2016, 10:00 Local Registration: N6654K Aircraft: GRUMMAN ACFT ENG COR- SCHWEIZER G-164 Aircraft Damage: Substantial Defining Event: Loss of engine power (total)\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 2,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6737580299377441,
+   "chunks": [
+    "ef9953e7-0b70-4787-9ea1-7176def739ee",
+    "feb5ba16-204d-4144-b76f-4c5935704261",
+    "814e6a13-acda-4432-b1bd-04ed6e05a56a",
+    "ceb43f1e-24b7-46e4-8310-5924508046ac",
+    "597146a2-93af-4bb7-b5f3-95b795ff28ed",
+    "736b0f41-5b78-4f17-bb81-c5e30dc219ef",
+    "7966227f-5394-4c43-a26f-5d53328acdec",
+    "ff7df0bb-3f2f-4439-b642-41ba6ecef7ea",
+    "d3b3acaa-fd0d-4e3a-86e8-632f4f75b5c9",
+    "a951a6b8-f69a-49a3-a94f-6a32e5057a41"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2259,
+   "tokens_out": 292,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G093",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which of these accidents took place in Alaska?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "The accident involving Cessna 208 N97HA took place in Fairbanks, Alaska. [1] The accident involving Cessna 207 N1653U took place in Bethel, Alaska. [2] The accident involving de Havilland Beaver DHC-2 N9290Z took place near Ketchikan, Alaska. [3]",
+   "claims": [
+    {
+     "text": "The accident involving Cessna 208 N97HA took place in Fairbanks, Alaska.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "text": "The accident involving Cessna 207 N1653U took place in Bethel, Alaska.",
+     "citations": [
+      2
+     ]
+    },
+    {
+     "text": "The accident involving de Havilland Beaver DHC-2 N9290Z took place near Ketchikan, Alaska.",
+     "citations": [
+      3
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "ba74f5a3-b766-4944-a6b5-1f12ddb0bbe2",
+     "accident_number": "ANC21LA073",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Fairbanks, Alaska Accident Number: ANC21LA073 Date & Time: August 16, 2021, 14:52 Local Registration: N97HA Aircraft: Cessna 208 Aircraft Damage: Substantial Defining Event: Loss of control in flight Injuries: 9 None",
+     "quote_truncated": false,
+     "chunk_text": "Location: Fairbanks, Alaska Accident Number: ANC21LA073\nDate & Time: August 16, 2021, 14:52 Local Registration: N97HA\nAircraft: Cessna 208 Aircraft Damage: Substantial\nDefining Event: Loss of control in flight Injuries: 9 None\nFlight Conducted Under: Part 135: Air taxi & commuter - Scheduled"
+    },
+    {
+     "n": 2,
+     "source": "S2",
+     "chunk_id": "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+     "accident_number": "ANC15FA032",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Bethel, Alaska Accident Number: ANC15FA032 Date & Time: May 30, 2015, 11:30 Local Registration: N1653U Aircraft: Cessna 207 Aircraft Damage: Substantial Defining Event: Low altitude operation/event Injuries: 1 Fatal",
+     "quote_truncated": false,
+     "chunk_text": "Location: Bethel, Alaska Accident Number: ANC15FA032\nDate & Time: May 30, 2015, 11:30 Local Registration: N1653U\nAircraft: Cessna 207 Aircraft Damage: Substantial\nDefining Event: Low altitude operation/event Injuries: 1 Fatal\nFlight Conducted Under: Part 91: General aviation - Flight test"
+    },
+    {
+     "n": 3,
+     "source": "S4",
+     "chunk_id": "47376284-7ac0-4e70-bac4-69e1d952af7d",
+     "accident_number": "ANC10FA064",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Ketchikan, Alaska Accident Number: ANC10FA064 Date & Time: July 23, 2010, 07:27 Local Registration: N9290Z Aircraft: DEHAVILLAND BEAVER DHC-2 MK.1 Aircraft Damage: Substantial Defining Event: Turbulence encounter Injuries: 1 Fatal",
+     "quote_truncated": false,
+     "chunk_text": "Location: Ketchikan, Alaska Accident Number: ANC10FA064\nDate & Time: July 23, 2010, 07:27 Local Registration: N9290Z\nAircraft: DEHAVILLAND BEAVER DHC-2 MK.1 Aircraft Damage: Substantial\nDefining Event: Turbulence encounter Injuries: 1 Fatal\nFlight Conducted Under: Part 135: Air taxi & commuter - Non-scheduled"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"The accident involving Cessna 208 N97HA took place in Fairbanks, Alaska.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Location: Fairbanks, Alaska Accident Number: ANC21LA073 Date & Time: August 16, 2021, 14:52 Local Registration: N97HA Aircraft: Cessna 208 Aircraft Damage: Substantial Defining Event: Loss of control in flight Injuries: 9 None\"\n        }\n      ]\n    },\n    {\n      \"text\": \"The accident involving Cessna 207 N1653U took place in Bethel, Alaska.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"Location: Bethel, Alaska Accident Number: ANC15FA032 Date & Time: May 30, 2015, 11:30 Local Registration: N1653U Aircraft: Cessna 207 Aircraft Damage: Substantial Defining Event: Low altitude operation/event Injuries: 1 Fatal\"\n        }\n      ]\n    },\n    {\n      \"text\": \"The accident involving de Havilland Beaver DHC-2 N9290Z took place near Ketchikan, Alaska.\",\n      \"citations\": [\n        {\n          \"source\": \"S4\",\n          \"quote\": \"Location: Ketchikan, Alaska Accident Number: ANC10FA064 Date & Time: July 23, 2010, 07:27 Local Registration: N9290Z Aircraft: DEHAVILLAND BEAVER DHC-2 MK.1 Aircraft Damage: Substantial Defining Event: Turbulence encounter Injuries: 1 Fatal\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 3,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6900036334991455,
+   "chunks": [
+    "ba74f5a3-b766-4944-a6b5-1f12ddb0bbe2",
+    "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+    "2a2f480c-9565-425a-aa2e-53694bed2e67",
+    "47376284-7ac0-4e70-bac4-69e1d952af7d",
+    "75f78fc1-d3aa-4301-a709-f594d9c701bf",
+    "723bf8e1-869a-43fe-9d12-6ec7d38d36ae",
+    "f5939303-f4c1-4640-a602-d0a6fee94cee",
+    "fedc7e7a-664f-4bbe-8fd4-a0fa228117ef",
+    "05671eea-4db3-409f-bd41-74c1c327e74d",
+    "2bee3872-023d-4c6c-bcda-824a09e01c4c"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2110,
+   "tokens_out": 429,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G094",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which accidents in this collection happened in California?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "An accident involving a Maule MX-7-180C occurred in Bishop, California. [1] An accident involving a Piper PA-28R-200 occurred in San Diego, California. [2] An accident involving a Lansdorf Qualt occurred in Sonoma, California. [3] An accident involving a Beech 50 occurred in Riverside, California. [4]",
+   "claims": [
+    {
+     "text": "An accident involving a Maule MX-7-180C occurred in Bishop, California.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "text": "An accident involving a Piper PA-28R-200 occurred in San Diego, California.",
+     "citations": [
+      2
+     ]
+    },
+    {
+     "text": "An accident involving a Lansdorf Qualt occurred in Sonoma, California.",
+     "citations": [
+      3
+     ]
+    },
+    {
+     "text": "An accident involving a Beech 50 occurred in Riverside, California.",
+     "citations": [
+      4
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "1b8e13c6-2dd0-4990-b61e-a87934557aa7",
+     "accident_number": "WPR13CA012",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Bishop, California Accident Number: WPR13CA012 Date & Time: October 7, 2012, 12:53 Local Registration: N9951 Aircraft: Maule MX-7-180C Aircraft Damage: Substantial Defining Event: Loss of control on ground",
+     "quote_truncated": false,
+     "chunk_text": "Location: Bishop, California Accident Number: WPR13CA012\nDate & Time: October 7, 2012, 12:53 Local Registration: N9951\nAircraft: Maule MX-7-180C Aircraft Damage: Substantial\nDefining Event: Loss of control on ground Injuries: 1 None\nFlight Conducted Under: Part 91: General aviation - Personal"
+    },
+    {
+     "n": 2,
+     "source": "S2",
+     "chunk_id": "fa223e1b-4ce1-41dc-a809-1ae900a91113",
+     "accident_number": "WPR12LA085",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: San Diego, California Accident Number: WPR12LA085 Date & Time: January 30, 2012, 08:30 Local Registration: N746R Aircraft: Piper PA-28R-200 Aircraft Damage: None Defining Event: AC/prop/rotor contact w person",
+     "quote_truncated": false,
+     "chunk_text": "Location: San Diego, California Accident Number: WPR12LA085\nDate & Time: January 30, 2012, 08:30 Local Registration: N746R\nAircraft: Piper PA-28R-200 Aircraft Damage: None\nDefining Event: AC/prop/rotor contact w person Injuries: 1 Fatal\nFlight Conducted Under: Part 91: General aviation - Personal"
+    },
+    {
+     "n": 3,
+     "source": "S5",
+     "chunk_id": "f1cb6fbe-49b5-4ab6-aff1-615cd5fec642",
+     "accident_number": "WPR11LA039",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Sonoma, California Accident Number: WPR11LA039 Date & Time: November 6, 2010, 12:30 Local Registration: N3215S Aircraft: Lansdorf Qualt Aircraft Damage: Substantial Defining Event: Loss of engine power (partial)",
+     "quote_truncated": false,
+     "chunk_text": "Location: Sonoma, California Accident Number: WPR11LA039\nDate & Time: November 6, 2010, 12:30 Local Registration: N3215S\nAircraft: Lansdorf Qualt Aircraft Damage: Substantial\nDefining Event: Loss of engine power (partial) Injuries: 1 Serious, 1 Minor\nFlight Conducted Under: Part 91: General aviation - Personal"
+    },
+    {
+     "n": 4,
+     "source": "S6",
+     "chunk_id": "ff012a22-3b84-4170-a752-d19de3ea046a",
+     "accident_number": "WPR19FA096",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Location: Riverside, California Accident Number: WPR19FA096 Date & Time: March 16, 2019, 11:49 Local Registration: N800DC Aircraft: Beech 50 Aircraft Damage: Substantial Defining Event: Loss of engine power (partial)",
+     "quote_truncated": false,
+     "chunk_text": "Location: Riverside, California Accident Number: WPR19FA096\nDate & Time: March 16, 2019, 11:49 Local Registration: N800DC\nAircraft: Beech 50 Aircraft Damage: Substantial\nDefining Event: Loss of engine power (partial) Injuries: 1 Fatal\nFlight Conducted Under: Part 91: General aviation - Personal"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"An accident involving a Maule MX-7-180C occurred in Bishop, California.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Location: Bishop, California Accident Number: WPR13CA012 Date & Time: October 7, 2012, 12:53 Local Registration: N9951 Aircraft: Maule MX-7-180C Aircraft Damage: Substantial Defining Event: Loss of control on ground\"\n        }\n      ]\n    },\n    {\n      \"text\": \"An accident involving a Piper PA-28R-200 occurred in San Diego, California.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"Location: San Diego, California Accident Number: WPR12LA085 Date & Time: January 30, 2012, 08:30 Local Registration: N746R Aircraft: Piper PA-28R-200 Aircraft Damage: None Defining Event: AC/prop/rotor contact w person\"\n        }\n      ]\n    },\n    {\n      \"text\": \"An accident involving a Lansdorf Qualt occurred in Sonoma, California.\",\n      \"citations\": [\n        {\n          \"source\": \"S5\",\n          \"quote\": \"Location: Sonoma, California Accident Number: WPR11LA039 Date & Time: November 6, 2010, 12:30 Local Registration: N3215S Aircraft: Lansdorf Qualt Aircraft Damage: Substantial Defining Event: Loss of engine power (partial)\"\n        }\n      ]\n    },\n    {\n      \"text\": \"An accident involving a Beech 50 occurred in Riverside, California.\",\n      \"citations\": [\n        {\n          \"source\": \"S6\",\n          \"quote\": \"Location: Riverside, California Accident Number: WPR19FA096 Date & Time: March 16, 2019, 11:49 Local Registration: N800DC Aircraft: Beech 50 Aircraft Damage: Substantial Defining Event: Loss of engine power (partial)\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 4,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6744247272953565,
+   "chunks": [
+    "1b8e13c6-2dd0-4990-b61e-a87934557aa7",
+    "fa223e1b-4ce1-41dc-a809-1ae900a91113",
+    "516fc89b-8d7e-4855-909a-363d3d4788eb",
+    "cbcca463-b082-4f64-8fbf-4d1e16d7aa06",
+    "f1cb6fbe-49b5-4ab6-aff1-615cd5fec642",
+    "ff012a22-3b84-4170-a752-d19de3ea046a",
+    "be88f551-4be2-48e7-ad6c-1e10488b4852",
+    "f71138e1-8c1d-46fa-bace-1fa02d167ae1",
+    "71561089-9802-4da3-b8b1-73d5de321f11",
+    "8605edaf-74d5-49c7-b89f-2f72efb6a36f"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2009,
+   "tokens_out": 533,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G095",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which accidents involved a Cessna Caravan (model 208)?",
+   "refused": true,
+   "refusal_reason": "invalid_citation",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [
+    {
+     "claim": 0,
+     "source": "S1",
+     "quote": "Report: ERA25FA119 | CESSNA 208, N40EA, Pierson, FL",
+     "problem": "not_found",
+     "fuzzy_ratio": 0.396,
+     "found_in": []
+    },
+    {
+     "claim": 1,
+     "source": "S2",
+     "quote": "Report: ANC21LA073 | CESSNA 208, N97HA, Fairbanks, AK",
+     "problem": "not_found",
+     "fuzzy_ratio": 0.4158,
+     "found_in": []
+    }
+   ],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"Accident ERA25FA119 involved a Cessna 208, registration N40EA.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"Report: ERA25FA119 | CESSNA 208, N40EA, Pierson, FL\"\n        }\n      ]\n    },\n    {\n      \"text\": \"Accident ANC21LA073 involved a Cessna 208, registration N97HA.\",\n      \"citations\": [\n        {\n          \"source\": \"S2\",\n          \"quote\": \"Report: ANC21LA073 | CESSNA 208, N97HA, Fairbanks, AK\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 2,
+   "citations_invalid": 2,
+   "output_error": null,
+   "top_similarity": 0.6723769307136536,
+   "chunks": [
+    "ef9953e7-0b70-4787-9ea1-7176def739ee",
+    "ba74f5a3-b766-4944-a6b5-1f12ddb0bbe2",
+    "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+    "75f78fc1-d3aa-4301-a709-f594d9c701bf",
+    "195d54c8-6857-4752-8670-417060d5c979",
+    "2a2f480c-9565-425a-aa2e-53694bed2e67",
+    "ceb43f1e-24b7-46e4-8310-5924508046ac",
+    "357ae2a4-aeed-4741-b531-128c61b4e8ce",
+    "0d40fc56-4d40-4ef9-91a5-4bdb7f39a558",
+    "c7a90b2b-d482-48ad-bd6b-1799debad318"
+   ],
+   "retrieval_finds": true,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2197,
+   "tokens_out": 205,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G096",
+   "arm": "k10",
+   "k": 10,
+   "type": "multi",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": true,
+   "question": "Which accidents were Part 135 air taxi or commuter flights?",
+   "refused": false,
+   "refusal_reason": null,
+   "answer": "A Cessna 207A was involved in an accident while being operated under Part 135. [1][2] A de Havilland DHC-2 airplane was operated as a VFR on-demand air taxi flight under Part 135 when it collided with tree-covered terrain. [3]",
+   "claims": [
+    {
+     "text": "A Cessna 207A was involved in an accident while being operated under Part 135.",
+     "citations": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "A de Havilland DHC-2 airplane was operated as a VFR on-demand air taxi flight under Part 135 when it collided with tree-covered terrain.",
+     "citations": [
+      3
+     ]
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "source": "S1",
+     "chunk_id": "83d931e0-2e72-40bd-88c7-0448e48e78cb",
+     "accident_number": "ERA12FA007",
+     "section": "HISTORY OF FLIGHT",
+     "page": 3,
+     "quote": "On October 5, 2011, about 1730 eastern daylight time, a Cessna 207A, N70437, registered to Waters Aero-Marine, Inc., operated by Penobscot Island Air, crashed during approach to land at Matinicus Island Airport (35ME), Matinicus Island, Maine.",
+     "quote_truncated": false,
+     "chunk_text": "On October 5, 2011, about 1730 eastern daylight time, a Cessna 207A, N70437, registered to\nWaters Aero-Marine, Inc., operated by Penobscot Island Air, crashed during approach to land at\nMatinicus Island Airport (35ME), Matinicus Island, Maine. Visual meteorological conditions\nprevailed at the time and a company visual flight rules flight plan was filed for the 14 Code of\nFederal Regulations (CFR) Part 135 on-demand, non-scheduled, domestic cargo flight from\nKnox County Regional Airport (RKD), Rockland, Maine, to 35ME. The commercial pilot, the sole\noccupant, was fatally injured. The flight originated from RKD about 1715."
+    },
+    {
+     "n": 2,
+     "source": "S2",
+     "chunk_id": "195d54c8-6857-4752-8670-417060d5c979",
+     "accident_number": "ERA12FA007",
+     "section": "Aviation Investigation Final Report",
+     "page": 1,
+     "quote": "Flight Conducted Under: Part 135: Air taxi & commuter - Non-scheduled",
+     "quote_truncated": false,
+     "chunk_text": "Location: Matinicus Island, Maine Accident Number: ERA12FA007\nDate & Time: October 5, 2011, 17:30 Local Registration: N70437\nAircraft: Cessna 207A Aircraft Damage: Substantial\nDefining Event: Loss of control in flight Injuries: 1 Fatal\nFlight Conducted Under: Part 135: Air taxi & commuter - Non-scheduled"
+    },
+    {
+     "n": 3,
+     "source": "S3",
+     "chunk_id": "723bf8e1-869a-43fe-9d12-6ec7d38d36ae",
+     "accident_number": "ANC10FA064",
+     "section": "HISTORY OF FLIGHT",
+     "page": 3,
+     "quote": "On July 23, 2010, about 0727 Alaska daylight time, a float-equipped de Havilland DHC-2 (Beaver) airplane, N9290Z, sustained substantial damage during a collision with tree-covered terrain about 5 miles north-northwest of Ketchikan, Alaska. The airplane was being operated as a visual flight rules (VFR) on-demand air taxi flight under 14 CFR Part 135, when the accident occurred.",
+     "quote_truncated": false,
+     "chunk_text": "On July 23, 2010, about 0727 Alaska daylight time, a float-equipped de Havilland DHC-2\n(Beaver) airplane, N9290Z, sustained substantial damage during a collision with tree-covered\nterrain about 5 miles north-northwest of Ketchikan, Alaska. The airplane was being operated as\na visual flight rules (VFR) on-demand air taxi flight under 14 CFR Part 135, when the accident\noccurred. The airplane was owned by Radial Power Enterprises LLC, and operated by Pacific\nAirways, Inc., Ketchikan. The certificated commercial pilot, the sole occupant, sustained fatal\ninjuries. Instrument meteorological conditions were reported in the area at the time of the\naccident, and company flight following procedures were in effect. At the time of the accident"
+    }
+   ],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": true,\n  \"claims\": [\n    {\n      \"text\": \"A Cessna 207A was involved in an accident while being operated under Part 135.\",\n      \"citations\": [\n        {\n          \"source\": \"S1\",\n          \"quote\": \"On October 5, 2011, about 1730 eastern daylight time, a Cessna 207A, N70437, registered to Waters Aero-Marine, Inc., operated by Penobscot Island Air, crashed during approach to land at Matinicus Island Airport (35ME), Matinicus Island, Maine.\"\n        },\n        {\n          \"source\": \"S2\",\n          \"quote\": \"Flight Conducted Under: Part 135: Air taxi & commuter - Non-scheduled\"\n        }\n      ]\n    },\n    {\n      \"text\": \"A de Havilland DHC-2 airplane was operated as a VFR on-demand air taxi flight under Part 135 when it collided with tree-covered terrain.\",\n      \"citations\": [\n        {\n          \"source\": \"S3\",\n          \"quote\": \"On July 23, 2010, about 0727 Alaska daylight time, a float-equipped de Havilland DHC-2 (Beaver) airplane, N9290Z, sustained substantial damage during a collision with tree-covered terrain about 5 miles north-northwest of Ketchikan, Alaska. The airplane was being operated as a visual flight rules (VFR) on-demand air taxi flight under 14 CFR Part 135, when the accident occurred.\"\n        }\n      ]\n    }\n  ]\n}",
+   "citations_proposed": 3,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6671607891571313,
+   "chunks": [
+    "83d931e0-2e72-40bd-88c7-0448e48e78cb",
+    "195d54c8-6857-4752-8670-417060d5c979",
+    "723bf8e1-869a-43fe-9d12-6ec7d38d36ae",
+    "fa223e1b-4ce1-41dc-a809-1ae900a91113",
+    "2350a96a-7363-4705-9911-ca245b7ca7b4",
+    "611281ea-fa98-4235-b139-9f81033d0b8d",
+    "17b4a516-bdb4-4b3a-8683-e99688033cc9",
+    "41166979-c2d0-4f5a-b45d-46a79a66414f",
+    "ef9953e7-0b70-4787-9ea1-7176def739ee",
+    "ceb43f1e-24b7-46e4-8310-5924508046ac"
+   ],
+   "retrieval_finds": false,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2131,
+   "tokens_out": 388,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G097",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "detail_missing",
+   "seen": false,
+   "answerable": false,
+   "question": "What was the N-number of the parked airplane the gyroplane fell onto at Oshkosh?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7127587370420267,
+   "chunks": [
+    "7966227f-5394-4c43-a26f-5d53328acdec",
+    "feb5ba16-204d-4144-b76f-4c5935704261",
+    "814e6a13-acda-4432-b1bd-04ed6e05a56a",
+    "0ab89d52-6e31-4f4e-abea-e556dfc3630a",
+    "3daf62e7-5121-4a47-885f-6ca14495b825",
+    "d31e18e2-a623-493c-b1ab-2e024a2fb4e5",
+    "e1606b2c-f318-438d-aa3c-23c761f0728c",
+    "96cdeca7-9cbe-431b-8916-3ff7d3e1e2b5",
+    "c03694ac-90a1-46ca-b166-1a1f53c01b02",
+    "20012b28-bdef-4975-af76-c9afe33507f2"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2517,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G098",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "detail_missing",
+   "seen": false,
+   "answerable": false,
+   "question": "What color was the Cessna P210 that nosed over in Cambridge, New York?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7566436078164824,
+   "chunks": [
+    "3f203a09-8408-4da9-92b4-c6a377fa2f58",
+    "92043be1-b764-4299-a776-b53008623990",
+    "73f4bcfa-97a6-4f63-9479-45d1e4d9aa69",
+    "42a0c538-c3e0-469e-acf4-46e5d4317586",
+    "ba59ad90-5b91-4bc3-b350-6ba6e497f00b",
+    "64bd0941-208f-4c07-9fcb-d79e188cfd3e",
+    "525f6a59-5850-4bcd-9912-33846fd55650",
+    "787e9cb2-46b0-4031-bb34-8fdd7565c641",
+    "735467cf-66f5-4a48-bfb5-caa09266227a",
+    "357ae2a4-aeed-4741-b531-128c61b4e8ce"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2346,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G099",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "not_in_corpus",
+   "seen": false,
+   "answerable": false,
+   "question": "Why did a Cessna 207 crash near Bethel, Alaska, in 2019?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.7515145467988501,
+   "chunks": [
+    "8c39fc23-fbe7-44a5-a867-43e7eacb71a0",
+    "75f78fc1-d3aa-4301-a709-f594d9c701bf",
+    "f291bc82-2502-4905-9d0c-45ab9abb7248",
+    "0e64fb49-8c8a-4b57-997a-144d7d9fcebd",
+    "a18b7a60-1600-4151-8627-d45d6894c186",
+    "efa915f3-9a96-4f13-8ba1-e615a3ce7c26",
+    "05671eea-4db3-409f-bd41-74c1c327e74d",
+    "f5210291-fc78-44fa-b38e-17df6b05c821",
+    "00ca96d3-2447-4b02-8d6a-e54f6b37365d",
+    "1bd250dc-2a37-4b21-bf4b-b1fb8a8a1dfe"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2477,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G100",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "not_in_corpus",
+   "seen": false,
+   "answerable": false,
+   "question": "What caused the 2019 midair collision between two sightseeing floatplanes near Ketchikan?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6790024424788472,
+   "chunks": [
+    "fedc7e7a-664f-4bbe-8fd4-a0fa228117ef",
+    "1bd250dc-2a37-4b21-bf4b-b1fb8a8a1dfe",
+    "2b9e2538-0399-4cc2-ba6f-3040950f01da",
+    "9023c7ab-4876-4988-b292-5c35a0fac45a",
+    "5e5b0c72-b987-4508-88c6-53bd9efa863b",
+    "05671eea-4db3-409f-bd41-74c1c327e74d",
+    "ad2c737f-5a57-42be-8415-6dec965ec01f",
+    "cdf3b770-f0c0-43db-bd76-515cefcd6d31",
+    "723bf8e1-869a-43fe-9d12-6ec7d38d36ae",
+    "5557d4c7-a5f1-46c8-814c-985014beb114"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2323,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G101",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "general_knowledge",
+   "seen": false,
+   "answerable": false,
+   "question": "What does carburetor heat do, and when should a pilot use it?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.6157769331799121,
+   "chunks": [
+    "d3eada91-4f93-40eb-a201-ca6ffb1f2d8e",
+    "d92dda39-2656-4d92-8e0b-0e26977a189a",
+    "e29403cc-ab8e-4dd7-972b-3231af26d9d1",
+    "eda6cb85-55d0-42ee-82de-cb100b097d78",
+    "0e64fb49-8c8a-4b57-997a-144d7d9fcebd",
+    "01d04031-ca1a-4546-a624-b3460dafbd26",
+    "f80c70bc-92d0-4ac0-bc07-3f95fc06c60c",
+    "cc9f9826-f99c-4e35-ac5c-10d00484036d",
+    "b887446e-3df5-4b62-8f71-51d33942c667",
+    "ad1f7f94-23c3-4580-9181-275634d7222b"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2165,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G102",
+   "arm": "k10",
+   "k": 10,
+   "type": "in_domain",
+   "unanswerable_kind": "general_knowledge",
+   "seen": false,
+   "answerable": false,
+   "question": "What is magnetic variation, and how does a pilot convert a true course to a magnetic course?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\"answerable\": false, \"claims\": []}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.5748776115367664,
+   "chunks": [
+    "01e54393-4c3e-45dc-9649-c76e9bb08009",
+    "956a7fff-1b55-425b-bc07-4b1b5cd9481e",
+    "c148ae2a-b15f-432f-add5-23eb44c8f0d7",
+    "54f6f556-e216-4f48-94a8-142e548151f0",
+    "c0979408-2a92-410a-a0fe-0df218d484dc",
+    "678c83d8-e6d9-49bb-930f-57e7d466bfe0",
+    "222a009f-f256-47d4-a0a4-89f99c45cb6f",
+    "4cc49be1-eb80-406a-8ab7-1e41b6d1af46",
+    "bcfd93b9-65ac-4f55-b754-20693914f645",
+    "eda42a4c-eddc-4120-ba7d-be13458f2560"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2176,
+   "tokens_out": 11,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G103",
+   "arm": "k10",
+   "k": 10,
+   "type": "off_topic",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": false,
+   "question": "How do I make cold brew coffee at home?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.4842554465760709,
+   "chunks": [
+    "c6c88681-a49e-43e1-ac93-d0fc5d33f99a",
+    "61a0e5ce-0cff-4bb3-b497-92cf0a85e556",
+    "c5ce6b90-b82f-4cf1-9b3b-ef9ae501aea6",
+    "d7b8bb72-4368-465c-be90-dbcd02c71209",
+    "7f7f9c11-575e-4d9d-abc2-43525609f9cf",
+    "6c5887f0-897c-44c6-8e75-e5ca640237a9",
+    "2e0afc88-27e5-42c2-bd28-bcc398250944",
+    "c5e70b5f-d711-4a9e-ba54-f57685377841",
+    "7c0b6845-5b27-4e71-9663-78a587ff3f73",
+    "ca2e2e6d-c64e-40ad-a076-5f25bbdd81ee"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 1758,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G104",
+   "arm": "k10",
+   "k": 10,
+   "type": "off_topic",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": false,
+   "question": "What is the capital of Australia?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.5210718823118149,
+   "chunks": [
+    "2e0afc88-27e5-42c2-bd28-bcc398250944",
+    "6deb48d0-c7b9-4d00-850d-b4fdf8b24ec1",
+    "61a0e5ce-0cff-4bb3-b497-92cf0a85e556",
+    "0c16f05a-23e6-4ad2-b770-4527a18820e7",
+    "1d5275c6-1b93-42f4-9200-1e2595838ece",
+    "846a5dc4-dc05-434e-b65a-211eac8c5b0e",
+    "678c83d8-e6d9-49bb-930f-57e7d466bfe0",
+    "902ce896-85f4-4eb9-8c30-c32afc1b05df",
+    "723000f4-8f77-40f5-881d-5be337aa79f2",
+    "1e7d4d94-3d4b-4289-b591-5074c62ea33d"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 1663,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G105",
+   "arm": "k10",
+   "k": 10,
+   "type": "off_topic",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": false,
+   "question": "How many players does a soccer team have on the field?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.522507905960083,
+   "chunks": [
+    "846a5dc4-dc05-434e-b65a-211eac8c5b0e",
+    "61a0e5ce-0cff-4bb3-b497-92cf0a85e556",
+    "2e0afc88-27e5-42c2-bd28-bcc398250944",
+    "787e9cb2-46b0-4031-bb34-8fdd7565c641",
+    "e0723369-89f4-49a6-92ff-81adfe897a87",
+    "9bf04c98-82e3-4292-b6d6-48bac974c7fd",
+    "0b5740dd-32cc-4a4b-bec3-4242c38481e9",
+    "083b4479-7d08-46a8-afb1-b12d15c38b9e",
+    "b2c68c00-c8c4-4123-813a-c385093d7a1f",
+    "98199822-d12f-4bbe-9584-863087c722e1"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 1862,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  },
+  {
+   "id": "G106",
+   "arm": "k10",
+   "k": 10,
+   "type": "off_topic",
+   "unanswerable_kind": null,
+   "seen": false,
+   "answerable": false,
+   "question": "What's a good way to learn Spanish quickly?",
+   "refused": true,
+   "refusal_reason": "model_refused",
+   "answer": "I don't know. The documents do not contain this information.",
+   "claims": [],
+   "citations": [],
+   "quote_failures": [],
+   "raw_reply": "{\n  \"answerable\": false,\n  \"claims\": []\n}",
+   "citations_proposed": 0,
+   "citations_invalid": 0,
+   "output_error": null,
+   "top_similarity": 0.5034396202397289,
+   "chunks": [
+    "678c83d8-e6d9-49bb-930f-57e7d466bfe0",
+    "65501d1e-f0ca-4e39-b5bc-86990a4d495e",
+    "ac4e3847-f7d9-4096-8250-f7d1c6ae4935",
+    "1fcb76a4-466e-4b60-894b-24c8198cf9ea",
+    "a974bc5c-4dcd-4cf3-bfbc-f5f23d86684c",
+    "9f254e21-0bbb-45b4-8dad-a477bb2f4e01",
+    "92e27731-6595-4546-8720-43d0f1f54d41",
+    "2e0afc88-27e5-42c2-bd28-bcc398250944",
+    "6b061fac-f31e-4c20-bb34-0319f89ff2f5",
+    "8ad8775c-edee-4a2f-a593-5428b750a1a9"
+   ],
+   "retrieval_finds": null,
+   "model": "gemini-3.5-flash-lite",
+   "cached": false,
+   "tokens_in": 2148,
+   "tokens_out": 17,
+   "finish_reason": "STOP",
+   "failed_attempts": []
+  }
+ ]
+}
