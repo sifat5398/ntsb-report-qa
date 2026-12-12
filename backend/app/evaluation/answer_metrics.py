@@ -224,20 +224,35 @@ def compute_6b(
         out["arms"][arm] = {}
         for scope in SCOPES_6B:
             rs = in_scope_6b([r for r in records if r["arm"] == arm], scope)
-            out["arms"][arm][scope] = {
-                "cites_gold": gold_evidence_metrics(rs, evidence),
-                "refusals": refusal_metrics(rs),
-                "citations": citation_metrics(rs),
-                "retrieval_finds": finds_metrics(rs),
-            }
+            out["arms"][arm][scope] = deterministic_metrics(rs, evidence)
     return out
+
+
+def deterministic_metrics(
+    records: Sequence[Record], evidence: Mapping[str, Sequence[str]]
+) -> dict[str, Any]:
+    """The D-030b block for one scope: no judge."""
+    return {
+        "cites_gold": gold_evidence_metrics(records, evidence),
+        "refusals": refusal_metrics(records),
+        "citations": citation_metrics(records),
+        "retrieval_finds": finds_metrics(records),
+    }
+
+
+def compute_old35(
+    records: Sequence[Record], evidence: Mapping[str, Sequence[str]], arm: str = "k10"
+) -> dict[str, Any]:
+    """D-030b baseline on the old 35 dev questions: the same block, one arm, one scope.
+    The records need `retrieval_finds` (see answer_eval.add_retrieval_finds)."""
+    rs = [r for r in records if r["arm"] == arm]
+    return {"arms": {arm: {"old35": deterministic_metrics(rs, evidence)}}}
 
 
 def report_lines_6b(result: Mapping[str, Any]) -> list[str]:
     lines: list[str] = []
     for arm, by_scope in result["arms"].items():
-        for scope in SCOPES_6B:
-            m = by_scope[scope]
+        for scope, m in by_scope.items():
             g, ref, cit, fin = m["cites_gold"], m["refusals"], m["citations"], m["retrieval_finds"]
             t = ref["table"]
             lines += [

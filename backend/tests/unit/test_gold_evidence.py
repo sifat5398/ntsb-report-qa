@@ -140,3 +140,42 @@ def test_6b_scopes_set_the_header_field_ids_apart() -> None:
     assert m["header4"]["retrieval_finds"] == {
         "answerable": 2, "finds": 1, "ids": ["G092"], "not_ids": ["G093"]}  # fmt: skip
     assert m["new32"]["refusals"]["questions"] == 2  # G071 and G103
+
+
+# ---------------------------------------------------------------- old 35 baseline
+
+
+def test_old_records_get_retrieval_finds_from_stored_chunk_ids_in_rank_order() -> None:
+    import pytest
+
+    from app.evaluation.answer_eval import add_retrieval_finds
+    from app.evaluation.golden import Evidence, GoldenQuestion
+    from app.evaluation.retrieval_eval import Hit
+
+    q1 = GoldenQuestion("G001", "dev", "single", "q?", ("AAA",), (Evidence("AAA", QUOTE),))
+    q2 = GoldenQuestion("G047", "dev", "off_topic", "q?")
+    hits = {f"f{i}": Hit(f"f{i}", "AAA", i, "filler", 0.0, None) for i in range(10)}
+    hits["gold"] = Hit("gold", "AAA", 99, QUOTE, 0.0, None)
+    fillers = [f"f{i}" for i in range(10)]
+    old = [{"id": "G001", "chunks": [*fillers[:9], "gold"]},
+           {"id": "G047", "chunks": fillers}]  # fmt: skip
+    out = add_retrieval_finds(old, [q1, q2], hits)
+    assert [r["retrieval_finds"] for r in out] == [True, None]
+    assert "retrieval_finds" not in old[0]  # copies, the input is untouched
+    late = [{"id": "G001", "chunks": [*fillers, "gold"]}]  # gold at rank 11
+    assert add_retrieval_finds(late, [q1], hits)[0]["retrieval_finds"] is False
+    with pytest.raises(LookupError):
+        add_retrieval_finds([{"id": "G001", "chunks": ["gone"]}], [q1], hits)
+
+
+def test_old35_uses_the_same_block_on_the_k10_arm_only() -> None:
+    from app.evaluation.answer_metrics import compute_old35
+
+    records = [rec("G001", QUOTE) | {"arm": "k10", "retrieval_finds": True},
+               rec("G001", "unrelated") | {"arm": "k20", "retrieval_finds": False},
+               rec("G002", "unrelated") | {"arm": "k10", "retrieval_finds": False}]  # fmt: skip
+    m = compute_old35(records, {"G001": [QUOTE], "G002": [OTHER]})
+    assert list(m["arms"]) == ["k10"] and list(m["arms"]["k10"]) == ["old35"]
+    old35 = m["arms"]["k10"]["old35"]
+    assert old35["cites_gold"]["ids"] == ["G001"] and old35["cites_gold"]["answerable"] == 2
+    assert old35["retrieval_finds"]["ids"] == ["G001"]

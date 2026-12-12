@@ -185,3 +185,51 @@ def test_metrics_set_6b_reports_deterministic_metrics_only(
     assert script.main(["metrics", "--set", "6b", "--answers", str(old)]) == 1
     assert script.main(["metrics", "--set", "6b", "--answers", str(answers),
                         "--judge", str(old)]) == 1  # fmt: skip
+
+
+def test_metrics_set_old35_fills_finds_from_chunk_texts_with_no_calls(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.evaluation.retrieval_eval import Hit, load_dev_questions
+
+    questions = load_dev_questions()
+    records, hits = [], {}
+    for q in questions:
+        for arm in ("k10", "k20"):
+            r = rec(q.id, arm, q.answerable, not q.answerable, q.seen)
+            cid = f"{arm}-{q.id}"
+            text = q.evidence[0].quote if q.evidence else "unrelated"
+            report = q.evidence[0].report if q.evidence else None
+            hits[cid] = Hit(cid, report, 0, text, 0.0, None)
+            r |= {"chunks": [cid], "citations": [{"chunk_text": text}] if q.answerable else []}
+            records.append(r)
+    meta = {"split": "dev", "complete": True}
+    answers = write(tmp_path / "answers_dev_x.json", {"meta": meta, "records": records})
+    asked: list[list[str]] = []
+
+    def lookup(ids: list[str]) -> dict[str, Hit]:
+        asked.append(ids)
+        return hits
+
+    script = load()
+    out = tmp_path / "old35.json"
+    args = script.argparse.Namespace(answers=answers, out=out, judge=None, labels=None, key=None)
+    assert script.cmd_metrics_old35(args, lookup) == 0
+    assert all(c.startswith("k10-") for c in asked[0])  # only the k10 arm
+    report = json.loads(out.read_text(encoding="utf-8"))
+    old35 = report["arms"]["k10"]["old35"]
+    n_answerable = sum(q.answerable for q in questions)
+    assert (
+        old35["cites_gold"]["answerable"] == n_answerable == old35["retrieval_finds"]["answerable"]
+    )
+    assert (
+        report["meta"]["set"] == "old35" and "database" in report["meta"]["retrieval_finds_source"]
+    )
+    assert "no judge, 0 model calls" in capsys.readouterr().out
+    assert script.cmd_metrics_old35(args, lambda ids: {}) == 1  # missing chunk ids
+    six = write(tmp_path / "answers_dev6b_x.json",
+                {"meta": meta | {"set": "6b"}, "records": records})  # fmt: skip
+    args6 = script.argparse.Namespace(answers=six, out=out, judge=None, labels=None, key=None)
+    assert script.cmd_metrics_old35(args6, lookup) == 1
+    assert script.main(["metrics", "--set", "old35", "--answers", str(answers),
+                        "--judge", str(answers)]) == 1  # fmt: skip

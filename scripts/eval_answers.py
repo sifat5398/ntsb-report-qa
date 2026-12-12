@@ -9,12 +9,18 @@
     cd backend && uv run python ../scripts/eval_answers.py metrics --labels <filled .csv>
     cd backend && uv run python ../scripts/eval_answers.py answer --set 6b --dry-run
     cd backend && uv run python ../scripts/eval_answers.py metrics --set 6b
+    cd backend && uv run python ../scripts/eval_answers.py metrics --set old35
 
 --set 6b (D-030b): the 36 Phase 6b dev questions only (dev_6b.jsonl through
 tuning_questions()), one arm (k = 10, the current system), written to
 eval/results/answers_dev6b_<date>.json. metrics --set 6b reports the deterministic
 metrics only (cites gold evidence, retrieval finds, refusals, citations) for new36,
 new32 (without the header-field ids) and header4. No judge on the 6b baseline.
+
+metrics --set old35 (D-030b): the same deterministic metrics for the old 35 dev
+questions from an existing answers_dev_<date>.json, k = 10 arm only, no calls. Files
+written before `retrieval_finds` existed get it from their stored chunk ids, whose
+texts are read from the database in the stored rank order.
 
 answer: 35 dev questions x 2 arms (vector / small / collapse on, k = 10 and k = 20),
 gemini answer model from ANSWER_MODEL. Question vectors come from the disk cache only:
@@ -48,6 +54,7 @@ import argparse
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
@@ -68,12 +75,20 @@ from app.evaluation.answer_eval import (
     PACE_S,
     RETRY_SLACK,
     STRATEGY,
+    add_retrieval_finds,
     answer_cap,
+    chunk_hits,
     judge_tasks,
     plan_answers,
     run_answers,
 )
-from app.evaluation.answer_metrics import compute, compute_6b, report_lines, report_lines_6b
+from app.evaluation.answer_metrics import (
+    compute,
+    compute_6b,
+    compute_old35,
+    report_lines,
+    report_lines_6b,
+)
 from app.evaluation.golden import DEV_6B_PATH, DEV_PATH, file_sha256, tuning_questions
 from app.evaluation.groq import (
     JUDGE_MAX_OUTPUT_TOKENS,
@@ -85,7 +100,7 @@ from app.evaluation.groq import (
 )
 from app.evaluation.judge import run_task, task_prompt
 from app.evaluation.labels import LabelError, judged_claims, read_sheet, sample, write_sheet
-from app.evaluation.retrieval_eval import OfflineOnly, load_dev_questions, require_dev
+from app.evaluation.retrieval_eval import Hit, OfflineOnly, load_dev_questions, require_dev
 from app.generation.cache import AnswerCache, CachedAnswerModel, cache_key
 from app.generation.factory import gemini_answer_model
 from app.generation.gemini import answer_budget
@@ -484,9 +499,73 @@ def cmd_metrics_6b(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def db_chunk_hits(chunk_ids: list[str]) -> dict[str, Hit]:
+    with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
+        return chunk_hits(conn, chunk_ids)
+
+
+def cmd_metrics_old35(
+    args: argparse.Namespace, lookup: Callable[[list[str]], dict[str, Hit]]
+) -> int:
+    if args.judge or args.labels or args.key:
+        print("metrics --set old35 uses no judge and no labels (D-030b).")
+        return EXIT_FAILED
+    questions = load_dev_questions()
+    require_dev(questions)
+    path = args.answers or latest_answers()
+    if path is None or not path.exists():
+        print("No dev answers file.")
+        return EXIT_FAILED
+    answers = json.loads(path.read_text(encoding="utf-8"))
+    meta = answers["meta"]
+    if meta.get("set", "dev") != "dev" or not meta["complete"]:
+        print(f"{path.name} is not a complete old-dev answers file.")
+        return EXIT_FAILED
+    records = [r for r in answers["records"] if r["arm"] == "k10"]
+    if len(records) != len(questions):
+        print(f"{path.name}: {len(records)} k10 records for {len(questions)} questions.")
+        return EXIT_FAILED
+    if any("retrieval_finds" not in r for r in records):
+        ids = sorted({c for r in records for c in r["chunks"]})
+        try:
+            records = add_retrieval_finds(records, questions, lookup(ids))
+        except LookupError as exc:
+            print(f"Cannot compute retrieval finds: {exc}.")
+            return EXIT_FAILED
+        finds_source = "chunk texts read from the database by stored chunk id"
+    else:
+        finds_source = "stored in the answers file"
+    evidence = {q.id: [e.quote for e in q.evidence] for q in questions}
+    result = compute_old35(records, evidence)
+    print(f"Answers: {path.name} (k10, {len(records)} records); no judge, 0 model calls "
+          f"(D-030b). Retrieval finds: {finds_source}.")  # fmt: skip
+    for line in report_lines_6b(result):
+        print(line)
+    out = args.out or RESULTS / f"answer_metrics_dev_old35_{date.today().isoformat()}.json"
+    report = {
+        "meta": {
+            "date": date.today().isoformat(),
+            "split": "dev",
+            "set": "old35",
+            "arm": "k10",
+            "git": git_state(),
+            "answers_file": path.name,
+            "questions_sha256": file_sha256(DEV_PATH),
+            "retrieval_finds_source": finds_source,
+            "definitions": "DECISIONS.md D-030 (finds), D-030b (cites gold evidence)",
+        },
+        **result,
+    }
+    write(out, report)
+    print(f"\nWrote {out}")
+    return EXIT_OK
+
+
 def cmd_metrics(args: argparse.Namespace) -> int:
     if args.which == "6b":
         return cmd_metrics_6b(args)
+    if args.which == "old35":
+        return cmd_metrics_old35(args, db_chunk_hits)
     questions = load_dev_questions()
     require_dev(questions)
     pair = load_pair(args)
@@ -545,7 +624,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--judge", type=Path)
     m.add_argument("--out", type=Path)
     m.add_argument("--labels", type=Path, help="the filled labels CSV (its .key.json beside it)")
-    m.add_argument("--set", choices=("dev", "6b"), default="dev", dest="which")
+    m.add_argument("--set", choices=("dev", "6b", "old35"), default="dev", dest="which")
     m.add_argument(
         "--key", type=Path, help="the sheet's .key.json, when the filled CSV has another name"
     )

@@ -13,7 +13,14 @@ from gen_fixtures import label_of, reply
 from app.embedding.base import Embedder, EmbeddingError
 from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.fake import FakeEmbedder
-from app.evaluation.answer_eval import ARMS_6B, answer_cap, plan_answers, run_answers
+from app.evaluation.answer_eval import (
+    ARMS_6B,
+    add_retrieval_finds,
+    answer_cap,
+    chunk_hits,
+    plan_answers,
+    run_answers,
+)
 from app.evaluation.golden import Evidence, GoldenQuestion
 from app.evaluation.retrieval_eval import OfflineOnly
 from app.generation.cache import AnswerCache, CachedAnswerModel
@@ -95,3 +102,19 @@ def test_the_6b_plan_has_one_arm_and_records_retrieval_finds(conn: Conn, tmp_pat
     rows = run_answers(plan, model, sleep=lambda s: None)
     target_in_top10 = any(TARGET in c.text for c in plan[0].retrieval.chunks)
     assert len(fake.calls) == 1 and rows[0]["retrieval_finds"] is target_in_top10
+
+
+def test_finds_refilled_from_the_database_match_the_live_value(conn: Conn, tmp_path: Path) -> None:
+    def good(system: str, prompt: str) -> str:
+        return reply(("The weather was clear.", [(label_of(prompt, FILLER), FILLER)]))
+
+    cache = AnswerCache(tmp_path / "answers.sqlite")
+    model = CachedAnswerModel(FakeAnswerModel(good), cache)
+    plan = plan_answers(conn, offline(tmp_path, QUESTION), [question()], cache, model,
+                        arms=ARMS_6B)  # fmt: skip
+    live = run_answers(plan, model, sleep=lambda s: None)[0]
+    old = {k: v for k, v in live.items() if k != "retrieval_finds"}
+    hits = chunk_hits(conn, old["chunks"])
+    assert len(hits) == 10 and all(h.accident_number == "ANC21LA073" for h in hits.values())
+    refilled = add_retrieval_finds([old], [question()], hits)[0]
+    assert refilled["retrieval_finds"] is live["retrieval_finds"]

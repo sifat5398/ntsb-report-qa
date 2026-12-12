@@ -15,7 +15,7 @@ task per answered answerable question.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, Final
 
@@ -125,6 +125,38 @@ def retrieval_finds(q: GoldenQuestion, chunks: Sequence[Hit]) -> bool | None:
     if q.type == "multi":
         return bool(multi_scores(q, chunks)["recall@10"] == 1.0)
     return None
+
+
+_CHUNK_TEXTS = """
+SELECT c.id, d.accident_number, c.chunk_index, c.text
+FROM chunks c JOIN documents d ON d.id = c.document_id
+WHERE c.id = ANY(%s::uuid[])
+"""
+
+
+def chunk_hits(conn: Conn, chunk_ids: Sequence[str]) -> dict[str, Hit]:
+    """Chunk id -> Hit, read from the database (no model call). Score fields are not
+    stored in old answer files and the finds rule does not read them."""
+    rows = conn.execute(_CHUNK_TEXTS, (list(chunk_ids),)).fetchall()
+    return {str(r[0]): Hit(str(r[0]), r[1], r[2], r[3], 0.0, None) for r in rows}
+
+
+def add_retrieval_finds(
+    records: Sequence[Mapping[str, Any]],
+    questions: Sequence[GoldenQuestion],
+    hits: Mapping[str, Hit],
+) -> list[dict[str, Any]]:
+    """Copies of answer records written before `retrieval_finds` existed, with it filled
+    from each record's stored chunk ids in their rank order (the chunks the model got).
+    Raises LookupError if a chunk id is missing: the corpus changed, no silent guess."""
+    by_id = {q.id: q for q in questions}
+    missing = sorted({c for r in records for c in r["chunks"] if c not in hits})
+    if missing:
+        raise LookupError(f"{len(missing)} stored chunk ids not in the database")
+    return [
+        {**r, "retrieval_finds": retrieval_finds(by_id[r["id"]], [hits[c] for c in r["chunks"]])}
+        for r in records
+    ]
 
 
 def citation_rows(result: AnswerResult) -> list[dict[str, Any]]:
