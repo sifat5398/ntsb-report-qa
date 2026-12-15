@@ -700,3 +700,49 @@ Ties go to the simpler system. Each candidate has **one setting, written here be
   - header 4 (reported only): "answer cites gold evidence" 4 → 4; retrieval finds 3 → 4 (G096).
 - **Verdict: (c2) passes the keep rule.** old 35 net +5 (needs at least +2); new 32 net 0 (needs at least 0); no rise in any guard on either set; unanswerable answered stays 0. G088 is a loss in "answer cites gold evidence" while its retrieval find held; it is reported here as required.
 - **Not decided yet.** The product default (vector top 10) and the Day 4 freeze list are not changed by this entry. The owner decides the next step.
+
+## D-032: Product default becomes vector top 50 → rerank → top 10 (2026-12-16)
+**Decision (owner, 2026-12-16):** (c2) rerank is kept (D-030b) and becomes the product default. `POST /v1/ask`, `answer()` and `scripts/ask.py` now:
+1. retrieve the **vector top 50** (small chunks, collapse on; D-031 unchanged);
+2. ask the answer model (`gemini-3.5-flash-lite`, temperature 0, max output 256 tokens, schema `rerank-v1`, 10 s timeout) to reorder them into a **top 10**, exactly as pre-registered in D-030b;
+3. answer from that top 10.
+
+**Fallback:** if the rerank call fails for any reason, the answer uses the **vector top 10** and still comes. The reasons are an error, a 429, a 503, unreadable output, the 10 s timeout, or our request cap or daily ledger being reached. A rerank failure is never a refusal and never an error for the user. It is logged (`rerank.fallback`), and the response shows it. Hybrid and `rerank: false` stay available per request. This adds a step after D-031's retrieval; it does not replace D-031.
+
+**Evidence (dev only; the test split was never used):**
+- **Stage 1, gate A: passed** (`rerank_metrics_dev_2026-12-12.json`; 71 rerank calls, 0 failed, 0 fallbacks, 0 bad labels).
+  - Retrieval finds rose on every set, with no losses:
+    - old 35: 11 → 16 of 19 (gained G006, G012, G017, G023, G037);
+    - new 32: 21 → 22 of 22 (G078);
+    - header 4: 3 → 4 of 4 (G096).
+  - Rerank latency: median 1,273 ms, max 3,382 ms.
+  - Rerank tokens: 8,690 in on average (max 10,701) and 45 out (max 78).
+- **Stage 2, keep rule: passed** (`answer_metrics_rerank_dev_2026-12-15.json`). Paired counts against the k = 10 baseline; no judge.
+  - **old 35:**
+    - "answer cites gold evidence" 9 → 14 of 19 (gained G002, G012, G017, G023, G038; lost none; net +5);
+    - false refusals 2 → 0;
+    - invalid citations 0 of 31 → 0 of 47;
+    - unanswerable answered 0 → 0 of 16;
+    - refusal accuracy 33 → 35 of 35.
+  - **new 32:**
+    - "answer cites gold evidence" 19 → 19 of 22 (gained G078, **lost G088**, net 0);
+    - false refusals 2 → 2 (G091 and G095, `invalid_citation`, unchanged);
+    - invalid citations 4 of 26 → 4 of 26;
+    - unanswerable answered 0 → 0 of 10;
+    - refusal accuracy 30 → 30 of 32.
+  - **header 4** (reported only): 4 → 4.
+- **The G088 loss:** retrieval still finds G088's gold evidence in the reranked top 10, but the answer no longer cites a gold chunk. Its cause was not investigated, so it is not known. It is the only loss in either stage.
+- **Stage 2 run:** 89 requests in total, 54 of them successful and 35 failed attempts, all HTTP 503 "high demand". It took a first run and 4 resumes (`answers_rerank_dev_2026-12-15.runlog.json`).
+
+**Cost and trade-off:**
+- **One more model call per question.** The rerank prompt is about 8.7K input tokens on average, compared with about 2.4K for the answer prompt at k = 10. So input tokens per question rise to about 4.7 times (8.7K + 2.4K, against 2.4K).
+- **Shared request ledger.** Both calls count in the same answer ledger (450 per day). On the free tier, that allows about 225 questions per day, down from about 450.
+- **Latency.** About 1.3 s median and 3.4 s max added per question, measured once on dev (71 calls). The worst case is the 10 s timeout followed by the fallback.
+  - The product reranker makes **one attempt, with no retries**, so a failure costs at most about 10 s.
+  - The evaluation keeps 3 attempts and stops on a failure instead of falling back. That changes no reply, because it uses the same cache key.
+- **Measured settings only.** The pool of 50 and the top 10 are the only settings measured. A request with another `k` reranks into a top `k`; this was not measured. A request with `strategy: hybrid` reranks the hybrid top 50; this was not measured either.
+- **Evidence size.** The evidence is 19 + 22 answerable dev questions and one candidate kept out of three tried, so the dev gain is likely optimistic. The Day 4 test run is the check.
+
+**Guardrails (Phase 7)** wrap this core pipeline at the API. They are input and output checks around `answer()`, and they do not change retrieval, rerank or the answer prompt. They are evaluated separately, on their own adversarial set. The Day 4 test run calls `answer()` directly at the freeze commit, so guardrails do not change what it measures.
+
+**Unchanged:** the test hash `1c39717b…30c0`, D-031's retrieval settings, the answer model and prompt, and the quote rules.
