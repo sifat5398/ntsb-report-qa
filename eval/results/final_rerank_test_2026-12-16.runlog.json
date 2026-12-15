@@ -1,0 +1,41 @@
+{
+  "about": "Run log for the Day 4 rerank step (scripts/eval_final.py rerank). The results file meta holds only the last run's counts, and a resume rebuilds the cached records with cache-lookup latencies; the first run's partial file (.attempt1.json) keeps the real latencies of its 98 calls. Built by hand from the printed output and the two files; no code change. Quota day 2026-12-15 Pacific. See DECISIONS.md D-030 (Day 4).",
+  "results_file": "final_rerank_test_2026-12-16.json",
+  "freeze_commit": "22b4b24256c4b6838380f3056af1fcc62bab7091",
+  "ledger_limit": 450,
+  "attempts": [
+    {
+      "run": "first run",
+      "requests_sent": 108,
+      "cap": 108,
+      "failed_attempts": {"http_503_high_demand": 10},
+      "stop": "request cap reached (retries used the 3 slack requests); no call failed after its 3 attempts",
+      "exit": 2,
+      "rerank_calls_done_after": 98,
+      "ledger_used_after": 197
+    },
+    {
+      "run": "resume 1",
+      "requests_sent": 8,
+      "cap": 10,
+      "failed_attempts": {"http_503_high_demand": 1},
+      "exit": 0,
+      "rerank_calls_done_after": 105,
+      "ledger_used_after": 205
+    }
+  ],
+  "totals": {
+    "requests_sent": 116,
+    "successful_rerank_calls": 105,
+    "failed_attempts": {"http_503_high_demand": 11, "http_429": 0, "other": 0},
+    "fallbacks": 0,
+    "unknown_labels": 0,
+    "repeated_labels": 0,
+    "latency_ms_real_calls": {"median": 2165.6, "max": 15811.8, "note": "time inside the call, including any 503 retries and their waits"},
+    "latency_ms_median_fastest_94": {"value": 1896.9, "note": "an estimate only: the 11 slowest calls dropped, assuming the 11 calls with a retry are the slowest; the log does not tie a retry to a question"},
+    "tokens_in": {"mean": 8524, "max": 10355},
+    "tokens_out": {"mean": 47.8, "max": 78},
+    "ledger_used": 205,
+    "ledger_left": 245
+  }
+}
