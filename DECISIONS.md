@@ -599,6 +599,137 @@ Approved by the owner on 2026-12-11. Nothing below may change after a number exi
 - 2026-12-12, Groq probe (`eval/results/judge_probe_dev_2026-12-12.json`): the headers show a rolling 24 h request window (each request adds 86.4 s to `x-ratelimit-reset-requests`, = 86,400 s / 1,000); the 200K tokens/day limit is not in the headers, so the UTC-day judge ledger is unconfirmed; on the first call Groq took about 1.7x the reported tokens from the per-minute allowance (901 vs 517). No code was changed for this.
 - 2026-12-12, judge check with AI labels (`eval/labels/dev_claims_2026-12-12.labeled_by_claude.csv`, `eval/results/answer_metrics_dev_2026-12-12_labels_claude.json`): **the 45 labels were made by Claude (the chat assistant), not by a human.** The judge said supported (S) for all 45 sampled claims (61 distinct judged claims, all S). The second AI check gave 38 S, 7 P, 0 U; the 7 P were for dropped hedges, aircraft model names not in the cited chunk, and small naming differences. Cohen's kappa is not usable (it is 0.0 because the judge used one label only). Agreement on S vs not-S is 38/45 = 0.844, exact (Clopper-Pearson) 95% interval 0.705 to 0.935: a post-hoc descriptive number, not part of the k rule. **k stays 10** (kappa below 0.6; also k = 20 had 3 invalid citations against 0, with +6 facts out of 41). **A human check of the labels is still open.**
 
+**Day 4 final test run: pre-registration and freeze list (2026-12-16, written before any test-split run)**
+Approved by the owner on 2026-12-16 (the plan, rewritten for the D-032 pipeline). Nothing below may change after a test number exists; a change needs a new dated entry, and the test split would then be reported as "seen once before". The Phase 6b history is in D-030b and the product decision in D-032.
+
+*What is measured.* The product core pipeline at the freeze commit, through `answer()` itself:
+1. vector top 50 (small, collapse on);
+2. rerank into a top 10;
+3. answer with exact-quote citations.
+
+Guardrails (Phase 7) wrap `answer()` at the API and are evaluated separately (D-032), so they are not part of this run.
+
+**Freeze list** (all values are also in `eval/freeze_day4.json`; every real step re-checks them and refuses on any difference)
+- **Code:** freeze commit `22b4b24256c4b6838380f3056af1fcc62bab7091`.
+  - A real step refuses if anything under `backend/` or `scripts/` differs from that commit, or if `backend/`, `scripts/`, `eval/golden/`, the freeze file or `DECISIONS.md` has an uncommitted change. Result files under `eval/results/` are written between steps and are not part of this check.
+  - sha256 of all 63 frozen code files (every `backend/app/**/*.py` plus `scripts/eval_final.py`), as canonical JSON of the path → sha256 map: `d42083afe1c3693ecafff075cbbda4725fb5e87bb8b970f3c844a0b86b8d4c16`.
+  - Key files:
+
+    | File | sha256 |
+    |---|---|
+    | `answer.py` | `74860658…cb4f` |
+    | `prompt.py` | `11779382…797a` |
+    | `citations.py` | `5ffdc335…016f` |
+    | `rerank.py` | `bca0d7c3…42b4` |
+    | `final_eval.py` | `f7567aed…5666` |
+    | `eval_final.py` | `154d95bc…ed3f` |
+    | `answer_metrics.py` | `e9ba6107…f2ad` |
+    | `judge.py` | `02336042…c7ae` |
+    | `golden.py` | `c7b00e57…c31b` |
+- **Retrieval:**
+  - vector, small, collapse on, k = 10 (D-031);
+  - embed input `with_context`, `gemini-embedding-001@768`;
+  - `min_similarity` off (null).
+- **Rerank (D-032):**
+  - on, pool 50, top 10, schema `rerank-v1`;
+  - settings `temperature=0.0;max_output_tokens=256;schema_field=responseJsonSchema`;
+  - sha256 of `RERANK_SYSTEM_PROMPT` `d0d90bdb2d64014a093b3a70ed43bde82342cfd5ebca2627169522fd4eacd288`;
+  - sha256 of `RERANK_SCHEMA` (canonical JSON) `b07e0f0f5d99d9b2407a2e07806fb26156686593a6eede6b05d0f8b1b11db198`.
+- **Answer:**
+  - `gemini-3.5-flash-lite`, settings `temperature=0.0;max_output_tokens=1024;schema_field=responseJsonSchema`, schema `answer-v1`;
+  - sha256 of `SYSTEM_PROMPT` `89e9c3effce2808321d0adce79bc20760f103b5255f6f6865f0622febfb09c16`;
+  - sha256 of `ANSWER_SCHEMA` `12b78f6897f4d62057debc0fa600f31e4836ffc40b3f463e506802973af55487`;
+  - quote rules unchanged (D-017, D-029).
+- **Judge (descriptive only):**
+  - `openai/gpt-oss-120b`, settings `temperature=0.0;max_completion_tokens=2048;reasoning_effort=low;response_format=json_schema_strict`;
+  - prompt and schema hashes:
+    - `FAITH_SYSTEM` `ca879fce…c848`
+    - `FACT_SYSTEM` `03b06b65…77e3`
+    - `FAITH_SCHEMA` `c1d87d63…2c77`
+    - `FACT_SCHEMA` `9c6e296f…6fd0`
+- **Metrics:** bootstrap with 10,000 resamples, seed 20261210.
+- **Test set:** `final_questions()` checks `TEST_SHA256` = `1c39717b49370d1b8b2dac1e22e27625cabdde520745b92480783b60c02930c0` (unchanged) and stops on any difference. The questions are opened only through it.
+  - Recorded in D-030b: on 2026-12-12 Claude Code once read `test.jsonl` directly, for counts and the hash only.
+  - The counts used below (35 questions; 19 answerable; 37 expected facts) come from that read.
+
+**The run** (`scripts/eval_final.py`; every real step needs the owner's yes after its dry run)
+1. **`rerank`:**
+   - For each of 3 repeats and each of the 35 questions: the product's `rerank_retrieval()` on the vector top 50.
+   - **105 calls**, cap 108 (new calls + 3), 3 attempts per call.
+   - A failure stops the run instead of falling back, so the measured pipeline is the reranked one.
+2. **`answer`:**
+   - The product's `answer()` with its own defaults, and a rerank model that only reads the rerank cache (a missing reply stops before any answer call).
+   - **105 calls**, cap 108.
+3. **Cache bypass per repeat:** each repeat r has its own rerank AND answer cache entries (key salt `repeat=r`), so every repeat is a real call. Every reply is still cached on disk, so a resume pays only for what is missing.
+4. **Budget and pace:**
+   - Both Gemini steps count in the 450/day answer ledger: 216 at most if nothing fails.
+   - One call per 5 s: about 9 minutes per step.
+   - Query vectors come from the cache: 0 embedding calls.
+5. **Stops (cap, budget, 429, 503):**
+   - exit 2, then tell the owner the counts;
+   - resume the same day only after telling the owner, preferably at a quiet hour (Pacific night, about 14:00–20:00 Dhaka time);
+   - a run log with one row per attempt, as for D-030b stage 2.
+6. **`judge`** (with the owner's yes, at the same time):
+   - the test answers (3 repeats) and the dev old 35 rerank answers (`answers_rerank_dev_2026-12-15.json`), for the side-by-side table;
+   - identical prompts are judged once (judge cache).
+7. **`metrics`:** from the files on disk only.
+8. **Commits:** each data file in its own commit, after a key check.
+
+**Metrics** (D-030 and D-030b definitions, unchanged)
+- **Primary: "answer cites gold evidence"** on the 19 answerable test questions.
+  - Reported per repeat, and as the mean over repeats: each question's mean over the 3 repeats, then the mean over questions, with a bootstrap over questions. Repeats do not narrow the interval.
+- **Guards:**
+  - false refusals, with ids and reasons;
+  - invalid citations and citation validity;
+  - unanswerable answered, with ids;
+  - refusal accuracy, with the 2 × 2 table.
+- **Retrieval:**
+  - the vector top 10 once: recall@3, @5 and @10 and MRR (singles), report-level recall (multi), finds;
+  - the reranked top 10 per repeat;
+  - rerank fallbacks per repeat;
+  - pool first 10 == vector k = 10 (a check).
+- **Spread:**
+  - min–max of each metric across repeats;
+  - the ids whose answered or refused status changes;
+  - the number of questions whose top 10 or answer text differs.
+- **Judge:** fact coverage and faithfulness, descriptive only; they decide nothing. Every judge number is labelled **"checked by Claude only, not by a human"** (dev agreement with Claude's labels: 38/45, kappa not usable).
+- **Dev vs test side by side:** dev old 35 (rerank, one run, 2026-12-15) next to test (mean of 3 repeats with its 95% interval, and min–max).
+  - The old 35 were written in the same batch as the test split.
+  - The new 36 are more specific (D-030b), so they appear only in a footnote.
+  - Test runs only the chosen pipeline: no vector-only test numbers.
+
+**Claims we may make:**
+- The corpus is 24 NTSB reports. The 35 test questions were written before any run and frozen by sha256.
+- Retrieval, refusal, citation and "cites gold evidence" numbers, with raw counts and wide 95% intervals. For example, 19 answerable questions give about ±20 points.
+- Run-to-run variation at temperature 0 over 3 repeats.
+- "Every citation is checked exactly against the source text" (the code enforces it).
+- Judge figures, only with the label above.
+- **The improvement round (Phase 6b) used dev data only (71 dev questions); the test split was never used for it.**
+- **Phase 6b pre-registered 5 candidates:**
+  - (a) partial answers: measured with 0 calls, not kept;
+  - (c1) k = 20: not run on the new 36, because it already failed on the old 35;
+  - (c2) rerank: kept (D-032);
+  - (b) and (d): not run.
+- The product reranks, with a fallback to the vector top 10 when the rerank call fails.
+
+**Claims we may not make:**
+- Accuracy on NTSB reports in general.
+- "Human-validated" faithfulness or fact coverage.
+- That `with_context` helps (never compared).
+- That hybrid search is worse in general.
+- That k = 10 is the best k.
+- That the model "never hallucinates", or any precision beyond the intervals.
+- Any comparison with other systems.
+- **That rerank improves retrieval or answers in general:** one corpus, a small dev set, one candidate kept out of three tried.
+- **Anything about answer quality when the rerank call fails:** the test run stops instead of falling back. That path is the vector k = 10 system, measured on dev only.
+- **Latency beyond the one dev measurement** (D-032).
+- **A test-split comparison with the vector-only system:** it is not run.
+
+**After the run:**
+- Nothing is tuned: prompt, k, pool, rerank prompt, threshold, chunking, judge prompt and metric definitions all stay.
+- A bad result is reported as it is.
+- A bug found afterwards is fixed. The frozen result is still reported, with the fix described next to it.
+
 ## D-031: Default retrieval is vector / small / collapse on (2026-12-11)
 **Decision:** the API (`POST /v1/ask`), `answer()` and `scripts/ask.py` now default to **vector** search, small chunks, k = 10, collapse on. Hybrid stays available per request. This supersedes "hybrid by default" in D-029 (lines marked there). One constant, `DEFAULT_STRATEGY` in `app/generation/answer.py`, holds it; `test_default_retrieval_is_the_d030_choice` pins all three entry points.
 
