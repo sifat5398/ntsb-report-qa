@@ -1,0 +1,61 @@
+{
+  "about": "Run log for the (c2) stage 2 answer run (answer --rerank). The answers file meta holds only the last resume's counts; this file records every attempt. Built by hand from the printed run output (no code change). Quota day 2026-12-15 Pacific. See DECISIONS.md D-030b.",
+  "answers_file": "answers_rerank_dev_2026-12-15.json",
+  "answer_model": "gemini-3.5-flash-lite",
+  "ledger_limit": 450,
+  "attempts": [
+    {
+      "run": "first run",
+      "requests_sent": 32,
+      "cap": 57,
+      "failed_attempts": {"http_503_high_demand": 15},
+      "exit": 2,
+      "questions_done_after": 17,
+      "ledger_used_after": 32
+    },
+    {
+      "run": "resume 1",
+      "requests_sent": 40,
+      "cap": 40,
+      "failed_attempts": {"http_503_high_demand": 12},
+      "exit": 2,
+      "questions_done_after": 57,
+      "ledger_used_after": 72
+    },
+    {
+      "run": "resume 2",
+      "requests_sent": 4,
+      "cap": 12,
+      "failed_attempts": {"http_503_high_demand": 3},
+      "exit": 2,
+      "questions_done_after": 58,
+      "ledger_used_after": 76
+    },
+    {
+      "run": "resume 3",
+      "requests_sent": 4,
+      "cap": 11,
+      "failed_attempts": {"http_503_high_demand": 3},
+      "exit": 2,
+      "questions_done_after": 59,
+      "ledger_used_after": 80
+    },
+    {
+      "run": "resume 4",
+      "requests_sent": 9,
+      "cap": 10,
+      "failed_attempts": {"http_503_high_demand": 2},
+      "exit": 0,
+      "questions_done_after": 71,
+      "ledger_used_after": 89
+    }
+  ],
+  "totals": {
+    "requests_sent": 89,
+    "successful_requests": 54,
+    "failed_attempts": {"http_503_high_demand": 35, "http_429": 0, "other": 0},
+    "questions_done": 71,
+    "ledger_used": 89,
+    "ledger_left": 361
+  }
+}
