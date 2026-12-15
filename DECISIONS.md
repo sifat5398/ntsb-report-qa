@@ -691,3 +691,12 @@ Ties go to the simpler system. Each candidate has **one setting, written here be
 
 **(c2) stage 2 clarification (2026-12-15), written before the stage 2 run**
 - "No loss on new 32" means the net change in "answer cites gold evidence" is at least 0 (gained minus lost), the same reading as gate A. Reason: consistency with gate A, and one random flip among 22 answerable questions is within run-to-run noise. The lost ids are always reported (printed, written in the result file and recorded here), even when the net holds.
+
+**(c2) stage 2 results (2026-12-15), after the run; the keep rule and its clarification above are unchanged**
+- **Run.** `answer --rerank`, quota day 2026-12-15 (Pacific). It needed a first run and 4 resumes because Gemini kept returning HTTP 503 "high demand". Totals: 89 requests sent, 54 successful (the 54 new answer prompts), 35 failed attempts, all HTTP 503 (no 429, no cap or budget stop). Answer ledger 89 of 450 used. The rerank replies were all cache hits (71 of 71, identical to stage 1); 0 rerank calls. The answers file meta holds only the last resume's counts; per-attempt rows are in `answers_rerank_dev_2026-12-15.runlog.json`.
+- **Results** (`answer_metrics_rerank_dev_2026-12-15.json`; paired against the k = 10 baseline, no judge):
+  - old 35: "answer cites gold evidence" 9 → 14 of 19 (gained G002, G012, G017, G023, G038; lost none; net +5). Retrieval finds 11 → 16 (net +5). False refusals 2 → 0. Invalid citations 0 of 31 → 0 of 47. Unanswerable answered 0 → 0 of 16. Refusal accuracy 33/35 → 35/35.
+  - new 32: "answer cites gold evidence" 19 → 19 of 22 (gained G078, **lost G088**, net 0). Retrieval finds 21 → 22 (net +1, no loss). False refusals 2 → 2 (G091, G095, invalid_citation, as before). Invalid citations 4 of 26 → 4 of 26. Unanswerable answered 0 → 0 of 10. Refusal accuracy 30/32 → 30/32.
+  - header 4 (reported only): "answer cites gold evidence" 4 → 4; retrieval finds 3 → 4 (G096).
+- **Verdict: (c2) passes the keep rule.** old 35 net +5 (needs at least +2); new 32 net 0 (needs at least 0); no rise in any guard on either set; unanswerable answered stays 0. G088 is a loss in "answer cites gold evidence" while its retrieval find held; it is reported here as required.
+- **Not decided yet.** The product default (vector top 10) and the Day 4 freeze list are not changed by this entry. The owner decides the next step.
