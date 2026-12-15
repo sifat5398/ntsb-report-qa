@@ -23,11 +23,19 @@ DEFAULT_RERANK_CACHE = DEFAULT_ANSWER_CACHE.with_name("rerank.sqlite")
 
 
 def cache_key(
-    model: str, settings: str, system: str, prompt: str, schema_version: str = SCHEMA_VERSION
+    model: str,
+    settings: str,
+    system: str,
+    prompt: str,
+    schema_version: str = SCHEMA_VERSION,
+    salt: str = "",
 ) -> str:
     """`schema_version` defaults to the answer schema, so answer keys never change; the
-    reranker (D-030b c2) passes its own and keeps its replies in a separate file."""
-    payload = json.dumps([model, settings, schema_version, system, prompt])
+    reranker (D-030b c2) passes its own and keeps its replies in a separate file.
+    `salt` (Day 4: "repeat=1".."repeat=3") gives each repeat its own entries; empty, the
+    key is exactly the old one, so every existing cache entry stays valid."""
+    parts = [model, settings, schema_version, system, prompt]
+    payload = json.dumps([*parts, salt] if salt else parts)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -73,11 +81,13 @@ class CachedAnswerModel:
         cache: AnswerCache,
         settings: str = "",
         schema_version: str = SCHEMA_VERSION,
+        salt: str = "",
     ) -> None:
         self.inner = inner
         self.cache = cache
         self.settings = settings
         self.schema_version = schema_version
+        self.salt = salt
         self.hits = 0
         self.misses = 0
 
@@ -86,7 +96,9 @@ class CachedAnswerModel:
         return self.inner.model_id
 
     def key(self, system: str, prompt: str) -> str:
-        return cache_key(self.model_id, self.settings, system, prompt, self.schema_version)
+        return cache_key(
+            self.model_id, self.settings, system, prompt, self.schema_version, self.salt
+        )
 
     def generate(self, system: str, prompt: str, schema: JsonSchema) -> ModelReply:
         key = self.key(system, prompt)

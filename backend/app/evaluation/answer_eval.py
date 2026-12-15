@@ -252,9 +252,17 @@ def run_answers(
 def judge_tasks(
     records: Sequence[dict[str, Any]], questions: Sequence[GoldenQuestion]
 ) -> list[FaithTask | FactTask]:
-    """Faithfulness for each answered result with claims; facts for each answered
-    answerable question. Ordered by arm, then id, faith before facts."""
+    """The dev judge tasks (dev questions only); see build_judge_tasks."""
     require_dev(questions)
+    return build_judge_tasks(records, questions)
+
+
+def build_judge_tasks(
+    records: Sequence[dict[str, Any]], questions: Sequence[GoldenQuestion]
+) -> list[FaithTask | FactTask]:
+    """Faithfulness for each answered result with claims; facts for each answered
+    answerable question. Ordered by arm, then id, faith before facts. The caller checks
+    the split (dev: judge_tasks; Day 4 test: final_eval)."""
     by_id = {q.id: q for q in questions}
     tasks: list[FaithTask | FactTask] = []
     for r in sorted(records, key=lambda x: (x["arm"], x["id"])):
