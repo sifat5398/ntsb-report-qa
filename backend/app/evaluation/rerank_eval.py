@@ -29,7 +29,7 @@ from app.generation.cache import AnswerCache, CachedAnswerModel
 from app.generation.model import JsonSchema, ModelReply, ModelUnavailable
 from app.generation.prompt import build_prompt
 from app.ingestion.store import Conn
-from app.retrieval.rerank import POOL, TOP, build_rerank_prompt, rerank
+from app.retrieval.rerank import POOL, TOP, build_rerank_prompt, rerank, rerank_retrieval
 from app.retrieval.service import RetrievalResult, RetrievedChunk, retrieve
 
 SETS = ("old35", "new36")
@@ -318,10 +318,10 @@ def plan_stage2(
             if not pool.chunks:
                 out.append(Planned(q, RERANK_ARM, TOP, replace(pool, k=TOP), False, name))
                 continue
-            o = rerank(rerank_model, q.question, pool.chunks, stop_on_unavailable=True)
-            chunks = [replace(c, rank=i) for i, c in enumerate(o.chunks, 1)]
-            retrieval = replace(pool, chunks=chunks, k=TOP)
-            p = build_prompt(q.question, chunks)
+            retrieval, _ = rerank_retrieval(
+                rerank_model, q.question, pool, stop_on_unavailable=True
+            )
+            p = build_prompt(q.question, retrieval.chunks)
             needs = answer_cache.get(answer_model.key(p.system, p.user)) is None
             out.append(Planned(q, RERANK_ARM, TOP, retrieval, needs, name))
     return out

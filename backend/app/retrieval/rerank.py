@@ -9,9 +9,13 @@
   counted; the valid picks come first, the rest of the top 10 is filled from the
   vector order. A reply that does not parse, or a failed call, falls back to the
   vector order. The reranker only reorders; it never decides a refusal.
-- Product use: a failed or slow call (10 s timeout) falls back to the vector top 10
-  and the answer still comes. The evaluation passes `stop_on_unavailable=True`, so a
-  cap, budget or quota stop ends the run instead of being counted as a fallback.
+- Product use (D-032, the default): a failed or slow call (10 s timeout) falls back to
+  the vector top 10 and the answer still comes. The evaluation passes
+  `stop_on_unavailable=True`, so a cap, budget or quota stop ends the run instead of
+  being counted as a fallback.
+- `rerank_retrieval()` turns a pool retrieval into the top-10 retrieval the answer
+  sees. The product (`answer()`) and the evaluation both call it, so they build the
+  same answer prompt.
 """
 
 from __future__ import annotations
@@ -20,10 +24,10 @@ import hashlib
 import json
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.generation.model import AnswerModel, JsonSchema, ModelError, ModelReply, ModelUnavailable
-from app.retrieval.service import RetrievedChunk
+from app.retrieval.service import RetrievalResult, RetrievedChunk
 from app.text_utils import reflow
 
 RERANK_SCHEMA_VERSION = "rerank-v1"  # part of the rerank cache key
@@ -171,3 +175,23 @@ def rerank(
     return RerankOutcome(
         apply_ranking(prompt, ranking.picked, top), ranking, None, None, reply, latency
     )
+
+
+def rerank_retrieval(
+    model: AnswerModel,
+    question: str,
+    pool: RetrievalResult,
+    *,
+    top: int = TOP,
+    stop_on_unavailable: bool = False,
+    clock: Callable[[], float] = time.perf_counter,
+) -> tuple[RetrievalResult, RerankOutcome]:
+    """The pool retrieval, reranked into its top `top`, chunks renumbered 1..n by their
+    new order (the rank is the answer prompt's source order). On a fallback the chunks
+    are the pool's first `top`, i.e. the vector order."""
+    outcome = rerank(
+        model, question, pool.chunks, top=top, stop_on_unavailable=stop_on_unavailable,
+        clock=clock,
+    )  # fmt: skip
+    chunks = [replace(c, rank=i) for i, c in enumerate(outcome.chunks, 1)]
+    return replace(pool, chunks=chunks, k=top), outcome
