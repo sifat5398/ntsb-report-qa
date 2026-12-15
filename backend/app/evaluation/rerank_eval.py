@@ -1,4 +1,5 @@
-"""(c2) Rerank, stage 1: retrieval only (D-030b pre-registration, 2026-12-12).
+"""(c2) Rerank (D-030b pre-registration, 2026-12-12). Stage 1: retrieval only.
+Stage 2 (end of file): answers with the reranked top 10, and the (c2) keep rule.
 
 For every dev question (old 35 and new 36, unanswerable ones too): the vector top 10
 (the current system) and the vector top 50 pool (small, collapse on), then the
@@ -16,15 +17,17 @@ from __future__ import annotations
 import statistics
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.embedding.base import Embedder
-from app.evaluation.answer_eval import COLLAPSE, CONFIG, PACE_S, RETRY_SLACK, STRATEGY
-from app.evaluation.answer_metrics import HEADER_FIELD_IDS
+from app.evaluation.answer_eval import COLLAPSE, CONFIG, PACE_S, RETRY_SLACK, STRATEGY, Planned
+from app.evaluation.answer_metrics import HEADER_FIELD_IDS, deterministic_metrics
 from app.evaluation.golden import GoldenQuestion
 from app.evaluation.retrieval_eval import Hit, multi_scores, require_dev, single_scores
 from app.generation.cache import AnswerCache, CachedAnswerModel
+from app.generation.model import JsonSchema, ModelReply, ModelUnavailable
+from app.generation.prompt import build_prompt
 from app.ingestion.store import Conn
 from app.retrieval.rerank import POOL, TOP, build_rerank_prompt, rerank
 from app.retrieval.service import RetrievalResult, RetrievedChunk, retrieve
@@ -265,4 +268,146 @@ def report_lines(result: Mapping[str, Any]) -> list[str]:
         f"Gate A (D-030b): {'PASS' if g['passed'] else 'FAIL'}"
         + (f": {'; '.join(g['reasons'])}" if g["reasons"] else ""),
     ]
+    return lines
+
+
+# ---------------------------------------------------------------- stage 2: answers
+
+RERANK_ARM = "rerank"
+OLD35_MIN_GAIN = 2  # "answer cites gold evidence", net, on old 35 (D-030b c2 keep rule)
+
+
+class RerankCacheMiss(ModelUnavailable):
+    """Stage 2 reads stage 1's rerank replies only; a missing one stops the run."""
+
+
+class CacheOnly:
+    """The inner model behind the rerank cache in stage 2: it never sends anything."""
+
+    def __init__(self, model_id: str) -> None:
+        self._model_id = model_id
+
+    @property
+    def model_id(self) -> str:
+        return self._model_id
+
+    def generate(self, system: str, prompt: str, schema: JsonSchema) -> ModelReply:
+        raise RerankCacheMiss("no cached rerank reply for this prompt (stage 2 sends none)")
+
+
+def plan_stage2(
+    conn: Conn,
+    embedder: Embedder,
+    questions_by_set: Mapping[str, Sequence[GoldenQuestion]],
+    rerank_model: CachedAnswerModel,
+    answer_cache: AnswerCache,
+    answer_model: CachedAnswerModel,
+) -> list[Planned]:
+    """For every question: the pool, stage 1's cached rerank reply (a miss raises
+    RerankCacheMiss before any answer call), the reranked top 10 as the retrieval,
+    and whether its answer prompt is new. `rerank_model` must wrap CacheOnly."""
+    if not isinstance(rerank_model.inner, CacheOnly):
+        raise TypeError("stage 2 must not send rerank calls: wrap CacheOnly")
+    out: list[Planned] = []
+    for name in SETS:
+        questions = questions_by_set.get(name, ())
+        require_dev(questions)
+        for q in sorted(questions, key=lambda x: x.id):
+            pool = retrieve(conn, embedder, q.question, STRATEGY, config=CONFIG, k=POOL,
+                            collapse=COLLAPSE)  # fmt: skip
+            if not pool.chunks:
+                out.append(Planned(q, RERANK_ARM, TOP, replace(pool, k=TOP), False, name))
+                continue
+            o = rerank(rerank_model, q.question, pool.chunks, stop_on_unavailable=True)
+            chunks = [replace(c, rank=i) for i, c in enumerate(o.chunks, 1)]
+            retrieval = replace(pool, chunks=chunks, k=TOP)
+            p = build_prompt(q.question, chunks)
+            needs = answer_cache.get(answer_model.key(p.system, p.user)) is None
+            out.append(Planned(q, RERANK_ARM, TOP, retrieval, needs, name))
+    return out
+
+
+def _paired(base: Sequence[str], cand: Sequence[str]) -> dict[str, Any]:
+    gained, lost = sorted(set(cand) - set(base)), sorted(set(base) - set(cand))
+    return {"gained": gained, "lost": lost, "net": len(gained) - len(lost)}
+
+
+def keep_rule_c2(
+    baseline: Mapping[str, Sequence[Mapping[str, Any]]],
+    candidate: Sequence[Mapping[str, Any]],
+    evidence: Mapping[str, Sequence[str]],
+) -> dict[str, Any]:
+    """D-030b (c2) stage 2 keep rule. `baseline`: {"old35": k10 records, "new36": 6b
+    records}; `candidate`: rerank records with a "set" field. Kept only if:
+    "answer cites gold evidence" gains at least 2 (net) on old 35; no net loss on new
+    32; and on old 35 and new 32, false refusals, invalid citations and unanswerable
+    questions that get an answer do not rise (unanswerable answered stays 0).
+    Header 4 is reported, never decisive."""
+    base_all = [{**r, "set": "old35"} for r in baseline["old35"]]
+    base_all += [{**r, "set": "new36"} for r in baseline["new36"]]
+    scopes: dict[str, Any] = {}
+    for scope in SCOPES:
+        b = deterministic_metrics(in_scope(base_all, scope), evidence)
+        c = deterministic_metrics(in_scope(candidate, scope), evidence)
+        scopes[scope] = {
+            "baseline": b,
+            "rerank": c,
+            "cites_gold": _paired(b["cites_gold"]["ids"], c["cites_gold"]["ids"]),
+            "finds": _paired(b["retrieval_finds"]["ids"], c["retrieval_finds"]["ids"]),
+            "guards": {
+                "false_refusals": (
+                    b["refusals"]["table"]["answerable_refused"],
+                    c["refusals"]["table"]["answerable_refused"],
+                ),
+                "invalid_citations": (b["citations"]["invalid"], c["citations"]["invalid"]),
+                "unanswerable_answered": (
+                    b["refusals"]["table"]["unanswerable_answered"],
+                    c["refusals"]["table"]["unanswerable_answered"],
+                ),
+            },  # fmt: skip
+        }
+    reasons: list[str] = []
+    old_net = scopes["old35"]["cites_gold"]["net"]
+    if old_net < OLD35_MIN_GAIN:
+        reasons.append(f"old35 cites gold evidence {old_net:+d} (needs at least +2)")
+    new_net = scopes["new32"]["cites_gold"]["net"]
+    if new_net < 0:
+        reasons.append(f"new32 cites gold evidence {new_net:+d} (a loss)")
+    for scope in ("old35", "new32"):
+        for guard, (b, c) in scopes[scope]["guards"].items():
+            if c > b:
+                reasons.append(f"{scope} {guard} rose {b} -> {c}")
+            elif guard == "unanswerable_answered" and c != 0:
+                reasons.append(f"{scope} unanswerable_answered is {c}, not 0")
+    only_one_invalid = reasons == ["old35 invalid_citations rose 0 -> 1"]
+    return {
+        "scopes": scopes,
+        "kept": not reasons,
+        "reasons": reasons,
+        "only_reason_one_invalid_citation_on_old35": only_one_invalid,
+    }
+
+
+def keep_lines(result: Mapping[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for scope, m in result["scopes"].items():
+        g, f = m["cites_gold"], m["finds"]
+        b, c = m["baseline"]["cites_gold"], m["rerank"]["cites_gold"]
+        lines += [
+            f"\n-- {scope} ({b['answerable']} answerable)"
+            + ("  [reported only, not decisive]" if scope == "header4" else ""),
+            f"  cites gold evidence: vector {b['cites_gold']}, rerank {c['cites_gold']}; "
+            f"gained {g['gained']}, lost {g['lost']}, net {g['net']:+d}",
+            f"  retrieval finds: gained {f['gained']}, lost {f['lost']}, net {f['net']:+d}",
+        ]
+        lines += [f"  {k}: {v[0]} -> {v[1]}" for k, v in m["guards"].items()]
+        lines.append(
+            f"  false refusals now {
+                [(x['id'], x['reason']) for x in m['rerank']['refusals']['false_refusals']]
+            }"
+        )
+    verdict = "KEPT" if result["kept"] else "NOT KEPT: " + "; ".join(result["reasons"])
+    lines.append(f"\n(c2) keep rule (D-030b): {verdict}")
+    if result["only_reason_one_invalid_citation_on_old35"]:
+        lines.append("The only reason is a single invalid citation on old35 (noted in D-030b).")
     return lines

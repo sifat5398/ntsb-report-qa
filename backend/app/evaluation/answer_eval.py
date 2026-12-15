@@ -55,6 +55,7 @@ class Planned:
     k: int
     retrieval: RetrievalResult
     needs_call: bool  # False: the prompt is cached, or no chunks (refused before the model)
+    set: str = ""  # "old35" / "new36" in a run over both sets (D-030b c2 stage 2)
 
 
 class ReplyRecorder:
@@ -183,6 +184,7 @@ def record(
     q = p.question
     proposed = proposed_citations(raw_reply)
     return {
+        **({"set": p.set} if p.set else {}),
         "id": q.id,
         "arm": p.arm,
         "k": p.k,

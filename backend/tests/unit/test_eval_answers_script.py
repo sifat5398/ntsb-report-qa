@@ -233,3 +233,43 @@ def test_metrics_set_old35_fills_finds_from_chunk_texts_with_no_calls(
     assert script.cmd_metrics_old35(args6, lookup) == 1
     assert script.main(["metrics", "--set", "old35", "--answers", str(answers),
                         "--judge", str(answers)]) == 1  # fmt: skip
+
+
+def test_metrics_set_rerank_applies_the_c2_keep_rule(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.evaluation.golden import DEV_6B_PATH, tuning_questions
+    from app.evaluation.retrieval_eval import load_dev_questions
+
+    def rows(questions: list[Any], arm: str) -> list[dict[str, Any]]:
+        out = []
+        for q in questions:
+            r = rec(q.id, arm, q.answerable, not q.answerable, False)
+            text = q.evidence[0].quote if q.evidence else ""
+            out.append(
+                r
+                | {
+                    "citations": [{"chunk_text": text}] if q.answerable else [],
+                    "retrieval_finds": True if q.answerable else None,
+                    "chunks": [],
+                }
+            )
+        return out  # fmt: skip
+
+    old_q, new_q = load_dev_questions(), tuning_questions(DEV_6B_PATH)
+    old = write(tmp_path / "old.json", {"meta": {"complete": True}, "records": rows(old_q, "k10")})
+    new = write(tmp_path / "new.json", {"meta": {"complete": True}, "records": rows(new_q, "k10")})
+    cand = [r | {"set": "old35", "arm": "rerank"} for r in rows(old_q, "k10")]
+    cand += [r | {"set": "new36", "arm": "rerank"} for r in rows(new_q, "k10")]
+    answers = write(tmp_path / "answers_rerank_dev_x.json",
+                    {"meta": {"set": "rerank", "complete": True}, "records": cand})  # fmt: skip
+    out = tmp_path / "keep.json"
+    args = ["metrics", "--set", "rerank", "--answers", str(answers), "--out", str(out),
+            "--baseline-old35", str(old), "--baseline-new36", str(new)]  # fmt: skip
+    assert load().main(args) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["kept"] is False and report["scopes"]["old35"]["cites_gold"]["net"] == 0
+    assert "NOT KEPT: old35 cites gold evidence +0" in capsys.readouterr().out
+    wrong = write(tmp_path / "w.json", {"meta": {"set": "6b", "complete": True}, "records": cand})
+    assert load().main(["metrics", "--set", "rerank", "--answers", str(wrong)]) == 1
+    assert load().main([*args, "--judge", str(old)]) == 1

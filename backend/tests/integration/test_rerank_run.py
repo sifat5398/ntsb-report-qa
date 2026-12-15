@@ -9,12 +9,21 @@ from pathlib import Path
 import psycopg
 import pytest
 from corpus import chunks_of
+from gen_fixtures import label_of, reply
 
 from app.embedding.base import Embedder
 from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.fake import FakeEmbedder
+from app.evaluation.answer_eval import run_answers
 from app.evaluation.golden import Evidence, GoldenQuestion
-from app.evaluation.rerank_eval import plan_rerank, rerank_cap, run_rerank
+from app.evaluation.rerank_eval import (
+    CacheOnly,
+    RerankCacheMiss,
+    plan_rerank,
+    plan_stage2,
+    rerank_cap,
+    run_rerank,
+)
 from app.evaluation.retrieval_eval import OfflineOnly
 from app.generation.cache import AnswerCache, CachedAnswerModel
 from app.generation.model import FakeAnswerModel, ModelUnavailable
@@ -104,3 +113,41 @@ def test_a_cap_stop_ends_the_run_and_keeps_the_records(conn: Conn, tmp_path: Pat
     with pytest.raises(ModelUnavailable):
         run_rerank(plan, model, sleep=lambda s: None, on_record=done.append)
     assert [r["id"] for r in done] == ["G002"] and done[0]["set"] == "new36"
+
+
+FILLER = "the flight continued in clear weather"
+
+
+def test_stage2_reads_stage1_replies_and_stops_on_a_miss(conn: Conn, tmp_path: Path) -> None:
+    rr_cache = AnswerCache(tmp_path / "rerank.sqlite")
+    emb = offline(tmp_path)
+    answers = AnswerCache(tmp_path / "answers.sqlite")
+
+    def good(system: str, prompt: str) -> str:
+        return reply(("The weather was clear.", [(label_of(prompt, FILLER), FILLER)]))
+
+    answer_fake = FakeAnswerModel(good)
+    answer_model = CachedAnswerModel(answer_fake, answers)
+    cache_only = CachedAnswerModel(CacheOnly("fake-answer-model"), rr_cache, "s",
+                                   RERANK_SCHEMA_VERSION)  # fmt: skip
+    # Nothing in the rerank cache yet: the plan stops before any answer call.
+    with pytest.raises(RerankCacheMiss):
+        plan_stage2(conn, emb, {"old35": questions()}, cache_only, answers, answer_model)
+    assert answer_fake.calls == []
+    # Stage 1 with a sending fake fills the cache (same model id, settings, schema).
+    sender = CachedAnswerModel(FakeAnswerModel(target_label), rr_cache, "s",
+                               RERANK_SCHEMA_VERSION)  # fmt: skip
+    stage1 = run_rerank(plan_rerank(conn, emb, {"old35": questions()}, rr_cache, sender),
+                        sender, sleep=lambda s: None)  # fmt: skip
+    plan = plan_stage2(conn, emb, {"old35": questions()}, cache_only, answers, answer_model)
+    assert cache_only.hits == 2 and cache_only.misses == 1  # the 1 is the stop above
+    for p, s1 in zip(plan, stage1, strict=True):
+        assert [str(c.chunk_id) for c in p.retrieval.chunks] == s1["reranked_ids"]
+        assert [c.rank for c in p.retrieval.chunks] == list(range(1, 11))
+        assert (p.arm, p.set, p.needs_call) == ("rerank", "old35", True)
+    assert TARGET in plan[0].retrieval.chunks[0].text
+    rows = run_answers(plan, answer_model, sleep=lambda s: None)
+    assert len(answer_fake.calls) == 2 and [r["set"] for r in rows] == ["old35", "old35"]
+    assert rows[0]["retrieval_finds"] is True
+    again = plan_stage2(conn, emb, {"old35": questions()}, cache_only, answers, answer_model)
+    assert [p.needs_call for p in again] == [False, False]
