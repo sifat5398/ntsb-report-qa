@@ -174,8 +174,8 @@ def test_normal_quotes_are_not_marked_truncated() -> None:
 
 
 def test_default_retrieval_is_the_d030_choice() -> None:
-    """D-031: the D-030 rule chose vector / small / collapse on, k = 10 on dev.
-    Every entry point must use it unless the caller asks for something else."""
+    """D-031: the D-030 rule chose vector / small / collapse on, k = 10 on dev; D-032 adds
+    rerank. Every entry point must use them unless the caller asks for something else."""
     import inspect
     from pathlib import Path
 
@@ -193,4 +193,14 @@ def test_default_retrieval_is_the_d030_choice() -> None:
     body = AskRequest(question="Why?")
     assert (body.strategy, body.config, body.k, body.collapse) == ("vector", "small", 10, True)
     script = Path(__file__).resolve().parents[3] / "scripts" / "ask.py"
-    assert "default=DEFAULT_STRATEGY)" in script.read_text(encoding="utf-8")
+    source = script.read_text(encoding="utf-8")
+    assert "default=DEFAULT_STRATEGY)" in source
+    # D-032: rerank the vector top 50 into the top 10, everywhere, by default.
+    from app.generation.answer import DEFAULT_RERANK
+    from app.retrieval.rerank import POOL, TOP
+
+    assert DEFAULT_RERANK is True and (POOL, TOP) == (50, 10)
+    assert params["rerank"].default is True
+    assert params["rerank_stop_on_unavailable"].default is False  # the product falls back
+    assert body.rerank is True
+    assert "default=DEFAULT_RERANK," in source and '"--no-rerank"' in source

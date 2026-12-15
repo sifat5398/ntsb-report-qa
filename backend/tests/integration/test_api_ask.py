@@ -9,7 +9,7 @@ from corpus import embed_all, save_texts
 from fastapi.testclient import TestClient
 from gen_fixtures import label_of, reply
 
-from app.api.ask import get_answer_model, get_conn, get_embedder
+from app.api.ask import get_answer_model, get_conn, get_embedder, get_rerank_model
 from app.embedding.base import Embedder
 from app.embedding.fake import FakeEmbedder
 from app.generation.model import FakeAnswerModel, ModelError, ModelUnavailable, Script
@@ -29,6 +29,10 @@ TEXTS.append("\n".join(LONG_SENTENCES))
 LONG_QUOTE = " ".join(LONG_SENTENCES)  # 445 characters, exact
 
 
+# The reranker the API gets: by default it picks nothing, so the vector order stays.
+RERANKER: dict[str, FakeAnswerModel] = {}
+
+
 @pytest.fixture
 def client(migrated_db: str) -> Iterator[tuple[TestClient, list[FakeAnswerModel]]]:
     with psycopg.connect(migrated_db, autocommit=True) as setup:
@@ -43,6 +47,8 @@ def client(migrated_db: str) -> Iterator[tuple[TestClient, list[FakeAnswerModel]
     app.dependency_overrides[get_conn] = conn
     app.dependency_overrides[get_embedder] = lambda: Embedder(FakeEmbedder())
     app.dependency_overrides[get_answer_model] = lambda: models[-1]
+    RERANKER["model"] = FakeAnswerModel('{"ranking": []}')
+    app.dependency_overrides[get_rerank_model] = lambda: RERANKER["model"]
     try:
         yield TestClient(app, raise_server_exceptions=False), models
     finally:
@@ -176,3 +182,46 @@ def test_unexpected_error_is_500_without_a_stack_trace(
 def test_health_still_works(client: tuple[TestClient, list[FakeAnswerModel]]) -> None:
     http, _ = client
     assert http.get("/healthz").json()["status"] == "ok"
+
+
+def test_rerank_is_on_by_default_and_reported(
+    client: tuple[TestClient, list[FakeAnswerModel]],
+) -> None:
+    http, models = client
+    use(models, good)
+    body = http.post("/v1/ask", json={"question": "N97HA ice descent"}).json()
+    rr = body["retrieval"]["rerank"]
+    assert (rr["applied"], rr["fallback"]) == (True, None)
+    assert len(RERANKER["model"].calls) == 1
+    assert "rerank" in body["usage"]["latency_ms"]
+
+
+@pytest.mark.parametrize(
+    "failure", [ModelUnavailable("HTTP 503 high demand"), ModelUnavailable("HTTP 429"),
+                ModelError("HTTP 400"), "not json"],
+)  # fmt: skip
+def test_a_rerank_failure_still_answers_with_200(
+    client: tuple[TestClient, list[FakeAnswerModel]], failure: Script
+) -> None:
+    """D-032: a failed rerank is never a 503, a 500 or a refusal: the vector top 10 is used."""
+    http, models = client
+    use(models, good)
+    off = http.post("/v1/ask", json={"question": "N97HA ice descent", "rerank": False}).json()
+    RERANKER["model"] = FakeAnswerModel(failure)
+    use(models, good)
+    r = http.post("/v1/ask", json={"question": "N97HA ice descent"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["refused"] is False and body["answer"] == "Ice built up on the airplane. [1]"
+    assert body["retrieval"]["rerank"]["applied"] is False
+    assert body["retrieval"]["rerank"]["fallback"] in {"unavailable", "model_error", "bad_output"}
+    assert body["retrieval"]["chunk_ids"] == off["retrieval"]["chunk_ids"]
+
+
+def test_rerank_can_be_turned_off_per_request(
+    client: tuple[TestClient, list[FakeAnswerModel]],
+) -> None:
+    http, models = client
+    use(models, good)
+    body = http.post("/v1/ask", json={"question": "N97HA ice descent", "rerank": False}).json()
+    assert body["retrieval"]["rerank"] is None and RERANKER["model"].calls == []

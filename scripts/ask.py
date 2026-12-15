@@ -9,7 +9,10 @@ and the refusal counts (D-029). A manual smoke test, NOT an evaluation (Phase 6)
 SPENDS FREE QUOTA, and asks first:
 - embedding: 1 text per question whose vector is not in the disk cache;
 - answer model: 1 request per question whose prompt is not in the answer cache,
-  0 for a refusal before the model (no_chunks, low_evidence).
+  0 for a refusal before the model (no_chunks, low_evidence);
+- rerank (D-032, on by default; --no-rerank turns it off): 1 request per question
+  whose rerank prompt is not in data/cache/rerank.sqlite. One attempt, as in the
+  product; a failed rerank falls back to the vector top k and the answer still comes.
 When every question vector is cached, the preflight retrieves offline and counts
 the answer requests EXACTLY; otherwise the count is an upper bound. The
 answer-request cap is that number + 3 (retry slack: a failed call is retried and
@@ -40,17 +43,28 @@ from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache, text_hash
 from app.embedding.gemini import GeminiEmbedder
 from app.generation.answer import (
+    DEFAULT_RERANK,
     DEFAULT_STRATEGY,
     AnswerResult,
     answer_from_retrieval,
     check_question,
     log_record,
+    rerank_log,
 )
-from app.generation.cache import AnswerCache, CachedAnswerModel
+from app.generation.cache import DEFAULT_RERANK_CACHE, AnswerCache, CachedAnswerModel
+from app.generation.factory import PRODUCT_RERANK_ATTEMPTS
 from app.generation.gemini import GeminiAnswerModel, answer_budget
 from app.generation.model import ModelError, ModelUnavailable
 from app.generation.prompt import build_prompt
 from app.ingestion.store import Conn
+from app.retrieval.rerank import (
+    POOL,
+    RERANK_MAX_OUTPUT_TOKENS,
+    RERANK_SCHEMA_VERSION,
+    RERANK_TIMEOUT_S,
+    build_rerank_prompt,
+    rerank_retrieval,
+)
 from app.retrieval.service import RetrievalResult, retrieve
 
 EXIT_OK, EXIT_FAILED, EXIT_STOPPED = 0, 1, 2
@@ -139,6 +153,13 @@ def main() -> int:
     parser.add_argument("--config", choices=["small", "large"], default="small")
     parser.add_argument("--k", type=int, default=10)
     parser.add_argument("--no-collapse", action="store_true")
+    parser.add_argument(
+        "--no-rerank",
+        dest="rerank",
+        action="store_false",
+        default=DEFAULT_RERANK,
+        help="answer from the vector top k (D-032 reranks the vector top 50 by default)",
+    )
     parser.add_argument("--model", help="override ANSWER_MODEL")
     parser.add_argument(
         "--max-requests",
@@ -164,7 +185,11 @@ def main() -> int:
         print("No answer model: set ANSWER_MODEL in backend/.env or pass --model.")
         return EXIT_FAILED
 
-    emb_cache, ans_cache = EmbeddingCache(), AnswerCache()
+    emb_cache, ans_cache, rr_cache = (
+        EmbeddingCache(),
+        AnswerCache(),
+        AnswerCache(DEFAULT_RERANK_CACHE),
+    )
     emb_budget = DailyBudget(settings.embedding_ledger_path)
     ans_budget = answer_budget(settings.answer_ledger_path, settings.answer_daily_request_budget)
     probe_embedder = GeminiEmbedder(key, max_requests_per_run=0, budget=DailyBudget(None))
@@ -187,6 +212,20 @@ def main() -> int:
         schema_field=settings.answer_schema_field,
     )
     model = CachedAnswerModel(answer_raw, ans_cache, answer_raw.settings_key())
+    rerank_raw = GeminiAnswerModel(
+        key,
+        model=model_id,
+        budget=ans_budget,
+        max_requests_per_run=0,
+        schema_field=settings.answer_schema_field,
+        max_output_tokens=RERANK_MAX_OUTPUT_TOKENS,
+        timeout=RERANK_TIMEOUT_S,
+        max_attempts=PRODUCT_RERANK_ATTEMPTS,
+    )
+    rr_model = CachedAnswerModel(
+        rerank_raw, rr_cache, rerank_raw.settings_key(), RERANK_SCHEMA_VERSION
+    )
+    depth = max(POOL, args.k) if args.rerank else args.k
     code = EXIT_OK
     try:
         with psycopg.connect(settings.database_url, autocommit=True) as conn:
@@ -200,20 +239,31 @@ def main() -> int:
                         q,
                         args.strategy,
                         config=args.config,
-                        k=args.k,
+                        k=depth,
                         collapse=collapse,
                     )
                     for q, _ in questions
                 ]
-                needed = 0
+                needed = rr_needed = 0
                 for r in retrievals:
-                    if r.chunks:
-                        p = build_prompt(r.question, r.chunks)
-                        needed += ans_cache.get(model.key(p.system, p.user)) is None
-                exact = "exactly"
+                    if not r.chunks:
+                        continue
+                    if args.rerank:
+                        rp = build_rerank_prompt(r.question, r.chunks)
+                        if rr_cache.get(rr_model.key(rp.system, rp.user)) is None:
+                            rr_needed += 1
+                            needed += 1  # its top k is unknown until the call
+                            continue
+                        r, _ = rerank_retrieval(rr_model, r.question, r, top=args.k)
+                    p = build_prompt(r.question, r.chunks)
+                    needed += ans_cache.get(model.key(p.system, p.user)) is None
+                rr_model.hits = 0
+                exact = "exactly" if rr_needed == 0 else "at most"
             else:
                 needed, exact = len(questions), "at most"
+                rr_needed = len(questions) if args.rerank else 0
             cap = answer_cap(needed, args.max_requests)
+            rr_cap = rr_needed  # one attempt per rerank call: no retry slack
             if args.max_requests is not None:
                 why = " (--max-requests)"
             elif needed:
@@ -222,9 +272,12 @@ def main() -> int:
                 why = ""
             print(
                 f"{len(questions)} question(s), model {model_id}, {args.strategy}/{args.config}, "
-                f"k={args.k}, collapse={collapse}.\n"
+                f"k={args.k}, collapse={collapse}, rerank={args.rerank}"
+                f"{f' (pool {depth})' if args.rerank else ''}.\n"
                 f"Embedding texts to send: {texts_needed} (today {emb_budget.used_today()} of "
                 f"{emb_budget.limit} used).\n"
+                f"Rerank requests needed: {'at most ' if texts_needed else ''}{rr_needed}; "
+                f"rerank cap: {rr_cap} (1 attempt each; a failure falls back).\n"
                 f"Answer requests needed: {exact} {needed}; request cap: {cap}{why}"
                 f" (today {ans_budget.used_today()} of {ans_budget.limit} used; "
                 f"quota day {ans_budget.quota_day()}, Pacific)."
@@ -232,14 +285,18 @@ def main() -> int:
             if args.dry_run:
                 print("Dry run: nothing was sent.")
                 return EXIT_OK
-            spend = texts_needed + cap
+            spend = texts_needed + cap + rr_cap
             if spend and not args.yes:
-                prompt = f"Type 'yes' to send up to {texts_needed} text(s) and {cap} request(s): "
+                prompt = (
+                    f"Type 'yes' to send up to {texts_needed} text(s) and "
+                    f"{cap + rr_cap} request(s): "
+                )
                 if input(prompt).strip() != "yes":
                     print("Cancelled. Nothing was sent.")
                     return EXIT_STOPPED
             embedder, emb_raw = retriever(texts_needed)
             answer_raw.max_requests_per_run = cap
+            rerank_raw.max_requests_per_run = rr_cap
             reasons: collections.Counter[str] = collections.Counter()
             out = args.out.open("w", encoding="utf-8") if args.out else None
             try:
@@ -253,15 +310,21 @@ def main() -> int:
                             q,
                             args.strategy,
                             config=args.config,
-                            k=args.k,
+                            k=depth,
                             collapse=collapse,
                         )
                     )
                     before = len(answer_raw.failed_attempts)
+                    outcome = None
+                    if args.rerank:
+                        r, outcome = rerank_retrieval(rr_model, q, r, top=args.k)
+                        if outcome.fallback:
+                            print(f"    Q{n} rerank fell back to vector order: {outcome.fallback}")
                     try:
                         result = answer_from_retrieval(
                             q, r, model, min_similarity=settings.refusal_min_similarity
                         )
+                        result.rerank = outcome
                     finally:
                         for f in answer_raw.failed_attempts[before:]:
                             wait = (
@@ -275,6 +338,7 @@ def main() -> int:
                     if out:
                         record = log_record(result)
                         record["collapsed_reports"] = collapsed
+                        record["rerank"] = rerank_log(outcome)
                         record["failed_attempts"] = [asdict(f) for f in failed]
                         out.write(json.dumps(record) + "\n")
             except (ModelUnavailable, EmbeddingError) as exc:
@@ -298,7 +362,9 @@ def main() -> int:
                 f"Failed answer attempts (each counted toward the cap): "
                 f"{len(answer_raw.failed_attempts)}\n"
                 f"Sent: {emb_raw.texts_sent} embedding text(s), {answer_raw.requests_sent} answer "
-                f"request(s); answer cache hits {model.hits}, misses {model.misses}.\n"
+                f"request(s), {rerank_raw.requests_sent} rerank request(s); answer cache hits "
+                f"{model.hits}, misses {model.misses}; rerank failed attempts "
+                f"{len(rerank_raw.failed_attempts)} (each one fell back to vector order).\n"
                 f"Budgets today: embedding {emb_budget.used_today()} of {emb_budget.limit} texts, "
                 f"answers {ans_budget.used_today()} of {ans_budget.limit} requests."
             )
@@ -306,6 +372,7 @@ def main() -> int:
     finally:
         emb_cache.close()
         ans_cache.close()
+        rr_cache.close()
         emb_budget.close()
         ans_budget.close()
 

@@ -18,6 +18,8 @@ from app.generation.model import AnswerModel, JsonSchema, ModelReply
 from app.generation.output import SCHEMA_VERSION
 
 DEFAULT_ANSWER_CACHE = Path(__file__).resolve().parents[3] / "data" / "cache" / "answers.sqlite"
+# Rerank replies (D-030b c2, D-032): a separate file, the same table and key scheme.
+DEFAULT_RERANK_CACHE = DEFAULT_ANSWER_CACHE.with_name("rerank.sqlite")
 
 
 def cache_key(

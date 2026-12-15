@@ -16,9 +16,16 @@ from app.embedding.base import Embedder
 from app.embedding.budget import DailyBudget
 from app.embedding.cache import CachedEmbedder, EmbeddingCache
 from app.embedding.gemini import GeminiEmbedder
-from app.generation.answer import DEFAULT_STRATEGY, MAX_QUESTION_CHARS, AnswerResult, answer
-from app.generation.cache import AnswerCache
-from app.generation.factory import gemini_answer_model
+from app.generation.answer import (
+    DEFAULT_RERANK,
+    DEFAULT_STRATEGY,
+    MAX_QUESTION_CHARS,
+    AnswerResult,
+    answer,
+    rerank_log,
+)
+from app.generation.cache import DEFAULT_RERANK_CACHE, AnswerCache
+from app.generation.factory import gemini_answer_model, gemini_rerank_model
 from app.generation.model import AnswerModel, ModelError
 from app.ingestion.store import Conn
 
@@ -34,6 +41,9 @@ class AskRequest(BaseModel):
     k: int = Field(default=10, ge=1, le=20)
     document_ids: list[UUID] | None = None
     collapse: bool = True
+    # D-032: the vector top 50 is reranked into the top k; a failed rerank falls back
+    # to the vector top k. Only k = 10 with vector search was measured (dev).
+    rerank: bool = DEFAULT_RERANK
 
 
 class CitationOut(BaseModel):
@@ -55,6 +65,13 @@ class ClaimOut(BaseModel):
     citations: list[int]
 
 
+class RerankOut(BaseModel):
+    applied: bool  # False: the vector order was used (see fallback)
+    fallback: str | None  # "unavailable", "model_error" or "bad_output"
+    cached: bool | None
+    latency_ms: float | None
+
+
 class RetrievalOut(BaseModel):
     strategy: str
     config: str
@@ -62,6 +79,7 @@ class RetrievalOut(BaseModel):
     collapse: bool
     top_similarity: float | None
     chunk_ids: list[UUID]
+    rerank: RerankOut | None  # None when the request turned rerank off
 
 
 class UsageOut(BaseModel):
@@ -114,6 +132,16 @@ def get_answer_model() -> Iterator[AnswerModel]:
         raw.budget.close()
 
 
+def get_rerank_model() -> Iterator[AnswerModel]:
+    cache = AnswerCache(DEFAULT_RERANK_CACHE)
+    model, raw = gemini_rerank_model(get_settings(), cache, max_requests=1)
+    try:
+        yield model
+    finally:
+        cache.close()
+        raw.budget.close()
+
+
 def to_response(rid: str, result: AnswerResult) -> AskResponse:
     r = result.retrieval
     return AskResponse(
@@ -145,6 +173,7 @@ def to_response(rid: str, result: AnswerResult) -> AskResponse:
             collapse=r.collapse,
             top_similarity=result.top_similarity,
             chunk_ids=[c.chunk_id for c in r.chunks],
+            rerank=rerank_out(result),
         ),
         usage=UsageOut(
             model=result.model,
@@ -156,6 +185,11 @@ def to_response(rid: str, result: AnswerResult) -> AskResponse:
     )
 
 
+def rerank_out(result: AnswerResult) -> RerankOut | None:
+    log = rerank_log(result.rerank)
+    return None if log is None else RerankOut.model_validate(log)
+
+
 @router.post("/ask", response_model=AskResponse)
 def ask(
     body: AskRequest,
@@ -163,6 +197,7 @@ def ask(
     conn: Annotated[Conn, Depends(get_conn)],
     embedder: Annotated[Embedder, Depends(get_embedder)],
     model: Annotated[AnswerModel, Depends(get_answer_model)],
+    rerank_model: Annotated[AnswerModel, Depends(get_rerank_model)],
 ) -> AskResponse:
     result = answer(
         conn,
@@ -175,5 +210,7 @@ def ask(
         document_ids=body.document_ids,
         collapse=body.collapse,
         min_similarity=get_settings().refusal_min_similarity,
+        rerank=body.rerank,
+        rerank_model=rerank_model,
     )
     return to_response(request_id(request), result)

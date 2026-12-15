@@ -14,6 +14,12 @@ Refusals (each with its own reason; a refusal is a normal result, not an error):
                     refused (owner's decision); each failed quote is logged with
                     its best fuzzy-match ratio and any other source containing it.
 Provider failures are NOT refusals: ModelUnavailable / ModelError propagate (503/500).
+
+Rerank (D-032, on by default): the vector top 50 is reordered by the answer model into
+the top k. A failed rerank call (any error, 429, 503, cap, budget, timeout, unreadable
+output) falls back to the vector top k and the answer still comes: a rerank failure is
+never a refusal and never an error. The evaluation passes
+`rerank_stop_on_unavailable=True` so a missing cached rerank reply stops the run.
 """
 
 from __future__ import annotations
@@ -33,10 +39,13 @@ from app.generation.output import ANSWER_SCHEMA, OutputError, parse_answer
 from app.generation.prompt import build_prompt
 from app.ingestion.store import Conn
 from app.retrieval.models import ChunkConfig
+from app.retrieval.rerank import POOL, RerankOutcome, rerank_retrieval
 from app.retrieval.service import RetrievalResult, Strategy, retrieve
 
 # Chosen on dev by the D-030 selection rule (D-031): vector / small / collapse on.
 DEFAULT_STRATEGY: Final = "vector"
+# D-032: (c2) rerank kept on dev (D-030b); the product reranks the vector top 50.
+DEFAULT_RERANK: Final = True
 
 log = logging.getLogger("ntsb.answer")
 
@@ -104,6 +113,7 @@ class AnswerResult:
     output_error: str | None = None
     quote_failures: list[QuoteFailure] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    rerank: RerankOutcome | None = None  # None when rerank was off
 
 
 class QuestionError(ValueError):
@@ -240,7 +250,14 @@ def answer(
     document_ids: Sequence[UUID] | None = None,
     collapse: bool = True,
     min_similarity: float | None = None,
+    rerank: bool = DEFAULT_RERANK,
+    rerank_model: AnswerModel | None = None,
+    rerank_stop_on_unavailable: bool = False,
 ) -> AnswerResult:
+    """`rerank_model` is required while `rerank` is on (the default, D-032): it is the
+    answer model with the rerank settings (rerank-v1, 256 tokens, 10 s timeout)."""
+    if rerank and rerank_model is None:
+        raise ValueError("rerank is on by default (D-032): pass rerank_model, or rerank=False")
     q = check_question(question)
     start = time.perf_counter()
     retrieval = retrieve(
@@ -249,14 +266,25 @@ def answer(
         q,
         strategy,
         config=config,
-        k=k,
+        k=max(POOL, k) if rerank else k,
         document_ids=document_ids,
         collapse=collapse,
     )
-    retrieve_ms = round((time.perf_counter() - start) * 1000, 2)
+    timings = {"retrieve": round((time.perf_counter() - start) * 1000, 2)}
+    outcome: RerankOutcome | None = None
+    if rerank_model is not None and rerank:
+        t = time.perf_counter()
+        retrieval, outcome = rerank_retrieval(
+            rerank_model, q, retrieval, top=k, stop_on_unavailable=rerank_stop_on_unavailable
+        )
+        timings["rerank"] = round((time.perf_counter() - t) * 1000, 2)
+        if outcome.fallback is not None:
+            log.warning(json.dumps({"event": "rerank_fallback", "fallback": outcome.fallback,
+                                    "error": outcome.error}))  # fmt: skip
     result = answer_from_retrieval(q, retrieval, model, min_similarity=min_similarity)
+    result.rerank = outcome
     result.timings_ms = {
-        "retrieve": retrieve_ms,
+        **timings,
         **result.timings_ms,
         "total": round((time.perf_counter() - start) * 1000, 2),
     }
@@ -278,6 +306,7 @@ def log_record(result: AnswerResult) -> dict[str, object]:
         "k": r.k,
         "collapse": r.collapse,
         "collapsed": len(r.collapsed),
+        "rerank": rerank_log(result.rerank),
         "chunks": [str(c.chunk_id) for c in r.chunks],
         "model": result.model,
         "cached": result.cached,
@@ -289,4 +318,16 @@ def log_record(result: AnswerResult) -> dict[str, object]:
         "output_error": result.output_error,
         "quote_failures": [asdict(f) for f in result.quote_failures],
         "timings_ms": result.timings_ms,
+    }
+
+
+def rerank_log(outcome: RerankOutcome | None) -> dict[str, object] | None:
+    """None: rerank off. Otherwise whether the reranked order was used and why not."""
+    if outcome is None:
+        return None
+    return {
+        "applied": outcome.fallback is None and outcome.ranking is not None,
+        "fallback": outcome.fallback,
+        "cached": outcome.reply.cached if outcome.reply is not None else None,
+        "latency_ms": outcome.latency_ms,
     }
