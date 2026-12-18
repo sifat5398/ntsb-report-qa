@@ -1,0 +1,70 @@
+{
+  "about": "Run log for the Day 4 answer step (scripts/eval_final.py answer). The step called the product's answer() with a reranker that reads only the rerank cache. The results file meta holds only the last run's counts, and a resume rebuilds the cached records from the cache; the first run's partial file (answers_test_2026-12-17.attempt1.json, 96 records) is kept as the record of that run. The file names differ by date only because the output name uses the local date of each run (2026-12-17 and 2026-12-19). Built by hand from the printed output and the two files; no code change. See DECISIONS.md D-030 (Day 4).",
+  "results_file": "answers_test_2026-12-19.json",
+  "freeze_commit": "22b4b24256c4b6838380f3056af1fcc62bab7091",
+  "ledger_limit": 450,
+  "attempts": [
+    {
+      "run": "first run",
+      "quota_day_pacific": "2026-12-16",
+      "requests_sent": 108,
+      "cap": 108,
+      "failed_attempts": {
+        "http_503_high_demand": 12
+      },
+      "stop": "request cap reached (retries used the 3 slack requests); no call failed after its 3 attempts",
+      "exit": 2,
+      "answers_done_after": 96,
+      "ledger_used_after": 108,
+      "ledger_left_after": 342,
+      "partial_file": "answers_test_2026-12-17.attempt1.json"
+    },
+    {
+      "run": "resume",
+      "quota_day_pacific": "2026-12-18",
+      "requests_sent": 9,
+      "cap": 12,
+      "failed_attempts": {},
+      "exit": 0,
+      "answers_done_after": 105,
+      "cached_at_start": 96,
+      "new": 9,
+      "ledger_used_after": 9,
+      "ledger_left_after": 441
+    }
+  ],
+  "totals": {
+    "requests_sent": 117,
+    "answers_done": 105,
+    "successful_answer_calls": 105,
+    "failed_attempts": {
+      "http_503_high_demand": 12,
+      "http_429": 0,
+      "other": 0
+    },
+    "rerank_applied": 105,
+    "rerank_from_cache": 105,
+    "rerank_fallbacks": 0,
+    "refusals": {
+      "total": 48,
+      "by_reason": {
+        "model_refused": 48
+      }
+    },
+    "citations_proposed": 111,
+    "citations_invalid": 0,
+    "output_errors": 0,
+    "finish_reason": {
+      "STOP": 105
+    },
+    "tokens_in": {
+      "mean": 2269.0,
+      "max": 2748
+    },
+    "tokens_out": {
+      "mean": 121.8,
+      "max": 478
+    },
+    "attempt1_raw_replies_identical_in_final": 96
+  }
+}
