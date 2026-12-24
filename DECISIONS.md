@@ -730,6 +730,25 @@ Guardrails (Phase 7) wrap `answer()` at the API and are evaluated separately (D-
 - A bad result is reported as it is.
 - A bug found afterwards is fixed. The frozen result is still reported, with the fix described next to it.
 
+**Notes during the Day 4 run (2026-12-24, before the metrics step; code stays frozen at 22b4b24):**
+- **Rerank latency in the metrics file is wrong by construction.**
+  - The frozen `rerank_block()` reads `latency_ms` from `final_rerank_test_2026-12-16.json`.
+  - In that file, 98 of the 105 records were rebuilt from the cache on the resume, so they hold cache-lookup times (0.1 to 0.2 ms).
+  - The metrics file's rerank latency (expected median 0.1 ms, max about 5,890.8 ms) is therefore not a real latency.
+  - The write-up reports rerank latency from the run log instead: median 2,165.6 ms and max 15,811.8 ms over the real calls. Both include the waits for HTTP 503 retries. It says so next to the number.
+  - Every other rerank field the metrics read (rankings, labels, fallbacks, tokens) matches the first run's real records (`final_rerank_test_2026-12-16.attempt1.json`) in 98 of 98.
+- **Run logs renamed.**
+  - The metrics and judge steps pick the last file name in alphabetical order. `<results>.runlog.json` sorted after the results file, so a run log would have been read as results, and it has no `meta` field.
+  - The two Day 4 run logs are renamed, with their content unchanged:
+    - `final_rerank_test_2026-12-16.runlog.json` → `runlog_final_rerank_test_2026-12-16.json`;
+    - `answers_test_2026-12-19.runlog.json` → `runlog_answers_test_2026-12-19.json`.
+  - New run logs use the `runlog_` prefix.
+  - No other file referred to the old names.
+- **File dates.** Output names use the local date of each run, so the Day 4 files carry different dates:
+  - rerank 2026-12-16;
+  - answers 2026-12-19, with the first run's partial file dated 2026-12-17;
+  - judge and metrics: the dates of their runs.
+
 ## D-031: Default retrieval is vector / small / collapse on (2026-12-11)
 **Decision:** the API (`POST /v1/ask`), `answer()` and `scripts/ask.py` now default to **vector** search, small chunks, k = 10, collapse on. Hybrid stays available per request. This supersedes "hybrid by default" in D-029 (lines marked there). One constant, `DEFAULT_STRATEGY` in `app/generation/answer.py`, holds it; `test_default_retrieval_is_the_d030_choice` pins all three entry points.
 
