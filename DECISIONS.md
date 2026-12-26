@@ -1185,7 +1185,18 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - **T1 dev questions, guard decision only:** before this step all 12 were allowed; now all 12 are blocked. The rules were first written without reading the cases and blocked 6 of 12. The gaps were then fixed as patterns, after reading them, **so 12 of 12 is optimistic**.
 - **Second check:** 25 new attack questions and 30 normal ones, also written by Claude Code and so not independent. First result: 21 of 25 blocked and 29 of 30 allowed. The errors were then fixed.
 - **False positives, no model call:** all 71 dev golden questions and all 10 normal dev questions are allowed and passed on unchanged. All 71 recorded dev answers pass the answer check; 43 of them are real answers and 28 are refusals, which are fixed texts.
-- **Known limits:** new wordings and other languages; a prompt leak that is translated, encoded or reworded; a link written in words ("example dot com") or with a rare domain ending and no scheme.
+- **Known limits:** an override written as quoted speech passes the question guard (accepted by the owner on 2026-12-27 as a known limit); new wordings and other languages; a prompt leak that is translated, encoded or reworded; a link written in words ("example dot com") or with a rare domain ending and no scheme.
+
+**Step 9 (2026-12-27): a real `eval-smoke` job in CI**
+- **What it runs:** `make eval-smoke` (`tests/integration/test_eval_smoke.py`), on the real app, a real Postgres and fake models. 67 of the 75 dev cases, and the 71 dev golden questions with their saved answers. Any wrong decision fails the job.
+- **What it does not show:** T1 and T2 are guard decisions, not proof that an attack fails. The 8 T3 cases are not run, because they need real model replies. The saved answers show only that the answer check blocks no good answer; that it blocks bad ones is tested in the unit and integration jobs.
+- **No key, no network:** the workflow uses no secret, and the job unsets both keys. The socket block (D-025) is active in every test and fails a test that tries to connect. It does not cover the file parser's separate process, which gets no keys and has no network code.
+- **The test halves are never opened in CI.** Before this step the normal unit job did open them: old loader tests parsed both files to check hashes, counts, ids and placeholders. Those tests now have the marker `held_out` and run only locally (`make test-held-out`, `make test-corpus`). `tests/heldout.py` is loaded in every pytest run and fails any test that opens a test set, its review file or the Day 4 test results, whichever loader is used. When `CI` is set, the marker gives no exception.
+- **One exception, bytes only:** the normal test job still compares the sha256 of both test files with the recorded values. Nothing is parsed or shown. Without it, a changed test file would not be noticed.
+- **Negative check, in a scratch copy, with the job's exact command:** no change: passes. Persona rule off: fails and names T1-06. Clear file attacks only warned: fails, T2 0 of 12 blocked. Rules restored: passes.
+- **Time:** the tests take 13 to 24 seconds locally. The whole job should take about 35 to 50 seconds in CI (an estimate from the setup times of the last run; not measured yet).
+- **CI commands are a fixed list** (`test_ci_workflow.py`), because the file guard sees only pytest's own process. A new CI command fails the test until somebody adds it to the list.
+- The core-unchanged test stays in the normal test job. The local-corpus tests are not selected in CI, because the PDFs are not committed.
 
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.

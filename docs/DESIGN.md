@@ -377,7 +377,7 @@ Each request writes to `request_logs` and `request_chunks`: strategy, retrieved 
 
 ### CI smoke test
 
-A tiny set (about 5 questions) with cached model responses runs in GitHub Actions. It checks the pipeline still works and metrics are computed. It does **not** produce the headline numbers.
+The `eval-smoke` job in GitHub Actions runs the guards on the dev half of the adversarial set, and checks the 71 dev golden questions with their saved answers. It uses fake models: no API key and no model call. It fails on any wrong guard decision. It does **not** produce the headline numbers, and it never opens the test sets (D-034, step 9).
 
 ---
 

@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus run db-up db-down migrate ingest
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -26,6 +26,15 @@ test-int:
 # Fails (never skips) when those files are missing.
 test-corpus:
 	cd backend && uv run pytest -m corpus -s
+
+# The CI eval job: every guard on the dev half of the adversarial set, and the dev golden
+# questions on saved answers. No API key, no model call. Needs Postgres (make db-up).
+eval-smoke:
+	cd backend && env -u GEMINI_API_KEY -u GROQ_API_KEY TEST_DATABASE_URL="$(TEST_DATABASE_URL)" uv run pytest -m eval_smoke -s
+
+# Format checks that must open the held-out test sets. Local only: they fail in CI.
+test-held-out:
+	cd backend && uv run pytest -m "held_out and not corpus"
 
 # --no-proxy-headers: uvicorn must not take the client address from X-Forwarded-For (D-034)
 run:
