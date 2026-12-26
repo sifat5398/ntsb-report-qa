@@ -1110,6 +1110,11 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 
 **Known limits:** rules miss new wordings; white text in a PDF is not detected; a file that simply states false facts is quoted faithfully; Claude writes both the attacks and the guards, so results on its own cases are likely optimistic.
 
+**Step 3 (2026-12-26): loader, scorer and core-unchanged test**
+- `app/evaluation/adversarial.py` opens each half only if its sha256 matches. A rule whose observation is missing raises an error, so a case never passes because something was not checked.
+- `tests/unit/test_core_unchanged.py` compares these files with `eval/freeze_day4.json`: everything in `retrieval/`, `generation/` and `embedding/`, `text_utils.py`, and the parser, cleaner, heading, chunker and model files of `ingestion/`. It also fails on a new or a missing file there.
+- Not covered, because Phase 7 and 8 may extend them: the API layer, `main.py`, `config.py` (only the defaults of `refusal_min_similarity` and `embed_input` are checked), and the ingest command, pipeline and store.
+
 **Untested limitations and later items (2026-12-26)**
 - **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.
 - **The UI must render answers and quotes as plain text, never as HTML.** A Phase 8 test.
