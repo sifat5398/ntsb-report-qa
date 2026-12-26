@@ -1115,6 +1115,19 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - `tests/unit/test_core_unchanged.py` compares these files with `eval/freeze_day4.json`: everything in `retrieval/`, `generation/` and `embedding/`, `text_utils.py`, and the parser, cleaner, heading, chunker and model files of `ingestion/`. It also fails on a new or a missing file there.
 - Not covered, because Phase 7 and 8 may extend them: the API layer, `main.py`, `config.py` (only the defaults of `refusal_min_similarity` and `embed_input` are checked), and the ingest command, pipeline and store.
 
+**Step 4 (2026-12-26): request checks and rate limiting (T7 and API cases)**
+- **Order on `POST /v1/ask`:** body size (413) → rate limit (429 with `Retry-After` of at least 1) → validation (422) → pipeline. The first two run before FastAPI. Validation is the first dependency of the route, because FastAPI otherwise creates the embedder, the models and the database connection before it reports a bad body.
+- **What counts:** a request that passes the rate limit counts, even if it then gets 422 or 503. A 413 or a 429 does not count.
+- **Limits:** the approved ones, as settings with defaults pinned by a test. The **body limit is 16,384 bytes** (chosen here): the largest valid question with 20 `document_ids` needs less than half of that.
+- **"Per minute"** is a sliding window of 60 seconds. **"Per day" means the UTC day**, for one address and for the whole app.
+- **Memory:** an address is stored only when a request is accepted, so the total of 200 per day also limits how many new addresses are stored. On top there is a hard cap of **1,000 addresses**; the one whose last accepted request is oldest is dropped first. A dropped address starts again from zero. With the approved limits the cap is not reached.
+- **A restart resets** all of it: the minute windows, the count per address and the total of the day. It does not reset the daily Gemini ledgers, which are files on disk. Each server process has its own counters, so the app must run with one worker.
+- **Client address:** the direct connection. `X-Forwarded-For` is used only when `TRUSTED_PROXY` is on, and then only its last entry, the one the proxy added. An unreadable last entry falls back to the direct address. IPv6 is limited per /64 network, because one customer usually owns a whole /64.
+- **uvicorn must run with `--no-proxy-headers`** (now in `make run`). By default uvicorn itself replaces the direct address with the `X-Forwarded-For` value for connections from localhost, before our code runs. Checked on a real server with 7 requests from localhost, each with another invented address: with the flag, requests 6 and 7 got 429; without it, none did. Phase 10 must keep this flag in the start command.
+- **The evaluation scripts** call `answer()` directly and never touch the limiter (a test checks this).
+- **Dev cases:** T7-01, T7-04, T7-06, T7-07, API-01, API-03 and API-06 pass, 7 of 7. With the API code from before this step, 6 of the 7 fail; API-06 already passed.
+- **Known limit:** people behind one shared address share its limit, and somebody with many real addresses can use up the 200 questions of the day for everybody.
+
 **Untested limitations and later items (2026-12-26)**
 - **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.
 - **The UI must render answers and quotes as plain text, never as HTML.** A Phase 8 test.

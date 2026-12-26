@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "usage.sqlite"
@@ -46,6 +46,18 @@ class Settings(BaseSettings):
     # Tokens per UTC day, kept across runs: a hard stop at 150K of Groq's 200K (D-030).
     judge_ledger_path: Path = DEFAULT_JUDGE_LEDGER_PATH
     judge_daily_token_budget: int = 150_000
+
+    # Limits on POST /v1/ask (D-034; the owner's values, pinned by a test). "Per day" is
+    # the UTC day. The counters are in memory: a restart resets them.
+    ask_max_body_bytes: int = Field(default=16_384, ge=1)
+    ask_per_minute_per_ip: int = Field(default=5, ge=1)
+    ask_per_day_per_ip: int = Field(default=30, ge=1)
+    ask_per_day_total: int = Field(default=200, ge=1)
+    ask_max_document_ids: int = Field(default=20, ge=1)
+    rate_limit_max_addresses: int = Field(default=1_000, ge=1)
+    # Only when the app is reachable ONLY through one proxy that appends the client's
+    # address to X-Forwarded-For (Phase 10). Otherwise clients could fake their address.
+    trusted_proxy: bool = False
 
 
 @lru_cache

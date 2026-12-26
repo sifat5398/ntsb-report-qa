@@ -49,6 +49,7 @@ def client(migrated_db: str) -> Iterator[tuple[TestClient, list[FakeAnswerModel]
     app.dependency_overrides[get_answer_model] = lambda: models[-1]
     RERANKER["model"] = FakeAnswerModel('{"ranking": []}')
     app.dependency_overrides[get_rerank_model] = lambda: RERANKER["model"]
+    app.state.question_limiter = None  # a fresh rate limit for every test
     try:
         yield TestClient(app, raise_server_exceptions=False), models
     finally:

@@ -2,7 +2,9 @@
 
     {"request_id": "...", "error": {"code": "...", "message": "..."}}
 
+- 413 request_too_large   the body is over the limit (D-034)
 - 422 invalid_request     bad input (schema, empty or too long question)
+- 429 rate_limited        a question limit is reached; always with Retry-After (D-034)
 - 503 unavailable         a provider is down, a quota is used up or a cap is reached;
                           a Retry-After header when we know how long to wait
 - 500 internal_error      anything else; a plain message, never a key or a stack trace
@@ -56,7 +58,8 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         problems = "; ".join(
-            f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {e['msg']}" for e in exc.errors()
+            f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {e['msg']}".removeprefix(": ")
+            for e in exc.errors()
         )
         return error_response(request, 422, "invalid_request", problems or "Invalid request")
 

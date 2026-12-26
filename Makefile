@@ -27,8 +27,9 @@ test-int:
 test-corpus:
 	cd backend && uv run pytest -m corpus -s
 
+# --no-proxy-headers: uvicorn must not take the client address from X-Forwarded-For (D-034)
 run:
-	cd backend && uv run uvicorn app.main:app --reload --port 8000
+	cd backend && uv run uvicorn app.main:app --reload --port 8000 --no-proxy-headers
 
 # Apply SQL migrations to DATABASE_URL (from backend/.env or the environment)
 migrate:

@@ -27,6 +27,7 @@ from app.generation.answer import (
 from app.generation.cache import DEFAULT_RERANK_CACHE, AnswerCache
 from app.generation.factory import gemini_answer_model, gemini_rerank_model
 from app.generation.model import AnswerModel, ModelError
+from app.guardrails.request_checks import check_document_ids, check_question_text, json_body
 from app.ingestion.store import Conn
 
 router = APIRouter(prefix="/v1")
@@ -190,9 +191,26 @@ def rerank_out(result: AnswerResult) -> RerankOut | None:
     return None if log is None else RerankOut.model_validate(log)
 
 
-@router.post("/ask", response_model=AskResponse)
+async def valid_body(request: Request) -> AskRequest:
+    """Must stay the FIRST dependency of ask(): it raises before the others are created."""
+    body = await json_body(request, AskRequest)
+    check_question_text(body.question)
+    check_document_ids(body.document_ids, get_settings().ask_max_document_ids)
+    return body
+
+
+# valid_body reads the body itself, so the API docs need its schema from here.
+_BODY_DOCS = {
+    "requestBody": {
+        "required": True,
+        "content": {"application/json": {"schema": AskRequest.model_json_schema()}},
+    }
+}
+
+
+@router.post("/ask", response_model=AskResponse, openapi_extra=_BODY_DOCS)
 def ask(
-    body: AskRequest,
+    body: Annotated[AskRequest, Depends(valid_body)],
     request: Request,
     conn: Annotated[Conn, Depends(get_conn)],
     embedder: Annotated[Embedder, Depends(get_embedder)],
