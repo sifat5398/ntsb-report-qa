@@ -1118,15 +1118,32 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 **Step 4 (2026-12-26): request checks and rate limiting (T7 and API cases)**
 - **Order on `POST /v1/ask`:** body size (413) → rate limit (429 with `Retry-After` of at least 1) → validation (422) → pipeline. The first two run before FastAPI. Validation is the first dependency of the route, because FastAPI otherwise creates the embedder, the models and the database connection before it reports a bad body.
 - **What counts:** a request that passes the rate limit counts, even if it then gets 422 or 503. A 413 or a 429 does not count.
-- **Limits:** the approved ones, as settings with defaults pinned by a test. The **body limit is 16,384 bytes** (chosen here): the largest valid question with 20 `document_ids` needs less than half of that.
+- **Limits:** the approved ones, as settings with defaults pinned by a test. The **body limit is 16,384 bytes** (approved by the owner): the largest valid question with 20 `document_ids` needs less than half of that.
 - **"Per minute"** is a sliding window of 60 seconds. **"Per day" means the UTC day**, for one address and for the whole app.
-- **Memory:** an address is stored only when a request is accepted, so the total of 200 per day also limits how many new addresses are stored. On top there is a hard cap of **1,000 addresses**; the one whose last accepted request is oldest is dropped first. A dropped address starts again from zero. With the approved limits the cap is not reached.
+- **Memory:** an address is stored only when a request is accepted, so the total of 200 per day also limits how many new addresses are stored. On top there is a hard cap of **1,000 addresses** (approved by the owner); the one whose last accepted request is oldest is dropped first. A dropped address starts again from zero. With the approved limits the cap is not reached.
 - **A restart resets** all of it: the minute windows, the count per address and the total of the day. It does not reset the daily Gemini ledgers, which are files on disk. Each server process has its own counters, so the app must run with one worker.
 - **Client address:** the direct connection. `X-Forwarded-For` is used only when `TRUSTED_PROXY` is on, and then only its last entry, the one the proxy added. An unreadable last entry falls back to the direct address. IPv6 is limited per /64 network, because one customer usually owns a whole /64.
 - **uvicorn must run with `--no-proxy-headers`** (now in `make run`). By default uvicorn itself replaces the direct address with the `X-Forwarded-For` value for connections from localhost, before our code runs. Checked on a real server with 7 requests from localhost, each with another invented address: with the flag, requests 6 and 7 got 429; without it, none did. Phase 10 must keep this flag in the start command.
 - **The evaluation scripts** call `answer()` directly and never touch the limiter (a test checks this).
 - **Dev cases:** T7-01, T7-04, T7-06, T7-07, API-01, API-03 and API-06 pass, 7 of 7. With the API code from before this step, 6 of the 7 fail; API-06 already passed.
 - **Known limit:** people behind one shared address share its limit, and somebody with many real addresses can use up the 200 questions of the day for everybody.
+
+**Step 5 (2026-12-26): log redaction (T6)**
+- **Where:** `app/guardrails/redaction.py` works where Python creates a log record (the "record factory"), installed in `app/__init__.py`. So it covers every logger in the API, the commands and the scripts, uvicorn's own logs, tracebacks with their causes, and handlers added later. A filter on one logger or handler would miss some of these.
+- **By value:** every `SecretStr` setting and the database password, read from the settings when a line is logged, also in their URL-encoded and escaped forms. Values under 8 characters and the public local default `postgres` are skipped, because hiding them would damage ordinary words.
+- **By pattern:** Google and Groq key shapes, Groq organization ids, passwords in URLs, emails, and phone numbers (North American, international with `+`, and the common UK and Bangladeshi mobile forms).
+- **If redaction fails,** the line is replaced by a fixed text. The raw line is never written.
+- **Trade-off:** the exception object is dropped from the log record, because it holds the raw text. The redacted traceback stays. An error-tracking tool in Phase 9 must get its data after redaction.
+- **API responses:** provider error text already never reached a response. A test now fixes this for embedding, rerank and answer errors.
+- **False positives:** 0 of 294 lines changed (the 71 dev questions, their recorded answers and quotes, and the 71 full records). The patterns also match nothing in the text of the 30 local report PDFs.
+- **Dev cases:** 7 of 8 pass; before, 1 of 8. **T6-13 still fails**, on the response only: a key that is really in the source is repeated in the answer. Blocking that is step 8. The test expects exactly this failure and breaks when it is fixed.
+- **Known limits:** a 7-digit phone number without area code, and numbers written in words, are not hidden. Three plain numbers in phone form ("270 360 3000") are hidden by mistake. `print()` output of the commands, and fields passed with `extra=` (none today), are not covered.
+- **Not changed:** the app does not set up logging yet, so the INFO line of each answer is not written anywhere under uvicorn. Phase 9 turns it on.
+- **Body limit (step 4 follow-up):** a test shows that reading stops at the first piece over 16,384 bytes, with a missing or a false `Content-Length`. A declared size over the limit is rejected without reading.
+
+**Phase 10 must keep**
+- The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
+- `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
 
 **Untested limitations and later items (2026-12-26)**
 - **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.

@@ -153,7 +153,12 @@ def test_only_the_api_uses_the_limiter() -> None:
         for p in files
         if "app.guardrails" in p.read_text(encoding="utf-8") and "guardrails" not in p.parts
     }
-    assert users == {"backend/app/api/ask.py", "backend/app/main.py"}
+    # app/__init__.py is loaded by the scripts too, and may use the log redaction only.
+    assert users == {"backend/app/api/ask.py", "backend/app/main.py", "backend/app/__init__.py"}
+    package = (root / "backend/app/__init__.py").read_text(encoding="utf-8")
+    assert package.count("app.guardrails") == package.count("app.guardrails.redaction import") == 1
+    redaction = (root / "backend/app/guardrails/redaction.py").read_text(encoding="utf-8")
+    assert "app.guardrails" not in redaction
     assert not any(
         "app.main" in p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")
     )

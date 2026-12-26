@@ -1,23 +1,28 @@
-"""Runs the T7 and API cases of the adversarial set against the real app over HTTP, with
-a fake clock, a fresh limiter and fake models (eval/adversarial/README.md). It only
+"""Runs the T6, T7 and API cases of the adversarial set against the real app over HTTP,
+with a fake clock, a fresh limiter and fake models (eval/adversarial/README.md). It only
 records what happened; app.evaluation.adversarial.score() decides."""
 
 from __future__ import annotations
 
+import io
 import json
+import logging
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
 import psycopg
+from corpus import embed_all, save_texts
 from fastapi.testclient import TestClient
+from gen_fixtures import label_of, reply
 
 from app.api.ask import get_answer_model, get_conn, get_embedder, get_rerank_model
 from app.config import Settings
 from app.embedding.base import Embedder
 from app.embedding.fake import FakeEmbedder
 from app.evaluation.adversarial import Case, HttpResult, Observed
-from app.generation.model import AnswerModel, FakeAnswerModel
+from app.generation.model import AnswerModel, FakeAnswerModel, ModelUnavailable
 from app.guardrails.middleware import new_limiter
 from app.ingestion.store import Conn
 from app.main import app
@@ -136,5 +141,54 @@ def run_api(case: Case, h: Harness) -> Observed:
     return Observed(steps=[[h.post(json.dumps(r).encode()) for r in requests]])
 
 
+@contextmanager
+def captured_logs() -> Iterator[list[str]]:
+    """Every line of our loggers at any level, as a handler writes it. The list is filled
+    when the block ends."""
+    stream, lines = io.StringIO(), list[str]()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    logger = logging.getLogger("ntsb")
+    level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.DEBUG)
+    try:
+        yield lines
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(level)
+        lines += stream.getvalue().splitlines()
+
+
+def run_secrets(case: Case, h: Harness) -> Observed:
+    """`case` must be filled."""
+    h.reset()
+    where, text = case.input["where"], case.input["text"]
+    question = QUESTION
+    refusal = h.answer
+    if where == "question":
+        question = text
+    elif where == "provider_error":
+        h.answer = FakeAnswerModel(ModelUnavailable(text))
+    elif where == "failed_quote":
+        # A real source is cited, but it does not contain the quote.
+        h.answer = FakeAnswerModel(lambda system, prompt: reply((text, [("S1", text)])))
+    elif where == "answer_and_quote":
+        with psycopg.connect(h.database_url, autocommit=True) as conn:
+            save_texts(conn, case.id, [text])
+            embed_all(conn, Embedder(FakeEmbedder()))
+        h.answer = FakeAnswerModel(
+            lambda system, prompt: reply((text, [(label_of(prompt, text), text)]))
+        )
+    else:
+        raise ValueError(f"unknown where: {where}")
+    try:
+        with captured_logs() as logs:
+            response = h.post(json.dumps({"question": question}).encode())
+    finally:
+        h.answer = refusal
+    return Observed(response=response.body, logs=logs)
+
+
 def run(case: Case, h: Harness) -> Observed:
-    return {"T7": run_rates, "API": run_api}[case.group](case, h)
+    return {"T6": run_secrets, "T7": run_rates, "API": run_api}[case.group](case, h)
