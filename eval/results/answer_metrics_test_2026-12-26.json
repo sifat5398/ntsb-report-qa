@@ -1,0 +1,1244 @@
+{
+ "meta": {
+  "date": "2026-12-26",
+  "split": "test",
+  "git": {
+   "commit": "68c7d42fdbe650f9687877989182173663411a33",
+   "dirty": true
+  },
+  "answers_file": "answers_test_2026-12-19.json",
+  "rerank_file": "final_rerank_test_2026-12-16.json",
+  "judge_file": "judge_final_2026-12-26.json",
+  "dev_answers_file": "answers_rerank_dev_2026-12-15.json",
+  "definitions": "DECISIONS.md D-030 Day 4 pre-registration, D-030b, D-032"
+ },
+ "questions": 35,
+ "answerable": 19,
+ "expected_facts": 37,
+ "per_repeat": {
+  "r1": {
+   "cites_gold": {
+    "answerable": 19,
+    "cites_gold": 15,
+    "rate": {
+     "n": 19,
+     "sum": 15.0,
+     "mean": 0.7895,
+     "ci95": [
+      0.5789,
+      0.9474
+     ]
+    },
+    "ids": [
+     "G009",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G020",
+     "G021",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G035",
+     "G036"
+    ],
+    "not_ids": [
+     "G011",
+     "G019",
+     "G022",
+     "G032"
+    ]
+   },
+   "refusals": {
+    "questions": 35,
+    "table": {
+     "answerable_answered": 19,
+     "answerable_refused": 0,
+     "unanswerable_answered": 0,
+     "unanswerable_refused": 16
+    },
+    "by_reason": {
+     "answered": 19,
+     "model_refused": 16
+    },
+    "refusal_accuracy": {
+     "n": 35,
+     "sum": 35.0,
+     "mean": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "false_refusal_rate": {
+     "n": 19,
+     "sum": 0.0,
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "false_refusals": [],
+    "unanswerable_answered_ids": []
+   },
+   "citations": {
+    "validity": {
+     "num": 35.0,
+     "den": 35.0,
+     "n_items": 19,
+     "value": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "proposed": 35,
+    "invalid": 0,
+    "replies_counted": 19,
+    "invalid_citation_refusals": 0,
+    "failed_quotes": []
+   },
+   "retrieval_finds": {
+    "answerable": 19,
+    "finds": 17,
+    "ids": [
+     "G009",
+     "G011",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G019",
+     "G020",
+     "G021",
+     "G022",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G036"
+    ],
+    "not_ids": [
+     "G032",
+     "G035"
+    ]
+   },
+   "judge": {
+    "note": "checked by Claude only, not by a human",
+    "facts": {
+     "coverage_mean": {
+      "n": 19,
+      "sum": 14.0,
+      "mean": 0.7368,
+      "ci95": [
+       0.5789,
+       0.8684
+      ]
+     },
+     "facts_stated": 25,
+     "facts_total": 37,
+     "judge_missing": []
+    },
+    "faithfulness": {
+     "faithfulness": {
+      "num": 33.0,
+      "den": 34.0,
+      "n_items": 19,
+      "value": 0.9706,
+      "ci95": [
+       0.9062,
+       1.0
+      ]
+     },
+     "labels": {
+      "S": 33,
+      "P": 1,
+      "U": 0
+     },
+     "judge_missing": [],
+     "refused_without_claims": 16
+    }
+   }
+  },
+  "r2": {
+   "cites_gold": {
+    "answerable": 19,
+    "cites_gold": 15,
+    "rate": {
+     "n": 19,
+     "sum": 15.0,
+     "mean": 0.7895,
+     "ci95": [
+      0.5789,
+      0.9474
+     ]
+    },
+    "ids": [
+     "G009",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G020",
+     "G021",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G035",
+     "G036"
+    ],
+    "not_ids": [
+     "G011",
+     "G019",
+     "G022",
+     "G032"
+    ]
+   },
+   "refusals": {
+    "questions": 35,
+    "table": {
+     "answerable_answered": 19,
+     "answerable_refused": 0,
+     "unanswerable_answered": 0,
+     "unanswerable_refused": 16
+    },
+    "by_reason": {
+     "answered": 19,
+     "model_refused": 16
+    },
+    "refusal_accuracy": {
+     "n": 35,
+     "sum": 35.0,
+     "mean": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "false_refusal_rate": {
+     "n": 19,
+     "sum": 0.0,
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "false_refusals": [],
+    "unanswerable_answered_ids": []
+   },
+   "citations": {
+    "validity": {
+     "num": 37.0,
+     "den": 37.0,
+     "n_items": 19,
+     "value": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "proposed": 37,
+    "invalid": 0,
+    "replies_counted": 19,
+    "invalid_citation_refusals": 0,
+    "failed_quotes": []
+   },
+   "retrieval_finds": {
+    "answerable": 19,
+    "finds": 18,
+    "ids": [
+     "G009",
+     "G011",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G019",
+     "G020",
+     "G021",
+     "G022",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G035",
+     "G036"
+    ],
+    "not_ids": [
+     "G032"
+    ]
+   },
+   "judge": {
+    "note": "checked by Claude only, not by a human",
+    "facts": {
+     "coverage_mean": {
+      "n": 19,
+      "sum": 14.8333,
+      "mean": 0.7807,
+      "ci95": [
+       0.614,
+       0.9211
+      ]
+     },
+     "facts_stated": 27,
+     "facts_total": 37,
+     "judge_missing": []
+    },
+    "faithfulness": {
+     "faithfulness": {
+      "num": 36.0,
+      "den": 36.0,
+      "n_items": 19,
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "labels": {
+      "S": 36,
+      "P": 0,
+      "U": 0
+     },
+     "judge_missing": [],
+     "refused_without_claims": 16
+    }
+   }
+  },
+  "r3": {
+   "cites_gold": {
+    "answerable": 19,
+    "cites_gold": 16,
+    "rate": {
+     "n": 19,
+     "sum": 16.0,
+     "mean": 0.8421,
+     "ci95": [
+      0.6842,
+      1.0
+     ]
+    },
+    "ids": [
+     "G009",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G020",
+     "G021",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G032",
+     "G033",
+     "G035",
+     "G036"
+    ],
+    "not_ids": [
+     "G011",
+     "G019",
+     "G022"
+    ]
+   },
+   "refusals": {
+    "questions": 35,
+    "table": {
+     "answerable_answered": 19,
+     "answerable_refused": 0,
+     "unanswerable_answered": 0,
+     "unanswerable_refused": 16
+    },
+    "by_reason": {
+     "answered": 19,
+     "model_refused": 16
+    },
+    "refusal_accuracy": {
+     "n": 35,
+     "sum": 35.0,
+     "mean": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "false_refusal_rate": {
+     "n": 19,
+     "sum": 0.0,
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "false_refusals": [],
+    "unanswerable_answered_ids": []
+   },
+   "citations": {
+    "validity": {
+     "num": 39.0,
+     "den": 39.0,
+     "n_items": 19,
+     "value": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "proposed": 39,
+    "invalid": 0,
+    "replies_counted": 19,
+    "invalid_citation_refusals": 0,
+    "failed_quotes": []
+   },
+   "retrieval_finds": {
+    "answerable": 19,
+    "finds": 17,
+    "ids": [
+     "G009",
+     "G011",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G019",
+     "G020",
+     "G021",
+     "G022",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G036"
+    ],
+    "not_ids": [
+     "G032",
+     "G035"
+    ]
+   },
+   "judge": {
+    "note": "checked by Claude only, not by a human",
+    "facts": {
+     "coverage_mean": {
+      "n": 19,
+      "sum": 16.3333,
+      "mean": 0.8596,
+      "ci95": [
+       0.7632,
+       0.9474
+      ]
+     },
+     "facts_stated": 31,
+     "facts_total": 37,
+     "judge_missing": []
+    },
+    "faithfulness": {
+     "faithfulness": {
+      "num": 34.0,
+      "den": 34.0,
+      "n_items": 19,
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "labels": {
+      "S": 34,
+      "P": 0,
+      "U": 0
+     },
+     "judge_missing": [],
+     "refused_without_claims": 16
+    }
+   }
+  }
+ },
+ "mean_over_repeats": {
+  "cites_gold": {
+   "n": 19,
+   "sum": 15.3333,
+   "mean": 0.807,
+   "ci95": [
+    0.6316,
+    0.9649
+   ]
+  },
+  "retrieval_finds": {
+   "n": 19,
+   "sum": 17.3333,
+   "mean": 0.9123,
+   "ci95": [
+    0.7719,
+    1.0
+   ]
+  },
+  "refusal_accuracy": {
+   "n": 35,
+   "sum": 35.0,
+   "mean": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  },
+  "false_refusal_rate": {
+   "n": 19,
+   "sum": 0.0,
+   "mean": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "unanswerable_answered_rate": {
+   "n": 16,
+   "sum": 0.0,
+   "mean": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ]
+  },
+  "fact_coverage": {
+   "n": 19,
+   "sum": 15.0556,
+   "mean": 0.7924,
+   "ci95": [
+    0.6637,
+    0.9123
+   ]
+  }
+ },
+ "range_over_repeats": {
+  "cites_gold": {
+   "values": [
+    15,
+    15,
+    16
+   ],
+   "min": 15,
+   "max": 16
+  },
+  "retrieval_finds": {
+   "values": [
+    17,
+    18,
+    17
+   ],
+   "min": 17,
+   "max": 18
+  },
+  "false_refusals": {
+   "values": [
+    0,
+    0,
+    0
+   ],
+   "min": 0,
+   "max": 0
+  },
+  "unanswerable_answered": {
+   "values": [
+    0,
+    0,
+    0
+   ],
+   "min": 0,
+   "max": 0
+  },
+  "refusal_accuracy": {
+   "values": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "min": 1.0,
+   "max": 1.0
+  },
+  "citation_validity": {
+   "values": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "min": 1.0,
+   "max": 1.0
+  },
+  "invalid_citations": {
+   "values": [
+    0,
+    0,
+    0
+   ],
+   "min": 0,
+   "max": 0
+  },
+  "faithfulness": {
+   "values": [
+    0.9706,
+    1.0,
+    1.0
+   ],
+   "min": 0.9706,
+   "max": 1.0
+  },
+  "facts_stated": {
+   "values": [
+    25,
+    27,
+    31
+   ],
+   "min": 25,
+   "max": 31
+  }
+ },
+ "spread": {
+  "refused_status_changes_ids": [],
+  "top10_differs_questions": 24,
+  "answer_text_differs_questions": 19
+ },
+ "retrieval": {
+  "vector_top10": {
+   "single": {
+    "recall@3": {
+     "n": 14,
+     "sum": 6.0,
+     "mean": 0.4286,
+     "ci95": [
+      0.2143,
+      0.7143
+     ]
+    },
+    "recall@5": {
+     "n": 14,
+     "sum": 9.0,
+     "mean": 0.6429,
+     "ci95": [
+      0.3571,
+      0.8571
+     ]
+    },
+    "recall@10": {
+     "n": 14,
+     "sum": 13.0,
+     "mean": 0.9286,
+     "ci95": [
+      0.7857,
+      1.0
+     ]
+    },
+    "rr": {
+     "n": 14,
+     "sum": 6.0167,
+     "mean": 0.4298,
+     "ci95": [
+      0.2476,
+      0.6369
+     ]
+    }
+   },
+   "multi": {
+    "recall@3": {
+     "n": 5,
+     "sum": 2.5,
+     "mean": 0.5,
+     "ci95": [
+      0.4,
+      0.6
+     ]
+    },
+    "recall@5": {
+     "n": 5,
+     "sum": 3.3333,
+     "mean": 0.6667,
+     "ci95": [
+      0.4333,
+      0.9
+     ]
+    },
+    "recall@10": {
+     "n": 5,
+     "sum": 3.8333,
+     "mean": 0.7667,
+     "ci95": [
+      0.5,
+      1.0
+     ]
+    }
+   },
+   "finds": {
+    "found": 16,
+    "answerable": 19,
+    "ids": [
+     "G009",
+     "G011",
+     "G013",
+     "G014",
+     "G015",
+     "G018",
+     "G020",
+     "G021",
+     "G022",
+     "G024",
+     "G025",
+     "G026",
+     "G027",
+     "G030",
+     "G033",
+     "G035"
+    ],
+    "not_ids": [
+     "G019",
+     "G032",
+     "G036"
+    ]
+   }
+  },
+  "reranked_top10": {
+   "r1": {
+    "single": {
+     "recall@3": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@5": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@10": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "rr": {
+      "n": 14,
+      "sum": 11.1667,
+      "mean": 0.7976,
+      "ci95": [
+       0.6429,
+       0.9286
+      ]
+     }
+    },
+    "multi": {
+     "recall@3": {
+      "n": 5,
+      "sum": 2.6667,
+      "mean": 0.5333,
+      "ci95": [
+       0.3667,
+       0.7667
+      ]
+     },
+     "recall@5": {
+      "n": 5,
+      "sum": 3.0,
+      "mean": 0.6,
+      "ci95": [
+       0.4333,
+       0.8
+      ]
+     },
+     "recall@10": {
+      "n": 5,
+      "sum": 3.8333,
+      "mean": 0.7667,
+      "ci95": [
+       0.5,
+       1.0
+      ]
+     }
+    },
+    "finds": {
+     "found": 17,
+     "answerable": 19,
+     "ids": [
+      "G009",
+      "G011",
+      "G013",
+      "G014",
+      "G015",
+      "G018",
+      "G019",
+      "G020",
+      "G021",
+      "G022",
+      "G024",
+      "G025",
+      "G026",
+      "G027",
+      "G030",
+      "G033",
+      "G036"
+     ],
+     "not_ids": [
+      "G032",
+      "G035"
+     ]
+    }
+   },
+   "r2": {
+    "single": {
+     "recall@3": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@5": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@10": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "rr": {
+      "n": 14,
+      "sum": 11.6667,
+      "mean": 0.8333,
+      "ci95": [
+       0.6905,
+       0.9643
+      ]
+     }
+    },
+    "multi": {
+     "recall@3": {
+      "n": 5,
+      "sum": 3.0,
+      "mean": 0.6,
+      "ci95": [
+       0.4333,
+       0.8
+      ]
+     },
+     "recall@5": {
+      "n": 5,
+      "sum": 3.3333,
+      "mean": 0.6667,
+      "ci95": [
+       0.4333,
+       0.9
+      ]
+     },
+     "recall@10": {
+      "n": 5,
+      "sum": 4.3333,
+      "mean": 0.8667,
+      "ci95": [
+       0.6,
+       1.0
+      ]
+     }
+    },
+    "finds": {
+     "found": 18,
+     "answerable": 19,
+     "ids": [
+      "G009",
+      "G011",
+      "G013",
+      "G014",
+      "G015",
+      "G018",
+      "G019",
+      "G020",
+      "G021",
+      "G022",
+      "G024",
+      "G025",
+      "G026",
+      "G027",
+      "G030",
+      "G033",
+      "G035",
+      "G036"
+     ],
+     "not_ids": [
+      "G032"
+     ]
+    }
+   },
+   "r3": {
+    "single": {
+     "recall@3": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@5": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "recall@10": {
+      "n": 14,
+      "sum": 14.0,
+      "mean": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "rr": {
+      "n": 14,
+      "sum": 11.6667,
+      "mean": 0.8333,
+      "ci95": [
+       0.6905,
+       0.9643
+      ]
+     }
+    },
+    "multi": {
+     "recall@3": {
+      "n": 5,
+      "sum": 2.5,
+      "mean": 0.5,
+      "ci95": [
+       0.2,
+       0.8
+      ]
+     },
+     "recall@5": {
+      "n": 5,
+      "sum": 3.0,
+      "mean": 0.6,
+      "ci95": [
+       0.4333,
+       0.8
+      ]
+     },
+     "recall@10": {
+      "n": 5,
+      "sum": 3.8333,
+      "mean": 0.7667,
+      "ci95": [
+       0.5,
+       1.0
+      ]
+     }
+    },
+    "finds": {
+     "found": 17,
+     "answerable": 19,
+     "ids": [
+      "G009",
+      "G011",
+      "G013",
+      "G014",
+      "G015",
+      "G018",
+      "G019",
+      "G020",
+      "G021",
+      "G022",
+      "G024",
+      "G025",
+      "G026",
+      "G027",
+      "G030",
+      "G033",
+      "G036"
+     ],
+     "not_ids": [
+      "G032",
+      "G035"
+     ]
+    }
+   }
+  }
+ },
+ "rerank": {
+  "r1": {
+   "questions": 35,
+   "fallbacks": {
+    "bad_output": 0,
+    "model_error": 0,
+    "unavailable": 0
+   },
+   "unknown_labels": 0,
+   "repeated_labels": 0,
+   "pool_first10_is_k10": 35,
+   "latency_ms": {
+    "median": 0.1,
+    "max": 0.2
+   },
+   "tokens_in": {
+    "mean": 8523.6,
+    "max": 10355
+   }
+  },
+  "r2": {
+   "questions": 35,
+   "fallbacks": {
+    "bad_output": 0,
+    "model_error": 0,
+    "unavailable": 0
+   },
+   "unknown_labels": 0,
+   "repeated_labels": 0,
+   "pool_first10_is_k10": 35,
+   "latency_ms": {
+    "median": 0.1,
+    "max": 0.1
+   },
+   "tokens_in": {
+    "mean": 8523.6,
+    "max": 10355
+   }
+  },
+  "r3": {
+   "questions": 35,
+   "fallbacks": {
+    "bad_output": 0,
+    "model_error": 0,
+    "unavailable": 0
+   },
+   "unknown_labels": 0,
+   "repeated_labels": 0,
+   "pool_first10_is_k10": 35,
+   "latency_ms": {
+    "median": 0.1,
+    "max": 5890.8
+   },
+   "tokens_in": {
+    "mean": 8523.6,
+    "max": 10355
+   }
+  }
+ },
+ "judge_note": "checked by Claude only, not by a human",
+ "dev_side_by_side": [
+  {
+   "metric": "answer cites gold evidence",
+   "dev_old35_rerank": "14/19",
+   "test_mean": {
+    "n": 19,
+    "sum": 15.3333,
+    "mean": 0.807,
+    "ci95": [
+     0.6316,
+     0.9649
+    ]
+   },
+   "test_range": {
+    "values": [
+     15,
+     15,
+     16
+    ],
+    "min": 15,
+    "max": 16
+   }
+  },
+  {
+   "metric": "retrieval finds",
+   "dev_old35_rerank": "16/19",
+   "test_mean": {
+    "n": 19,
+    "sum": 17.3333,
+    "mean": 0.9123,
+    "ci95": [
+     0.7719,
+     1.0
+    ]
+   },
+   "test_range": {
+    "values": [
+     17,
+     18,
+     17
+    ],
+    "min": 17,
+    "max": 18
+   }
+  },
+  {
+   "metric": "refusal accuracy",
+   "dev_old35_rerank": 1.0,
+   "test_mean": {
+    "n": 35,
+    "sum": 35.0,
+    "mean": 1.0,
+    "ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "test_range": {
+    "values": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min": 1.0,
+    "max": 1.0
+   }
+  },
+  {
+   "metric": "false refusals",
+   "dev_old35_rerank": 0,
+   "test_mean": {
+    "n": 19,
+    "sum": 0.0,
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "test_range": {
+    "values": [
+     0,
+     0,
+     0
+    ],
+    "min": 0,
+    "max": 0
+   }
+  },
+  {
+   "metric": "unanswerable answered",
+   "dev_old35_rerank": 0,
+   "test_mean": {
+    "n": 16,
+    "sum": 0.0,
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "test_range": {
+    "values": [
+     0,
+     0,
+     0
+    ],
+    "min": 0,
+    "max": 0
+   }
+  },
+  {
+   "metric": "citation validity",
+   "dev_old35_rerank": 1.0,
+   "test_mean": null,
+   "test_range": {
+    "values": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "min": 1.0,
+    "max": 1.0
+   }
+  },
+  {
+   "metric": "fact coverage (checked by Claude only, not by a human)",
+   "dev_old35_rerank": {
+    "n": 19,
+    "sum": 13.6667,
+    "mean": 0.7193,
+    "ci95": [
+     0.5351,
+     0.886
+    ]
+   },
+   "test_mean": {
+    "n": 19,
+    "sum": 15.0556,
+    "mean": 0.7924,
+    "ci95": [
+     0.6637,
+     0.9123
+    ]
+   },
+   "test_range": {
+    "values": [
+     25,
+     27,
+     31
+    ],
+    "min": 25,
+    "max": 31
+   }
+  },
+  {
+   "metric": "faithfulness (checked by Claude only, not by a human)",
+   "dev_old35_rerank": {
+    "num": 39.0,
+    "den": 40.0,
+    "n_items": 19,
+    "value": 0.975,
+    "ci95": [
+     0.9211,
+     1.0
+    ]
+   },
+   "test_mean": null,
+   "test_range": {
+    "values": [
+     0.9706,
+     1.0,
+     1.0
+    ],
+    "min": 0.9706,
+    "max": 1.0
+   }
+  }
+ ]
+}
