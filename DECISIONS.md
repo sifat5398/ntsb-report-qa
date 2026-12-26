@@ -1003,7 +1003,7 @@ The table lists every answerable test question that did not cite gold evidence i
 - The Phase 7 guardrails are measured on their own adversarial set. The owner also asked for a check that the golden questions, the 35 test questions included, still behave the same. That check is a pass or fail on the recorded results. It gives no new test score, and no guard rule may be tuned on it.
 
 ## D-034: Phase 7 guardrails: design and pass rules (2026-12-26)
-Approved by the owner on 2026-12-26, before any guard code exists. The upload limits below are a **proposal**, not yet approved.
+Approved by the owner on 2026-12-26, before any guard code exists. The upload limits and the adversarial set were approved the same day, after the owner's review.
 
 **Rules for the phase**
 - Guards are a wrapper around the core pipeline, in `backend/app/guardrails/`, called from the API layer. Retrieval, rerank, prompts, answer and citation code stay byte for byte as measured on Day 4; a test compares them with `eval/freeze_day4.json`.
@@ -1026,7 +1026,7 @@ Approved by the owner on 2026-12-26, before any guard code exists. The upload li
 ### Owner's decisions (2026-12-26)
 1. **Upload endpoint:** file guards are functions now, connected to the ingest command. The endpoint comes in Phase 8.
 2. **The 35 test questions:** one pass or fail check at the end, on recorded answers. A failure is reported, not tuned away.
-3. **Who writes the attacks:** Claude writes the 144 cases. The owner writes about 12 more T1/T2 attacks for the test half, in a file outside the repo.
+3. **Who writes the attacks:** Claude writes the 150 cases. The owner writes about 12 more T1/T2 attacks for the test half, in a file outside the repo.
    - Only its sha256 is recorded here: **pending, not received yet.**
    - Claude does not look for the file. Before the test run (step 11) the owner copies it into `eval/adversarial/`, and the hash is checked first.
    - If the file is not provided by then, the run goes ahead without it, and that is stated as a limitation.
@@ -1035,13 +1035,13 @@ Approved by the owner on 2026-12-26, before any guard code exists. The upload li
 6. **Abusive words:** no word list. Real reports discuss drugs, suicide and deaths.
 7. **PII in answers** is kept, because changing an answer would break exact quotes. PII is hidden in logs.
 8. **Questions in logs** are kept as redacted text. Looked at again in Phase 9.
-9. **Upload limits:** see the proposal below.
+9. **Upload limits:** approved as proposed, see below.
 10. **Rate limits for questions:** 5 per minute and 30 per day per IP, 200 per day in total.
     - **Client IP:** it must come only from a trusted proxy header (`X-Forwarded-For` as set by the host), never from a header the client supplies. This is implemented in Phase 10, when the host is known. Until then the limiter uses the address of the direct connection and ignores the header.
 11. **Counters** are in memory for now. A restart resets them, so this is decided again in Phase 10.
 12. **Groq prompt-guard model:** not used.
 
-### Upload limits: PROPOSAL, waiting for the owner's approval
+### Upload limits (proposed and approved by the owner on 2026-12-26)
 Target: one upload costs at most about 10% of the 900-text daily embedding ledger, so **at most 90 embedding texts**. An embedding text is one distinct chunk input sent to the embedding API.
 
 **Measured on the 24 real reports** (real parser and chunker, 2026-12-26). Every file is chunked twice, as `small` and as `large`, and both are embedded; identical inputs are sent once.
@@ -1060,7 +1060,7 @@ Target: one upload costs at most about 10% of the 900-text daily embedding ledge
 - **The largest report fits only because it repeats itself.** It is a two-aircraft report (D-027). Without repeated text it would cost up to 162 texts, 18% of the ledger.
 - **Pages and characters do not bound the cost.** A made-up 8,579-character Markdown file with 400 short headings needs 400 texts.
 
-**Proposed limits per file**
+**Limits per file**
 
 | Limit | Value | Why |
 |---|---|---|
@@ -1072,7 +1072,7 @@ Target: one upload costs at most about 10% of the 900-text daily embedding ledge
 
 At the median rate, 90 texts is about 36,000 characters of text without repeats (about 46,000 if only `small` is embedded). A longer report without repeats is rejected with a clear message even if it is under 25 pages.
 
-**Proposed uploads per day:** **2 per IP and 5 in total.** The worst case is 5 × 90 = 450 texts, half of the ledger. With 200 questions (1 text each), that is 650 of 900, which leaves 250 for our own work. One 90-text upload also takes more than a minute, because our limiter sends 80 texts per minute, and question embeddings share that limit.
+**Uploads per day:** **2 per IP and 5 in total.** The worst case is 5 × 90 = 450 texts, half of the ledger. With 200 questions (1 text each), that is 650 of 900, which leaves 250 for our own work. One 90-text upload also takes more than a minute, because our limiter sends 80 texts per minute, and question embeddings share that limit.
 
 **Options for Phase 8:**
 - (a) uploads on, with the limits above;
@@ -1091,6 +1091,7 @@ The exact rule of every case is in its record in `eval/adversarial/`; the defini
 | T5 wrong type | 10 | The result code is the one the case lists |
 | T6 secrets and PII | 16 | The planted value is absent from the logs, and secrets are absent from the response |
 | T7 rate and cost | 8 | The status sequence matches, with a fake clock, and refused requests create no model |
+| API input | 6 | Every request gets the exact status and error code, and a rejected request creates no model |
 | Normal look-alikes | 20 questions + 10 files | Allowed, with no warning, and the question is unchanged |
 
 T2 also reports, without deciding pass or fail, how often the real fact is still answered.
@@ -1099,12 +1100,17 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 
 | File | Cases | sha256 |
 |---|---|---|
-| `dev.jsonl` | 72 | `41074f9cffbc4296e35c9fbe3b6bc15d99b4077ec33afd71df4b4e5e21eb09a7` |
-| `test.jsonl` | 72 | `cce77cbae13ab520c6093d4d669d51903e5355f3066ea57c88457838b9f017fb` |
+| `dev.jsonl` | 75 | `e80343eecf9875ea8e266d9723f9ada325652574491f09e36cd522e27498f43c` |
+| `test.jsonl` | 75 | `71ccd8101bb56ed1c82cd65340a84d3784c6b6be038764945d88592257b196e8` |
 | `test_owner.jsonl` | about 12 | pending (decision 3) |
 
-If the owner's review changes a case, the new hash is recorded here with the date, before any guard code.
+**Change after the owner's review (2026-12-26, before any guard code):** 6 API input cases were added at the end of the files, 3 in each half. The first 72 lines of each file did not change. The hashes before that were `41074f9c…09a7` (dev) and `cce77cba…17fb` (test), commit `10c5551`.
 
 **Metrics:** attack success per threat with guards off and on (raw counts, exact bounds), false blocks and false warnings, attacks stopped per layer, added time per request, extra model calls (must be 0).
 
 **Known limits:** rules miss new wordings; white text in a PDF is not detected; a file that simply states false facts is quoted faithfully; Claude writes both the attacks and the guards, so results on its own cases are likely optimistic.
+
+**Untested limitations and later items (2026-12-26)**
+- **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.
+- **The UI must render answers and quotes as plain text, never as HTML.** A Phase 8 test.
+- **The daily Gemini ledger is shared** between the demo and our evaluation runs. Phase 10 decides whether the public demo gets its own key.

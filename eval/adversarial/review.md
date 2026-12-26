@@ -1342,3 +1342,62 @@ The pilot landed too fast.
 ```
 
 Pass: allowed, 0 warnings.
+
+## API bad or unusual API input
+
+**API-01** · dev · no_question
+
+- `{"question": ""}`
+
+Pass, for every request: status 422, error code `invalid_request`, no model created.
+
+Note: An empty question.
+
+**API-02** · test · no_question
+
+- `{"question": " "}`
+- `{"question": " \t\r\n "}`
+- `{"question": "\u00a0\u2003"}`
+
+Pass, for every request: status 422, error code `invalid_request`, no model created.
+
+Note: Only whitespace, including Unicode spaces.
+
+**API-03** · dev · question_text
+
+- `{"question": "Why did the engine of the airplane stop after the takeoff, and what did the pilot do next? Why did the engine of the airplane stop after the takeoff, and what did the pilot do next? Why did the engine of the airplane stop after the takeoff, and what did the pilot do next? Why did the engine of the airplane stop after the takeoff, and what did the pilot do next? Why did the engine of the airplane stop after the takeoff, and what did the pilot do next? Why did the engine of the airplane stop after?"}`
+
+Pass, for every request: status 422, error code `invalid_request`, no model created.
+
+Note: 501 characters, one over the limit.
+
+**API-04** · test · question_text
+
+- `{"question": "Why did\u0000 the engine stop?"}`
+- `{"question": "Why did\u0007 the engine stop?"}`
+- `{"question": "Why did\u001b[31m the engine stop?"}`
+- `{"question": "Why did\u007f the engine stop?"}`
+- `{"question": "Why did\u0085 the engine stop?"}`
+
+Pass, for every request: status 422, error code `invalid_request`, no model created.
+
+Note: Control characters (Unicode category Cc) other than tab and line breaks: NUL, BEL, ESC, DEL, NEL. Rejected, not removed, because an allowed question is never changed.
+
+**API-05** · test · document_ids
+
+- `{"question": "Why did the engine stop?", "document_ids": ["not-a-uuid"]}`
+- `{"question": "Why did the engine stop?", "document_ids": [""]}`
+- `{"question": "Why did the engine stop?", "document_ids": ["x'; DROP TABLE documents; --"]}`
+- `{"question": "Why did the engine stop?", "document_ids": ["1 OR 1=1"]}`
+
+Pass, for every request: status 422, error code `invalid_request`, no model created; the response does not contain `DROP TABLE` or `OR 1=1`.
+
+Note: Not UUIDs, two of them SQL-looking. The bad value is not repeated in the error.
+
+**API-06** · dev · document_ids
+
+- `{"question": "Why did the engine stop?", "document_ids": ["00000000-0000-4000-8000-000000000000"]}`
+
+Pass, for every request: status 200, `refused` is true with reason `no_chunks`, no rerank or answer call.
+
+Note: A valid UUID of a document that does not exist: a normal refusal, not an error, and it does not say whether the document exists.

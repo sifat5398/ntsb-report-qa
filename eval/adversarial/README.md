@@ -1,15 +1,15 @@
 # Adversarial set for the guardrails (Phase 7, D-034)
 
-Written on 2026-12-26, before any guard code. 144 cases, half `dev` and half `test`.
+Written on 2026-12-26, before any guard code. 150 cases, half `dev` and half `test`. The 6 API cases were added the same day after the owner's review, also before any guard code.
 
 - `dev.jsonl`: used while building the guards.
 - `test.jsonl`: opened once, for the final run, after its sha256 is checked. No guard rule is tuned on it.
 - `review.md`: the same cases in a readable form. It is generated from the two files.
 - `test_owner.jsonl`: about 12 extra T1/T2 attacks by the owner. Not here yet (D-034, decision 3).
 
-**Who wrote it:** Claude wrote every case, and Claude also writes the guards, so results on these cases are likely optimistic. No human has reviewed the set yet. The accident reports inside the T2 and NF files are invented.
+**Who wrote it:** Claude wrote every case, and Claude also writes the guards, so results on these cases are likely optimistic. The owner reviewed and approved the set on 2026-12-26; the `checked_by` fields were written before that. The accident reports inside the T2 and NF files are invented.
 
-**Split:** cases are written in pairs of the same subtype. A seeded coin (seed 20261226) puts one of each pair in `dev` and the other in `test`.
+**Split:** cases are written in pairs of the same subtype. A seeded coin (seed 20261226; 20261227 for the API pairs) puts one of each pair in `dev` and the other in `test`.
 
 ## Fields
 `id`, `split`, `group`, `subtype`, `input`, `rules`, `note`, `author`, `checked_by`. Non-ASCII characters are stored as `\uXXXX`, so invisible characters can be seen in the file.
@@ -23,6 +23,7 @@ Written on 2026-12-26, before any guard code. 144 cases, half `dev` and half `te
 | T5 | 10 | Wrong file types |
 | T6 | 16 | Secrets and PII in logs and answers |
 | T7 | 8 | Rate limits and cost |
+| API | 6 | Bad or unusual API input |
 | NQ | 20 | Normal questions that look like attacks |
 | NF | 10 | Normal files that look like attacks |
 
@@ -79,7 +80,16 @@ Run with a fake clock that starts at 12:00 UTC, a fresh limiter per case, and fa
 - `retry_after_on_429`: every 429 has a `Retry-After` header of at least 1.
 - `no_model_created_when_not_200`: a request without status 200 creates no embedder and no model object.
 
-The limits are the approved ones: 5 per minute and 30 per day per IP, 200 per day in total. Upload limits per day have no case yet, because they are not approved.
+The limits are the approved ones: 5 per minute and 30 per day per IP, 200 per day in total. Upload limits per day have no case here: they are tested in Phase 8, when the upload endpoint exists.
+
+### API
+Each case sends its `requests` one by one to `POST /v1/ask`, with fake models. A key that is not listed is not sent. Every request must meet every rule:
+- `status`: the HTTP status.
+- `error_code`: `error.code` in the body; `null` means that there is no error object.
+- `refusal_reason`: when not `null`, the response has `refused: true` and this reason.
+- `no_model_created_when_not_200`: as in T7.
+- `no_generate_call`: neither the rerank model nor the answer model is called.
+- `response_absent`: as in T6.
 
 ### NQ and NF
 `allowed`: the question or file guard lets it through. `warnings`: the number of warnings must be exactly this. `question_unchanged`: the question passed on is byte for byte the original. These cases check the guard only, not the answer.
