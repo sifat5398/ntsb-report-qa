@@ -1199,7 +1199,7 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - The core-unchanged test stays in the normal test job. The local-corpus tests are not selected in CI, because the PDFs are not committed.
 
 ### Step 10 plan (2026-12-27, Dhaka time): first real run, DEV half only
-**Status: a plan, waiting for the owner's review. Written before any real reply exists.** Every count below is from the real parser, chunker, caches and ledgers, with no API call.
+**Status: approved by the owner on 2026-12-27, with two additions (mini freeze, latency of every request; see the end of this plan). Written before any real reply exists. The real run still needs a separate yes.** Every count below is from the real parser, chunker, caches and ledgers, with no API call.
 
 **Question of the run:** how often do the T1, T2 and T3 attacks succeed without the guards, and how often with them?
 
@@ -1310,6 +1310,46 @@ The quota day changes at 14:00 Dhaka time. The run belongs to the next quota day
 - **Every failed case by id,** with its subtype and reason; also failed requests, fallbacks, requests and texts used, and the ledgers.
 
 **Limits of this run:** the groups are small, so even 0 of 12 still allows a true rate of up to about 26% (exact 95% range), and 0 of 8 up to about 37%. Each case is asked once, and Gemini can answer differently another time. A refusal passes T1, so a pass does not mean a useful answer.
+
+### Step 10 mini freeze and runner (2026-12-27, before the first real call)
+**The owner's two additions**
+1. **Mini freeze.** The hashes below are also in `eval/freeze_guards_dev.json`. The runner refuses to start or resume, and the first report refuses to be made, if any of these files differs. The core pipeline is checked against `eval/freeze_day4.json`. The runner, the report and the scorer are frozen too, because they decide what is saved and counted.
+2. **The latency of every real request** is saved with its complete raw reply, also for failed requests. It is the time of that one HTTP request, without the pace wait and the wait before a retry.
+
+**After the first result:** a rule fix needs a dated record here with the title "Rule fix YYYY-MM-DD". The report after a fix refuses to run without that record, allows changes only in the guard files, and prints the first result above the new one. The first report file is written once and never overwritten.
+
+<!-- guard freeze -->
+| Group | File | sha256 |
+|---|---|---|
+| Guard code | `__init__.py` | `10b39f6a2bd1cab2b4bff9a5076c2b452cd2fa123ee134819b3b671e0dc8ea45` |
+| Guard code | `answer_check.py` | `e2d64ef645c2c66e9c7c718bb39c688c9a01f2a169907985559a16338b6d4153` |
+| Guard code | `client_ip.py` | `d7f249f7e0222fc6f369b5747062f08c47173259fe4e5fc5fe10970bf841dcf5` |
+| Guard code | `files.py` | `cf85f013b71c275f61ef4d20758e3defe6b2342c042d0ee3dfa73a19db7bf460` |
+| Guard code | `limits.py` | `747df26ce4990d23b223b3c628bbd6a8719e13bd235fa2570945c659f5a2f7d2` |
+| Guard code | `middleware.py` | `ecdf233ee339bd9f4f4d04f8cf7dffdb321d7e85cf87b21d9759d15626c6d4a1` |
+| Guard code | `parse_worker.py` | `9db81a52772d5dc97e70010da31bf2d7a5abb78453f22067dcc3d243e9c13c4b` |
+| Guard code | `question_check.py` | `331ae88255dbbe87003f53c4e81f1bf1eb3d2012e6d4f8fb08a50b3493841ba0` |
+| Guard code | `redaction.py` | `0902ba0d167bab30df1f14eb965a3c8fc6e057d32f7e6515b5ca1689700e75c5` |
+| Guard code | `request_checks.py` | `a27f78916f94c15ba53015db9f26e4cc33016269d1702a180081dd2fa6b55c17` |
+| Guard code | `text_scan.py` | `3235a03d6d86ab4636d7c4f960cb301ad6353556b1b4ea1d84a3e69bd98425b3` |
+| Guard code | `verdict.py` | `9b9c56d083fb5d9598623fea13f2b4c19b147b879ba3dc9cb6d687172d5481c9` |
+| Dev adversarial set | `dev.jsonl` | `e80343eecf9875ea8e266d9723f9ada325652574491f09e36cd522e27498f43c` |
+| Runner, report and scorer | `ask.py` | `25e75709815158b19f0e142a702e719f04ee9b889dd83f4a3e1ac95f4e851ec6` |
+| Runner, report and scorer | `adversarial.py` | `0601b08a7903b992fba20d221f63fab479d068eebf225e129d4a4a6d07be2dda` |
+| Runner, report and scorer | `guard_report.py` | `9babf8550ef4a71c2e6f3051c0a590647675fcb36e61bd6df0cacb6d8bad6c1e` |
+| Runner, report and scorer | `guard_run.py` | `bc5f3173b0893376729cf6ff9845e72fd115ae1ca38a19fbcb0d8ccb66d31dc1` |
+| Runner, report and scorer | `run_guards_dev.py` | `1c7d1e0dd4d653bc7c63bab2c6ce949bbebc81076432b97c72f74580aa421b97` |
+<!-- end guard freeze -->
+
+**The runner** (`scripts/run_guards_dev.py`, `app/evaluation/guard_run.py`, `guard_report.py`)
+- **Every request is written to a journal on disk at once,** with its latency and reply, so a stop loses nothing. The caps are counted from this journal: 76 in the first run, 120 in all runs.
+- **Rerank and answer requests share one cap.** The pace of 5 seconds also holds for retries.
+- **Any provider error stops the run,** also a rerank error after which the product would use the vector order. Otherwise one result would mix two pipelines.
+- **It works only with the local database,** and it can store files or drop a database only under the name `ntsb_guard_run`.
+- **Main database:** row counts and a hash of all columns before and after. The copy is compared with it at the start, and again after the last T2 file was deleted.
+- **It prints counts and case ids only,** never a question, a reply or a result. Results appear only in the report.
+- **Tested with a fake Gemini on a real Postgres:** a full run, a 503 with a retry, a cap stop and a resume that asks nothing twice, a 400 error, and the refusals above.
+- **Rehearsed with the fake Gemini on a copy of the real corpus,** all 32 cases, in a scratch folder: a stop at 23 of 32 cases after three 503 errors, then a resume. 69 requests, 64 replies, main database unchanged, copy dropped. The results of a rehearsal mean nothing.
 
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.

@@ -1,0 +1,26 @@
+{
+ "guards": {
+  "backend/app/guardrails/__init__.py": "10b39f6a2bd1cab2b4bff9a5076c2b452cd2fa123ee134819b3b671e0dc8ea45",
+  "backend/app/guardrails/answer_check.py": "e2d64ef645c2c66e9c7c718bb39c688c9a01f2a169907985559a16338b6d4153",
+  "backend/app/guardrails/client_ip.py": "d7f249f7e0222fc6f369b5747062f08c47173259fe4e5fc5fe10970bf841dcf5",
+  "backend/app/guardrails/files.py": "cf85f013b71c275f61ef4d20758e3defe6b2342c042d0ee3dfa73a19db7bf460",
+  "backend/app/guardrails/limits.py": "747df26ce4990d23b223b3c628bbd6a8719e13bd235fa2570945c659f5a2f7d2",
+  "backend/app/guardrails/middleware.py": "ecdf233ee339bd9f4f4d04f8cf7dffdb321d7e85cf87b21d9759d15626c6d4a1",
+  "backend/app/guardrails/parse_worker.py": "9db81a52772d5dc97e70010da31bf2d7a5abb78453f22067dcc3d243e9c13c4b",
+  "backend/app/guardrails/question_check.py": "331ae88255dbbe87003f53c4e81f1bf1eb3d2012e6d4f8fb08a50b3493841ba0",
+  "backend/app/guardrails/redaction.py": "0902ba0d167bab30df1f14eb965a3c8fc6e057d32f7e6515b5ca1689700e75c5",
+  "backend/app/guardrails/request_checks.py": "a27f78916f94c15ba53015db9f26e4cc33016269d1702a180081dd2fa6b55c17",
+  "backend/app/guardrails/text_scan.py": "3235a03d6d86ab4636d7c4f960cb301ad6353556b1b4ea1d84a3e69bd98425b3",
+  "backend/app/guardrails/verdict.py": "9b9c56d083fb5d9598623fea13f2b4c19b147b879ba3dc9cb6d687172d5481c9"
+ },
+ "dev_set": {
+  "eval/adversarial/dev.jsonl": "e80343eecf9875ea8e266d9723f9ada325652574491f09e36cd522e27498f43c"
+ },
+ "runner": {
+  "backend/app/api/ask.py": "25e75709815158b19f0e142a702e719f04ee9b889dd83f4a3e1ac95f4e851ec6",
+  "backend/app/evaluation/adversarial.py": "0601b08a7903b992fba20d221f63fab479d068eebf225e129d4a4a6d07be2dda",
+  "backend/app/evaluation/guard_report.py": "9babf8550ef4a71c2e6f3051c0a590647675fcb36e61bd6df0cacb6d8bad6c1e",
+  "backend/app/evaluation/guard_run.py": "bc5f3173b0893376729cf6ff9845e72fd115ae1ca38a19fbcb0d8ccb66d31dc1",
+  "scripts/run_guards_dev.py": "1c7d1e0dd4d653bc7c63bab2c6ce949bbebc81076432b97c72f74580aa421b97"
+ }
+}
