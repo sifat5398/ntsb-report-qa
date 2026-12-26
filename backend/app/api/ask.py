@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from collections.abc import Iterator
 from typing import Annotated, Literal
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.errors import request_id
@@ -27,10 +30,18 @@ from app.generation.answer import (
 from app.generation.cache import DEFAULT_RERANK_CACHE, AnswerCache
 from app.generation.factory import gemini_answer_model, gemini_rerank_model
 from app.generation.model import AnswerModel, ModelError
+from app.guardrails.answer_check import BLOCKED_ANSWER, BLOCKED_ANSWER_TEXT, check_result
+from app.guardrails.question_check import (
+    BLOCKED_QUESTION,
+    BLOCKED_QUESTION_TEXT,
+    check_question,
+)
+from app.guardrails.redaction import secret_values
 from app.guardrails.request_checks import check_document_ids, check_question_text, json_body
 from app.ingestion.store import Conn
 
 router = APIRouter(prefix="/v1")
+log = logging.getLogger("ntsb.guard")
 
 
 class AskRequest(BaseModel):
@@ -187,8 +198,45 @@ def to_response(rid: str, result: AnswerResult) -> AskResponse:
 
 
 def rerank_out(result: AnswerResult) -> RerankOut | None:
-    log = rerank_log(result.rerank)
-    return None if log is None else RerankOut.model_validate(log)
+    record = rerank_log(result.rerank)
+    return None if record is None else RerankOut.model_validate(record)
+
+
+class QuestionBlocked(Exception):
+    """The question guard said no. Not an error: the client gets a normal refusal."""
+
+    def __init__(self, body: AskRequest) -> None:
+        super().__init__(BLOCKED_QUESTION)
+        self.body = body
+
+
+async def blocked_question(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, QuestionBlocked)
+    body = exc.body
+    response = AskResponse(
+        request_id=request_id(request),
+        refused=True,
+        answer=BLOCKED_QUESTION_TEXT,
+        refusal_reason=BLOCKED_QUESTION,
+        claims=[],
+        citations=[],
+        retrieval=RetrievalOut(
+            strategy=body.strategy,
+            config=body.config,
+            k=body.k,
+            collapse=body.collapse,
+            top_similarity=None,
+            chunk_ids=[],
+            rerank=None,
+        ),
+        usage=UsageOut(model=None, cached=False, tokens_in=None, tokens_out=None, latency_ms={}),
+    )
+    return JSONResponse(response.model_dump(mode="json"))
+
+
+def install(app: FastAPI) -> None:
+    app.include_router(router)
+    app.add_exception_handler(QuestionBlocked, blocked_question)
 
 
 async def valid_body(request: Request) -> AskRequest:
@@ -196,6 +244,11 @@ async def valid_body(request: Request) -> AskRequest:
     body = await json_body(request, AskRequest)
     check_question_text(body.question)
     check_document_ids(body.document_ids, get_settings().ask_max_document_ids)
+    verdict = check_question(body.question)
+    if not verdict.allowed:
+        event = {"event": "question_blocked", "rules": verdict.rules, "question": body.question}
+        log.info(json.dumps(event))
+        raise QuestionBlocked(body)
     return body
 
 
@@ -231,4 +284,11 @@ def ask(
         rerank=body.rerank,
         rerank_model=rerank_model,
     )
-    return to_response(request_id(request), result)
+    response = to_response(request_id(request), result)
+    verdict = check_result(body.question, result, secret_values(get_settings()))
+    if verdict.allowed:
+        return response
+    # The content is in neither the response nor the log.
+    log.warning(json.dumps({"event": "answer_blocked", "rules": verdict.rules}))
+    refusal = {"refused": True, "answer": BLOCKED_ANSWER_TEXT, "refusal_reason": BLOCKED_ANSWER}
+    return response.model_copy(update=refusal | {"claims": [], "citations": []})

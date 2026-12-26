@@ -71,13 +71,16 @@ def _hide_phone(m: re.Match[str]) -> str:
 
 # Every repeat has a limit, so a long hostile text cannot make the search slow. A key can
 # be cut short in an error text, so a few characters after the prefix are enough.
-_PATTERNS: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...] = (
+_SECRETS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"AIza[\w-]{6,}|\bAQ\.[\w-]{20,}|gsk_\w{6,}"), "[REDACTED:key]"),
     (re.compile(r"\borg_[A-Za-z0-9]{6,}"), "[REDACTED:org]"),
     (
         re.compile(r"([A-Za-z][A-Za-z0-9+.-]{0,20}://[^\s/:@]{0,100}:)[^\s/]{1,200}@"),
         r"\1[REDACTED:password]@",
     ),
+)
+_PATTERNS: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...] = (
+    *_SECRETS,
     (
         re.compile(r"[\w.%+'-]{1,64}(?:@|%40)(?:[\w-]{1,63}\.){1,8}[^\W\d_]{2,24}"),
         "[REDACTED:email]",
@@ -103,6 +106,11 @@ def secret_values(settings: Settings) -> list[str]:
 
 
 # ---------------------------------------------------------------- redaction
+
+
+def has_secret(text: str, secrets: Iterable[str] = ()) -> bool:
+    """A key, a password or one of our own values. Not personal data."""
+    return any(s in text for s in secrets) or any(p.search(text) for p, _ in _SECRETS)
 
 
 def redact(text: str, secrets: Iterable[str] = ()) -> str:

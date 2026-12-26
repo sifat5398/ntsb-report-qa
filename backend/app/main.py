@@ -3,14 +3,13 @@
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import errors
-from app.api.ask import router as ask_router
+from app.api import ask, errors
 from app.guardrails import middleware
 
 app = FastAPI(title="NTSB RAG", version=__version__)
 middleware.install(app)  # inside errors.install, which sets the request id
 errors.install(app)
-app.include_router(ask_router)
+ask.install(app)
 
 
 @app.get("/healthz")

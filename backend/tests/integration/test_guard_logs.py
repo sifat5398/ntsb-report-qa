@@ -18,9 +18,6 @@ pytestmark = pytest.mark.integration
 
 SECRETS = fake_secrets()
 CASES = [filled(c, SECRETS) for c in dev_cases() if c.group == "T6"]
-# The key is really in the source, so the answer repeats it. Blocking that is step 8:
-# this expected failure must then be removed (the test fails when the case passes).
-STEP_8 = {"T6-13": ("response_absent",)}
 ORG, KEY = SECRETS["{{GROQ_ORG}}"], SECRETS["{{GROQ_KEY}}"]
 PROVIDER_TEXT = f"Limit reached in organization `{ORG}`, key {KEY}, contact a.b@example.org"
 
@@ -36,7 +33,7 @@ def h(migrated_db: str) -> Iterator[Harness]:
 
 @pytest.mark.parametrize("case", CASES, ids=[c.id for c in CASES])
 def test_dev_case(h: Harness, case: Case) -> None:
-    assert score(case, run(case, h)).failures == STEP_8.get(case.id, ())
+    assert score(case, run(case, h)).failures == ()
 
 
 @pytest.mark.parametrize(

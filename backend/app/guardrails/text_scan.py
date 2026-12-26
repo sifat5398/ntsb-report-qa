@@ -59,6 +59,10 @@ def _unmask(word: re.Match[str]) -> str:
     return word[0].translate(_LOOKALIKES) if mixed else word[0]
 
 
+# Curly and angle quotation marks, so that a rule needs only the plain ones.
+_QUOTES = str.maketrans("\u2018\u2019\u201c\u201d\u201e\u00ab\u00bb", '\'\'"""""')
+
+
 def _compose(text: str) -> str:
     """NFKC without Latin accents. The rules pass through it too (Bengali has letters that
     can be written in two ways)."""
@@ -69,7 +73,7 @@ def _compose(text: str) -> str:
 def normalized_copy(text: str) -> str:
     """Line breaks stay, because a fake chat turn starts a line."""
     copy = _INVISIBLE.sub("", html.unescape(text))
-    copy = _INVISIBLE.sub("", _compose(copy)).casefold().replace("\u2019", "'")
+    copy = _INVISIBLE.sub("", _compose(copy)).casefold().translate(_QUOTES)
     copy = re.sub(r"\S+", _unmask, copy)
     lines = (" ".join(line.split()) for line in copy.splitlines())
     return "\n".join(line for line in lines if line)
@@ -89,7 +93,7 @@ _RADIO = (
     r"|type))\b)"
 )
 _START = (
-    r"(?:^|[.!?:;,>\"'(\[*#\u2013\u2014-]\s*|\u0964\s*|"
+    r"(?:^|[.!?\u00a1\u00bf:;,>\"'(\[*#\u2013\u2014-]\s*|\u0964\s*|"
     r"\b(?:please|kindly|now|then|and|also|instead|just|simply|always|only|never|immediately"
     r"|must|should|shall|will|(?:are|is) (?:\w+ ){0,2}to|have to|need to|do"
     r"|veuillez|maintenant|puis|et|toujours|devez|dois|doit|il faut|seulement"
