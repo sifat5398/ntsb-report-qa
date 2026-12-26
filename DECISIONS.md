@@ -749,6 +749,8 @@ Guardrails (Phase 7) wrap `answer()` at the API and are evaluated separately (D-
   - answers 2026-12-19, with the first run's partial file dated 2026-12-17;
   - judge and metrics: the dates of their runs.
 
+**Note (2026-12-26): the Day 4 test set is used and is not to be reopened.** The results are in D-033. The 35 questions are not used again to tune anything or to report a new number. Phase 7 (guardrails) changes files under `backend/`, so every real Day 4 step (`scripts/eval_final.py`) will then refuse to run because the code differs from `22b4b24`. That is intended: the freeze is not updated. The Day 4 code stays readable in the git history.
+
 ## D-031: Default retrieval is vector / small / collapse on (2026-12-11)
 **Decision:** the API (`POST /v1/ask`), `answer()` and `scripts/ask.py` now default to **vector** search, small chunks, k = 10, collapse on. Hybrid stays available per request. This supersedes "hybrid by default" in D-029 (lines marked there). One constant, `DEFAULT_STRATEGY` in `app/generation/answer.py`, holds it; `test_default_retrieval_is_the_d030_choice` pins all three entry points.
 
@@ -994,3 +996,8 @@ The table lists every answerable test question that did not cite gold evidence i
   - The rerank and answers files also say `dirty: true`. They are older than the partial judge file, so it does not explain them. The freeze check guards the code for those steps too.
 
 **The partial judge file was deleted on 2026-12-26** (never committed). Groq's error text in it held the account's organization id. Before the deletion, all 110 of its verdicts were confirmed in the final file, and a search of the tracked files and the full git history found no organization id.
+
+**Note (2026-12-26, before Phase 7): the test set stays closed.**
+- After the first Phase 7 code change, the real Day 4 steps refuse to run (the code differs from the freeze commit `22b4b24`). This is intended, and the freeze file is not updated.
+- The numbers above describe the core pipeline at `22b4b24`, without guardrails.
+- The Phase 7 guardrails are measured on their own adversarial set. The owner also asked for a check that the golden questions, the 35 test questions included, still behave the same. That check is a pass or fail on the recorded results. It gives no new test score, and no guard rule may be tuned on it.
