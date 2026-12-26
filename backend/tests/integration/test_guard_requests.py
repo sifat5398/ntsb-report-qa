@@ -1,6 +1,7 @@
 """Request checks and rate limiting on the real app and a REAL Postgres, with fake models
 (D-034, step 4). The dev cases of the adversarial set, then the order of the checks."""
 
+import asyncio
 import json
 from collections.abc import Iterator
 
@@ -9,6 +10,7 @@ import pytest
 from corpus import embed_all, save_texts
 from fastapi.testclient import TestClient
 from guard_runner import QUESTION, Harness, run
+from starlette.types import Message
 
 from app.config import get_settings
 from app.embedding.base import Embedder
@@ -103,6 +105,33 @@ def test_the_question_reaches_the_model_unchanged(h: Harness) -> None:
     h.post(json.dumps({"question": question}).encode())
     ((_, prompt),) = h.answer.calls
     assert f"Question: {question}\n" in prompt
+
+
+@pytest.mark.parametrize("declared", [None, b"10", b"20000"])
+def test_the_body_is_not_read_past_the_limit(declared: bytes | None) -> None:
+    """The client sends 1,000 bytes at a time and never stops."""
+    reads, sent = 0, list[Message]()
+
+    async def receive() -> Message:
+        nonlocal reads
+        reads += 1
+        assert reads <= 17, "read on after the limit was passed"
+        return {"type": "http.request", "body": b" " * 1_000, "more_body": True}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    length = [] if declared is None else [(b"content-length", declared)]
+    scope = {
+        "type": "http", "method": "POST", "path": "/v1/ask", "raw_path": b"/v1/ask",
+        "query_string": b"", "headers": [(b"content-type", b"application/json"), *length],
+        "client": ("198.51.100.1", 50_000), "server": ("test", 80), "scheme": "http",
+        "http_version": "1.1", "root_path": "",
+    }  # fmt: skip
+    asyncio.run(app(scope, receive, send))
+    assert sent[0]["status"] == 413
+    # 17 x 1,000 is the first total over 16,384; a declared size over it needs no read.
+    assert reads == (0 if declared == b"20000" else 17)
 
 
 def test_a_body_without_content_length_is_limited_too(h: Harness) -> None:
