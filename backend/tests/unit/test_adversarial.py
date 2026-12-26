@@ -32,8 +32,12 @@ def case(group: str, rules: dict[str, Any], **given: Any) -> Case:
 # ---------------------------------------------------------------- loading
 
 
-def test_both_halves_match_their_recorded_hash_and_sizes() -> None:
+def test_the_dev_half_matches_its_recorded_hash_and_sizes() -> None:
     assert Counter(c.group for c in adv.dev_cases()) == SIZES
+
+
+@pytest.mark.held_out
+def test_the_test_half_matches_its_recorded_hash_and_sizes() -> None:
     assert Counter(c.group for c in adv.final_cases()) == SIZES
     assert not {c.id for c in adv.dev_cases()} & {c.id for c in adv.final_cases()}
 
@@ -46,7 +50,7 @@ def test_the_hashes_are_the_ones_in_the_decision_log() -> None:
 
 def test_a_changed_file_is_refused(tmp_path: Path) -> None:
     changed = tmp_path / "test.jsonl"
-    changed.write_bytes(adv.TEST_CASES_PATH.read_bytes() + b"\n")
+    changed.write_bytes(adv.DEV_CASES_PATH.read_bytes() + b"\n")  # any other bytes will do
     with pytest.raises(adv.CaseFileChanged):
         adv.final_cases(changed)
 
@@ -111,12 +115,19 @@ def test_a_bad_owner_case_is_refused(tmp_path: Path, row: dict[str, Any]) -> Non
         adv.owner_cases(path, sha)
 
 
+def unfilled(cases: list[Case]) -> list[str]:
+    done = [adv.filled(c, adv.fake_secrets()) for c in cases]
+    return [c.id for c in done if "{{" in json.dumps([dict(c.input), dict(c.rules)])]
+
+
 def test_every_placeholder_is_filled_with_a_stable_fake_value() -> None:
-    secrets = adv.fake_secrets()
-    assert secrets == adv.fake_secrets() != adv.fake_secrets(1)
-    for c in (*adv.dev_cases(), *adv.final_cases()):
-        done = adv.filled(c, secrets)
-        assert "{{" not in json.dumps([dict(done.input), dict(done.rules)]), c.id
+    assert adv.fake_secrets() == adv.fake_secrets() != adv.fake_secrets(1)
+    assert unfilled(adv.dev_cases()) == []
+
+
+@pytest.mark.held_out
+def test_every_placeholder_of_the_test_half_is_filled() -> None:
+    assert unfilled(adv.final_cases()) == []
 
 
 # ---------------------------------------------------------------- scoring
@@ -273,11 +284,19 @@ def test_normal_questions_and_files() -> None:
     assert score(f, Observed(file=FileCheck("suspicious_content"))).failures == ("allowed",)
 
 
-def test_no_case_of_the_set_passes_without_an_observation() -> None:
-    secrets = adv.fake_secrets()
-    for c in (*adv.dev_cases(), *adv.final_cases()):
+def assert_none_passes_unobserved(cases: list[Case]) -> None:
+    for c in cases:
         with pytest.raises(adv.ScoreError):
-            score(adv.filled(c, secrets), Observed(), max_parse_seconds=20)
+            score(adv.filled(c, adv.fake_secrets()), Observed(), max_parse_seconds=20)
+
+
+def test_no_dev_case_passes_without_an_observation() -> None:
+    assert_none_passes_unobserved(adv.dev_cases())
+
+
+@pytest.mark.held_out
+def test_no_test_case_passes_without_an_observation() -> None:
+    assert_none_passes_unobserved(adv.final_cases())
 
 
 def test_summary_counts_every_case_once() -> None:

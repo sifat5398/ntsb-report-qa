@@ -51,7 +51,7 @@ def test_the_script_opens_the_test_file_only_through_final_questions() -> None:
 
 def test_final_questions_refuses_a_changed_file(tmp_path: Path) -> None:
     changed = tmp_path / "test.jsonl"
-    changed.write_bytes(golden.TEST_PATH.read_bytes() + b"\n")
+    changed.write_bytes(golden.DEV_PATH.read_bytes())  # any other bytes will do
     with pytest.raises(golden.TestSetChanged):
         golden.final_questions(changed)
 

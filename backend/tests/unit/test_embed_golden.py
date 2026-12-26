@@ -22,7 +22,6 @@ from app.evaluation.embed_golden import (
 )
 from app.evaluation.golden import (
     DEV_PATH,
-    TEST_PATH,
     TEST_SHA256,
     GoldenFormatError,
     GoldenQuestion,
@@ -30,7 +29,6 @@ from app.evaluation.golden import (
     dumps,
     file_sha256,
     final_questions,
-    read_jsonl,
     tuning_questions,
 )
 
@@ -122,10 +120,13 @@ def test_the_cap_stops_and_keeps_what_was_received(cache: EmbeddingCache) -> Non
 
 
 def test_tuning_reads_dev_only() -> None:
-    dev_ids = {x.id for x in tuning_questions()}
-    test_ids = {x.id for x in read_jsonl(TEST_PATH)}
-    assert dev_ids and not dev_ids & test_ids
     assert {x.split for x in tuning_questions()} == {"dev"}
+
+
+@pytest.mark.held_out
+def test_no_question_is_in_both_splits() -> None:
+    dev_ids = {x.id for x in tuning_questions()}
+    assert dev_ids and not dev_ids & {x.id for x in final_questions()}
 
 
 def test_tuning_refuses_a_file_with_test_questions(tmp_path: Path) -> None:
@@ -136,15 +137,20 @@ def test_tuning_refuses_a_file_with_test_questions(tmp_path: Path) -> None:
 
 
 def test_the_test_split_opens_only_if_frozen(tmp_path: Path) -> None:
-    assert len(final_questions()) == 35  # the committed file is the frozen one
-    edited = tmp_path / "test.jsonl"
-    edited.write_bytes(TEST_PATH.read_bytes().replace(b"?", b"??", 1))
+    path = tmp_path / "test.jsonl"
+    path.write_text(dumps([q("G001", "test")]), encoding="utf-8")
+    assert [x.id for x in final_questions(path, file_sha256(path))] == ["G001"]
     with pytest.raises(TestSetChanged, match="D-030"):
-        final_questions(edited)
+        final_questions(path)
+
+
+@pytest.mark.held_out
+def test_the_committed_test_split_is_the_frozen_one() -> None:
+    assert len(final_questions()) == 35
 
 
 def test_the_frozen_hash_is_the_one_recorded_in_d030() -> None:
-    assert file_sha256(TEST_PATH) == TEST_SHA256
+    # The file itself is hashed in test_held_out.py.
     decisions = (ROOT / "DECISIONS.md").read_text(encoding="utf-8")
     assert f"**2026-12-10, current hash:** `{TEST_SHA256}`" in decisions
     assert DEV_PATH.exists()

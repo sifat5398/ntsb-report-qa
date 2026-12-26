@@ -33,10 +33,13 @@ packages = ["app"]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 # netguard: no network except localhost and no real API key, in EVERY test run (D-025)
-addopts = "-ra -m 'not integration and not corpus' -p netguard -p pytester"
+# heldout: no test opens the held-out test sets, in EVERY test run (D-034, step 9)
+addopts = "-ra -m 'not integration and not corpus and not held_out and not eval_smoke' -p netguard -p heldout -p pytester"
 markers = [
   "integration: needs a real Postgres with pgvector (set TEST_DATABASE_URL)",
   "corpus: needs the real samples, data/corpus/manifest.csv and the embedding cache (local files, no network)",
+  "eval_smoke: the CI eval job: guards on the dev halves and the saved dev answers (needs Postgres, no model call)",
+  "held_out: opens a held-out test set; local only, refused when CI is set",
 ]
 
 [tool.ruff]
