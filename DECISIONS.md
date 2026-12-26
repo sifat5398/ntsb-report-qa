@@ -49,7 +49,7 @@ Project "ecommerce", Free tier, 28-day view. Format: requests/min, tokens/min, r
 
 ## D-010: Groq free limits read from the owner's console (2026-12-04)
 Format: requests/min, requests/day, tokens/min, tokens/day (chat models only).
-- openai/gpt-oss-120b: 30 / 1K / 8K / 200K
+- openai/gpt-oss-120b: 30 / ~~1K~~ **100** / 8K / 200K (**corrected 2026-12-26:** 100 requests/day, source: Groq error text, 2026-12-24: "requests per day (RPD): Limit 100, Used 100". The other models below were not re-checked.)
 - openai/gpt-oss-20b: 30 / 1K / 8K / 200K
 - qwen/qwen3.8-27b: 30 / 1K / 8K / 200K
 - openai/gpt-oss-safeguard-20b: 3 / 1K / 2K / 200K
@@ -590,7 +590,7 @@ Approved by the owner on 2026-12-11. Nothing below may change after a number exi
    - *Expected-fact coverage:* per answerable question, the share of its `expected_facts` the answer text supports, decided by the Groq judge; a refused answerable question scores 0. Reported as the mean over questions and as a count out of 41 (21 unseen).
    - *Claim faithfulness:* the judge sees each claim with the full text of the chunks it cites and labels it supported (S), partly (P) or not supported (U). Faithfulness = S claims / all claims in answered results. Answers refused by the system have no claims and are counted separately.
 4. **Rule for k (written before any number exists).** Choose **k = 20 only if, on all dev, it covers at least 3 more expected facts (out of 41) than k = 10, AND has no more false refusals, AND no more invalid citations.** Otherwise k = 10; ties and +1 / +2 go to k = 10. Fact coverage rests on the judge, so: **if no human labels exist, or the judge-vs-human Cohen's kappa on S vs not-S is below 0.6, the k decision does not rest on the judge and k stays 10**, and the result says so. Faithfulness and refusal accuracy are reported but do not decide k.
-5. **Groq judge** (`openai/gpt-oss-120b`; 30 RPM, 1K RPD, 8K TPM, 200K TPD). One faithfulness call per answered result (all its claims), one fact call per answered answerable question: about 90 calls. Estimated 1.8-2K tokens per faithfulness call (reasoning tokens count) and 1.2K per fact call: about 145K tokens in total. **Hard stop: 150K tokens/day in a local ledger**; a stop resumes the next day from the cache. Paced by tokens per minute (8K): about 4 calls/min, about 25 min. Judge replies are cached on disk (key: model, settings, prompt). **A 3-call probe comes before the first real judge call** (real token counts incl. reasoning, JSON schema, rate-limit headers); the owner approves the probe and every other Groq call first.
+5. **Groq judge** (`openai/gpt-oss-120b`; 30 RPM, ~~1K~~ 100 RPD (corrected 2026-12-26, source: Groq error text, 2026-12-24), 8K TPM, 200K TPD). One faithfulness call per answered result (all its claims), one fact call per answered answerable question: about 90 calls. Estimated 1.8-2K tokens per faithfulness call (reasoning tokens count) and 1.2K per fact call: about 145K tokens in total. **Hard stop: 150K tokens/day in a local ledger**; a stop resumes the next day from the cache. Paced by tokens per minute (8K): about 4 calls/min, about 25 min. Judge replies are cached on disk (key: model, settings, prompt). **A 3-call probe comes before the first real judge call** (real token counts incl. reasoning, JSON schema, rate-limit headers); the owner approves the probe and every other Groq call first.
 6. **Human labels.** 45 claims, a seeded random sample (seed 20261210) of distinct judged claims, about half per arm; all claims if fewer than 45. The judge's verdict is hidden. File `eval/labels/dev_claims_<date>.csv`, columns `id, question, claim, cited_quote, source_text, label, note`; label S / P / U. Agreement: percent agreement and Cohen's kappa on S vs not-S, disagreements listed. **If no human labels are made, every table and the write-up say "claim faithfulness: judge not validated by a human".**
 7. **Cache, ledger, caps.** The answer cache key includes the prompt: reruns are free, the two arms never share entries, cache hits do not count in the ledger. Every HTTP attempt counts in the 450/day answer ledger. **Hard cap: answer HTTP calls per run = uncached + 3 retry slack (73 at most)**; retries count. A cap, budget or 429 stop exits with 2 and is reported before any rerun. A dry run (no calls) prints cached vs new calls, ledger used / left and the cap.
 8. **Untouched.** `test.jsonl` is not opened (the loaders and the source check cover the new scripts). Retrieval defaults stay as in D-031. **No refusal threshold (layer (a)) is set in this step.** For later: the useful range from the top-cosine table (small) is **0.54 to 0.6265**: every off-topic question is below 0.54 and the lowest answerable is 0.6265. The 12 in-domain unanswerable questions cannot be separated from answerable ones by cosine.
@@ -896,3 +896,101 @@ Ties go to the simpler system. Each candidate has **one setting, written here be
 **Guardrails (Phase 7)** wrap this core pipeline at the API. They are input and output checks around `answer()`, and they do not change retrieval, rerank or the answer prompt. They are evaluated separately, on their own adversarial set. The Day 4 test run calls `answer()` directly at the freeze commit, so guardrails do not change what it measures.
 
 **Unchanged:** the test hash `1c39717b…30c0`, D-031's retrieval settings, the answer model and prompt, and the quote rules.
+
+## D-033: Day 4 final test results (2026-12-26)
+**The test set is now used. There is no tuning on it. Any later change to the pipeline must be evaluated on a new set.** These 35 questions can no longer give an unbiased number for a changed system.
+
+This is the one final run pre-registered in D-030 (Day 4), on the D-032 pipeline (vector top 50 → rerank → top 10 → answer), frozen at `22b4b24`. The metrics step ran once.
+
+**Files** (all in `eval/results/`)
+- Metrics: `answer_metrics_test_2026-12-26.json`.
+- Inputs: `final_rerank_test_2026-12-16.json`, `answers_test_2026-12-19.json`, `judge_final_2026-12-26.json`, `answers_rerank_dev_2026-12-15.json`.
+- Run logs: the three `runlog_*.json` files.
+
+### Numbers exactly as printed
+The rerank `latency_ms` values in this output are **not real latencies** (see the limitations).
+```
+Freeze: OK (commit 22b4b24256c4, eval/freeze_day4.json, code unchanged).
+Test: 35 questions, 19 answerable, 37 expected facts; 3 repeats.
+  r1: cites gold 15/19; finds 17/19; refusal accuracy 35.0/35; false refusals []; unanswerable answered []; invalid citations 0 of 35
+  r2: cites gold 15/19; finds 18/19; refusal accuracy 35.0/35; false refusals []; unanswerable answered []; invalid citations 0 of 37
+  r3: cites gold 16/19; finds 17/19; refusal accuracy 35.0/35; false refusals []; unanswerable answered []; invalid citations 0 of 39
+  mean over repeats (per-question means, bootstrap over questions):
+    cites_gold: 0.807 [0.6316, 0.9649]
+    retrieval_finds: 0.9123 [0.7719, 1.0]
+    refusal_accuracy: 1.0 [1.0, 1.0]
+    false_refusal_rate: 0.0 [0.0, 0.0]
+    unanswerable_answered_rate: 0.0 [0.0, 0.0]
+    fact_coverage: 0.7924 [0.6637, 0.9123]
+  spread: {'refused_status_changes_ids': [], 'top10_differs_questions': 24, 'answer_text_differs_questions': 19}
+  rerank: {'r1': {'questions': 35, 'fallbacks': {'bad_output': 0, 'model_error': 0, 'unavailable': 0}, 'unknown_labels': 0, 'repeated_labels': 0, 'pool_first10_is_k10': 35, 'latency_ms': {'median': 0.1, 'max': 0.2}, 'tokens_in': {'mean': 8523.6, 'max': 10355}}, 'r2': {'questions': 35, 'fallbacks': {'bad_output': 0, 'model_error': 0, 'unavailable': 0}, 'unknown_labels': 0, 'repeated_labels': 0, 'pool_first10_is_k10': 35, 'latency_ms': {'median': 0.1, 'max': 0.1}, 'tokens_in': {'mean': 8523.6, 'max': 10355}}, 'r3': {'questions': 35, 'fallbacks': {'bad_output': 0, 'model_error': 0, 'unavailable': 0}, 'unknown_labels': 0, 'repeated_labels': 0, 'pool_first10_is_k10': 35, 'latency_ms': {'median': 0.1, 'max': 5890.8}, 'tokens_in': {'mean': 8523.6, 'max': 10355}}}
+  dev old35 (rerank, 1 run) | test mean [95% CI] | test min-max:
+    answer cites gold evidence: 14/19 | 0.807 [0.6316, 0.9649] | 15-16
+    retrieval finds: 16/19 | 0.9123 [0.7719, 1.0] | 17-18
+    refusal accuracy: 1.0 | 1.0 [1.0, 1.0] | 1.0-1.0
+    false refusals: 0 | 0.0 [0.0, 0.0] | 0-0
+    unanswerable answered: 0 | 0.0 [0.0, 0.0] | 0-0
+    citation validity: 1.0 | - | 1.0-1.0
+    fact coverage (checked by Claude only, not by a human): 0.7193 [0.5351, 0.886] | 0.7924 [0.6637, 0.9123] | 25-31
+    faithfulness (checked by Claude only, not by a human): 0.975 | - | 0.9706-1.0
+
+Wrote eval/results/answer_metrics_test_2026-12-26.json
+```
+
+### Dev vs test
+Dev is the old 35 questions with rerank, one run. Test is the mean of 3 repeats.
+
+| Metric | Dev old 35 | Test mean [95% CI] | Test min–max |
+|---|---|---|---|
+| **Answer cites gold evidence (primary)** | 14/19 | 0.807 [0.6316, 0.9649] | 15–16 of 19 |
+| Retrieval finds | 16/19 | 0.9123 [0.7719, 1.0] | 17–18 of 19 |
+| Refusal accuracy | 1.0 | 1.0 [1.0, 1.0] | 1.0–1.0 |
+| False refusals | 0 | 0.0 [0.0, 0.0] | 0–0 of 19 |
+| Unanswerable answered | 0 | 0.0 [0.0, 0.0] | 0–0 of 16 |
+| Citation validity | 1.0 | - | 1.0–1.0 |
+| Fact coverage (checked by Claude only, not by a human) | 0.7193 [0.5351, 0.886] | 0.7924 [0.6637, 0.9123] | 25–31 of 37 facts stated (a count, not a coverage rate) |
+| Faithfulness (checked by Claude only, not by a human) | 0.975 | - | 0.9706–1.0 |
+
+A bootstrap interval of [1.0, 1.0] or [0.0, 0.0] does not mean certainty: resampling identical values always gives the same value. Use the exact bounds in the limitations.
+
+### Judge counts: tasks and verdicts
+- A **task** is one judge call about one answered question. There are two kinds: a *faith* task checks all claims of one answer against their cited sources, and a *facts* task checks all expected facts of one question against the answer.
+- A **claim** is one cited statement inside an answer. One faith task holds one or more claims and returns one verdict per claim. One facts task returns one verdict per expected fact.
+
+| Set | Answered questions | Faith tasks | Facts tasks | Tasks | Claim verdicts (supported + partly + unsupported) | Fact verdicts (stated + not stated) |
+|---|---|---|---|---|---|---|
+| Test r1 | 19 | 19 | 19 | 38 | 34 (33 + 1 + 0) | 37 (25 + 12) |
+| Test r2 | 19 | 19 | 19 | 38 | 36 (36 + 0 + 0) | 37 (27 + 10) |
+| Test r3 | 19 | 19 | 19 | 38 | 34 (34 + 0 + 0) | 37 (31 + 6) |
+| **Test total** | 57 | 57 | 57 | **114** | **104** (103 + 1 + 0) | **111** (83 + 28) |
+| **Dev old 35** | 19 | 19 | 19 | **38** | **40** (39 + 0 + 1) | **41** (27 + 14) |
+
+So 38 dev tasks give 40 claim verdicts because only 19 of those tasks are faith tasks, and those 19 answers contain 40 claims. The two counts measure different things and are both correct. Refused questions have no tasks.
+
+### Missed questions (descriptive only)
+The table lists every answerable test question that did not cite gold evidence in at least one repeat: 4 of 19. The other 15 cited gold in 3 of 3 repeats. No cause was investigated.
+
+| Id | Type | Repeats missed | Gold evidence in the reranked top 10 | What the missed answers cited | Expected facts stated in the missed repeats (AI judge) |
+|---|---|---|---|---|---|
+| G011 | single | 3 of 3 | yes, 3 of 3 (rank 3) | other chunks of the correct report | all: 2/2, 2/2, 2/2 |
+| G019 | single | 3 of 3 | yes, 3 of 3 (rank 2) | another chunk of the correct report | all: 2/2, 2/2, 2/2 |
+| G022 | single | 3 of 3 | yes, 3 of 3 (rank 3) | another chunk of the correct report | all: 1/1, 1/1, 1/1 |
+| G032 | multi | 2 of 3 (r1, r2) | in part, 3 of 3: 1 of 3 reports, so "finds" is no | other chunks of the 3 correct reports | none: 0/3, 0/3 |
+
+- **How a miss is counted:** no shown citation points to a chunk that holds at least half of a gold quote's characters. A citation to another passage that says the same thing counts as a miss.
+- **G032:** in r1 and r2 the answer named all 3 expected accidents as test or maintenance flights, but the judge marked none of the detailed facts as stated. In r3 it cited gold for 1 of 3 reports, which is enough for this metric, and the judge marked 2 of 3 facts as stated.
+- **G035 is not in the table.** "Finds" is no for it in r1 and r3, because a multi-report question needs every report in the top 10. It cited gold for one of its two reports in 3 of 3 repeats, and the metric needs only one.
+
+### Limitations
+- **No no-rerank arm on test.** The rerank gain on test is unmeasured; the only rerank comparison is on dev (D-032).
+- **Small sets.** 19 answerable and 16 unanswerable questions, so the intervals are wide.
+- **Zero errors is not a zero rate.** The exact one-sided 95% upper bounds, with the question as the unit, are about **17%** for unanswerable answered (0 of 16) and about **15%** for false refusals (0 of 19).
+- **Repeats are not independent questions.** The 3 repeats show run-to-run variation. They do not make the sample 57 or 105.
+- **AI-only golden labels.** Claude wrote the questions, the gold quotes and the expected facts; there is no human review.
+- **The judge is not validated by a human.** Fact coverage and faithfulness are descriptive only.
+- **Same 24 reports for dev and test.** The test measures new questions on known reports, not new reports.
+- **Rerank latency comes from the run log:** median 2,165.6 ms and max 15,811.8 ms over the real calls, including waits for HTTP 503 retries. The metrics file mostly holds cache-lookup times (D-030 note of 2026-12-24).
+- **`dirty: true` in the judge and metrics files.** The flag is set by any uncommitted or untracked file. At the metrics step, the only one was the untracked partial judge file `judge_final_2026-12-24.json`; the same file was already there at the judge step. The freeze check passed at both steps, so the code was the frozen code.
+  - The rerank and answers files also say `dirty: true`. They are older than the partial judge file, so it does not explain them. The freeze check guards the code for those steps too.
+
+**The partial judge file was deleted on 2026-12-26** (never committed). Groq's error text in it held the account's organization id. Before the deletion, all 110 of its verdicts were confirmed in the final file, and a search of the tracked files and the full git history found no organization id.

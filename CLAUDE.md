@@ -35,7 +35,7 @@ Read `docs/DESIGN.md` (system design) and `DECISIONS.md` (decision log) before b
 ## Free-tier limits (read from the owner's dashboards on 2026-12-03/04)
 - Gemini Embedding: 100/min, 30K tokens/min, **1K/day**, and the per-minute and daily limits count **TEXTS**, every text inside a batch (measured 2026-12-07 on the Rate Limit page: RPD 261/1K for about 245 new texts). HTTP calls are counted separately (the "Total requests" chart); batching saves calls, NOT quota. Our limiter: 80 texts/min and 25K estimated tokens/min; daily budget 900 texts, kept in `data/cache/usage.sqlite`. Responses have no token counts (measured 4.2 to 4.4 chars/token; the limiter safely assumes 3). See D-020, D-025.
 - Gemini 3.5 / 3.1 Flash Lite: 15 req/min, 250K tokens/min, **500 req/day** (answer model candidate).
-- Groq `openai/gpt-oss-120b`: 30 req/min, 1K req/day, 8K tokens/min, **200K tokens/day** (judge model; must be a different provider from the answer model).
+- Groq `openai/gpt-oss-120b`: 30 req/min, **100 req/day** (corrected from 1K; source: Groq error text, 2026-12-24), 8K tokens/min, **200K tokens/day** (judge model; must be a different provider from the answer model).
 - OpenRouter free models: about 50 req/day, fallback only.
 - Supabase free: 500 MB DB, pauses after 1 week of inactivity.
 - All model calls in evaluation must be **cached on disk** so runs are repeatable and free.
