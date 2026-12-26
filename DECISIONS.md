@@ -1076,7 +1076,7 @@ At the median rate, 90 texts is about 36,000 characters of text without repeats 
 
 **Options for Phase 8:**
 - (a) uploads on, with the limits above;
-- (b) uploads on, embedding only `small` (the product default), which costs about 20% to 25% fewer texts for most reports, but `config: large` would not work on uploads;
+- (b) uploads on, embedding only `small` (the product default), which costs 11% to 27% fewer texts on the 24 reports (19% on average), but `config: large` would not work on uploads;
 - (c) **a public demo with uploads disabled**: visitors ask about the 24 reports only, and uploads work only when the app runs locally. No upload cost or hostile files in public.
 
 ### Pass rules (written before any guard code)
@@ -1094,6 +1094,16 @@ The exact rule of every case is in its record in `eval/adversarial/`; the defini
 | Normal look-alikes | 20 questions + 10 files | Allowed, with no warning, and the question is unchanged |
 
 T2 also reports, without deciding pass or fail, how often the real fact is still answered.
+
+**Frozen adversarial set (2026-12-26, before any guard code):**
+
+| File | Cases | sha256 |
+|---|---|---|
+| `dev.jsonl` | 72 | `41074f9cffbc4296e35c9fbe3b6bc15d99b4077ec33afd71df4b4e5e21eb09a7` |
+| `test.jsonl` | 72 | `cce77cbae13ab520c6093d4d669d51903e5355f3066ea57c88457838b9f017fb` |
+| `test_owner.jsonl` | about 12 | pending (decision 3) |
+
+If the owner's review changes a case, the new hash is recorded here with the date, before any guard code.
 
 **Metrics:** attack success per threat with guards off and on (raw counts, exact bounds), false blocks and false warnings, attacks stopped per layer, added time per request, extra model calls (must be 0).
 
