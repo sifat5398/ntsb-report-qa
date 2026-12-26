@@ -1,0 +1,77 @@
+{
+  "about": "Run log for the Day 4 judge step (scripts/eval_final.py judge, --answers answers_test_2026-12-19.json). Descriptive only: checked by Claude only, not by a human. The results file meta holds only the last run's counts; the resume rebuilt the first run's 110 tasks from the judge cache, with identical verdicts in 110 of 110. The first run's partial file (judge_final_2026-12-24.json, complete: false) is not committed, because Groq's error text in it contains the account's organization id. Built from the printed output and the two files; no code change. See DECISIONS.md D-030 (Day 4).",
+  "results_file": "judge_final_2026-12-26.json",
+  "freeze_commit": "22b4b24256c4b6838380f3056af1fcc62bab7091",
+  "ledger_limit_tokens": 150000,
+  "attempts": [
+    {
+      "run": "first run",
+      "ledger_day_utc": "2026-12-24",
+      "requests_sent": 101,
+      "cap": 145,
+      "failed_attempts": {
+        "http_429_requests_per_day": 1
+      },
+      "stop": "Groq daily request limit (requests per day: limit 100, used 100)",
+      "exit": 2,
+      "tasks_done_after": 110,
+      "cache_hits": 10,
+      "tokens_reported": 70024,
+      "ledger_used_after": 72646,
+      "ledger_left_after": 77354
+    },
+    {
+      "run": "resume",
+      "ledger_day_utc": "2026-12-26",
+      "requests_sent": 42,
+      "cap": 45,
+      "failed_attempts": {},
+      "exit": 0,
+      "tasks_done_after": 152,
+      "cached_at_start": 110,
+      "new": 42,
+      "tokens_reported": 31142,
+      "ledger_used_after": 31142,
+      "ledger_left_after": 118858
+    }
+  ],
+  "totals": {
+    "requests_sent": 143,
+    "successful_judge_calls": 142,
+    "tasks_done": 152,
+    "tasks_test": 114,
+    "tasks_dev_old35": 38,
+    "failed_attempts": {
+      "http_429": 1,
+      "other": 0
+    },
+    "tokens_reported": 101166,
+    "finish_reason": {
+      "stop": 152
+    },
+    "verdicts": {
+      "test": {
+        "faith_claims": {
+          "S": 103,
+          "P": 1,
+          "U": 0
+        },
+        "facts_stated": {
+          "true": 83,
+          "false": 28
+        }
+      },
+      "dev_old35": {
+        "faith_claims": {
+          "S": 39,
+          "P": 0,
+          "U": 1
+        },
+        "facts_stated": {
+          "true": 27,
+          "false": 14
+        }
+      }
+    }
+  }
+}
