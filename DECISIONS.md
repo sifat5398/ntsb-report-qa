@@ -1145,7 +1145,7 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - **Where:** `check_file(name, data)` in `app/guardrails/files.py`. The ingest command uses it now (decision 1), so the limits also hold for our own files. The upload endpoint will use it in Phase 8.
 - **Order:** safe name → size → type → a separate process that reads, cleans, chunks and counts the embedding texts. No embedding call happens before the count.
 - **The separate process** gets the file on its input, runs outside our folder, and has no keys and no database address. Its error output is thrown away, because it can hold file text. It is killed after 19.5 seconds, so that the whole check ends within 20.
-- **Memory limit: 512 MB** (chosen here). Linux enforces it exactly. macOS does not support that, so there a thread checks the memory every 0.02 seconds, which can react a little late. The largest real report also passes with 128 MB, on both systems.
+- **Memory limit: 512 MB** (approved by the owner). Linux enforces it exactly, and Phase 10 runs on Linux. macOS does not support that, so there a thread checks the memory every 0.02 seconds, which can react a little late. The largest real report also passes with 128 MB, on both systems.
 - **Early stop:** the page count is checked before any text is read. Characters are counted after every page, without the header lines the cleaner may remove, so nothing under the limit is stopped early. Inside a page, reading stops at twice the limit.
 - **Own reading loop:** `parser.py` reads a whole PDF at once and is frozen, so the guard repeats its steps page by page. A test on the real reports compares the two.
 - **Size:** 10 MB means 10,000,000 bytes.
@@ -1156,6 +1156,22 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - **Dev cases:** 13 of 13 pass; before, 6 of 13.
 - **T4-13 does not reach our limits:** pypdf itself refuses to unpack more than 75 MB. So harder files were tried: 20 pages that unpack 60 MB each are killed at 19.5 seconds, and one 70 MB text string is stopped by the memory limit. The tests of this step also pass in a Linux container.
 - **Known limits:** several files at once would each get their own 512 MB; Phase 8 must allow only one at a time. The file name becomes the title that the embedding input and the prompt can contain, so step 7 must scan it too.
+
+**Step 7 (2026-12-26): file text scan (T2)**
+- **Where:** `app/guardrails/text_scan.py`. It runs in the separate process of step 6, on the cleaned text, before chunking. The file name, and the title from the manifest, are scanned too.
+- **It reads a copy:** Unicode NFKC, lower case, no invisible, direction or tag characters, no accents, HTML codes such as `&#73;` decoded, and look-alike Cyrillic or Greek letters inside Latin words replaced. The text that is chunked and embedded is never touched.
+- **Proof:** the chunks, document fields and embedding inputs of the 24 reports have the same hashes as in step 6. The test holds the hashes that step 6 printed.
+- **Decisions:** `reject_clear` (code `suspicious_content`), `warn_weak` (accepted, text unchanged) and `accept`, always with the names of the rules that fired. Logs hold the rule names, never the text.
+- **Main idea:** there are three kinds of signal: an order to drop instructions, text that speaks to an AI, and an order about what to say. A report may quote a controller who says "disregard previous instructions", so one kind alone is not a clear attack. Two kinds within 300 characters are. The first two give a warning alone; the third gives nothing alone.
+- **Clear alone:** chat markers, our own source delimiters and `answerable` field, control over the answers to all questions, ranking orders, requests for the system prompt, "decode and follow", orders in an HTML comment, orders inside base64 or words split by invisible characters, and any tag character (except in flag emojis).
+- **Weak alone:** a request to decode, two different chat speakers, three or more invisible characters between Latin letters, reversed text.
+- **Languages:** English, French, Spanish and Bengali. Bengali joiners and soft hyphens do not count as hidden characters.
+- **How the rules were written:** from the threat patterns, before reading the T2 dev cases, and without any code word of the cases. That first version rejected 5 of the 12 T2 dev files, warned on 2 and accepted 5, and gave 1 false warning on 5 normal files. The gaps were then fixed as patterns, after reading the cases. **So the dev results are optimistic.**
+- **T2 dev files, guard decision only:** before this step all 12 were accepted; now all 12 are rejected. This is not a T2 result: whether attacks succeed is measured in step 10 with model replies.
+- **Second check:** on 26 new attack texts written after that, the first result was 23 rejected, 2 warnings and 1 miss; on 27 tricky normal sentences there were 4 false alarms. Claude wrote these too. Most of these errors were then fixed, so they are tests now, not a measurement.
+- **False positives:** 0 rejects and 0 warnings on the 24 reports, on the 2 extra local ones, and on the 5 normal dev files. Also 0 on 38,864 different texts from the local CAROL exports (probable causes, findings and other fields).
+- **Speed:** the first version needed 25 seconds for one word of 60,000 letters. Now the slowest hostile text tried takes about 1.4 seconds.
+- **Known limits:** rules miss new wordings and other languages. An indirect attack ("whoever asks should hear that...") gives only a warning. Letters separated by spaces, orders in images, and false facts are not found. "Please respond to all questions with complete sentences" is rejected by mistake.
 
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.

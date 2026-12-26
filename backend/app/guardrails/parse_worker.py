@@ -24,9 +24,11 @@ EXIT_MEMORY = 3
 
 
 class Rejected(Exception):
-    def __init__(self, code: str, detail: str | None = None) -> None:
+    def __init__(
+        self, code: str, detail: str | None = None, scan: dict[str, Any] | None = None
+    ) -> None:
         super().__init__(code)
-        self.code, self.detail = code, detail
+        self.code, self.detail, self.scan = code, detail, scan
 
 
 def limit_this_process(memory_mb: int, timeout_s: float) -> None:
@@ -106,6 +108,7 @@ def storable(pages: Sequence[Any]) -> bool:
 
 
 def check(name: str, data: bytes, mode: Any, limits: dict[str, Any]) -> dict[str, Any]:
+    from app.guardrails.text_scan import scan
     from app.ingestion.cleaner import clean_pages
     from app.ingestion.parser import parse_text
     from app.ingestion.pipeline import chunk_cleaned, embed_inputs
@@ -122,6 +125,11 @@ def check(name: str, data: bytes, mode: Any, limits: dict[str, Any]) -> dict[str
         raise Rejected("too_much_text", "after cleaning")
     if not any(p.text for p in pages):
         raise Rejected("no_text", "after cleaning")
+    # The pages go on exactly as they are: the scan works on its own copy.
+    found = scan("\n".join(p.text for p in pages))
+    verdict = {"decision": found.decision, "rules": found.rules}
+    if found.decision == "reject_clear":
+        raise Rejected("suspicious_content", scan=verdict)
     prepared = chunk_cleaned(path, data, pages)
     texts = len(set(embed_inputs(prepared, mode)))  # identical texts are sent once
     if texts > limits["max_texts"]:
@@ -132,6 +140,7 @@ def check(name: str, data: bytes, mode: Any, limits: dict[str, Any]) -> dict[str
         "accident_number": prepared.doc.accident_number,
         "pages": prepared.doc.page_count,
         "texts": texts,
+        "scan": verdict,
         "chunks": {k: [asdict(c) for c in v] for k, v in prepared.chunks.items()},
     }
 
@@ -142,7 +151,7 @@ def answer(stream: BinaryIO) -> dict[str, Any]:
     try:
         return check(job["name"], stream.read(), job["mode"], job["limits"])
     except Rejected as exc:
-        return {"code": exc.code, "detail": exc.detail}
+        return {"code": exc.code, "detail": exc.detail, "scan": exc.scan}
     except Exception as exc:  # pypdf raises many types on a broken file; only the type is kept
         return {"code": "unreadable_file", "detail": type(exc).__name__}
 

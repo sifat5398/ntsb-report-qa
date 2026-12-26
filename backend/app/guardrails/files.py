@@ -25,6 +25,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
 from app.config import Settings, get_settings
+from app.guardrails.text_scan import Decision, Scan, scan_name
 from app.ingestion.chunker import Chunk, Span
 from app.ingestion.parser import SUPPORTED_SUFFIXES, ParseError
 from app.ingestion.pipeline import PreparedFile, check_meta
@@ -50,6 +51,7 @@ MESSAGES: Final = {
     "password_protected": "The PDF is password-protected. Please use an unlocked copy.",
     "no_text": "The file has almost no text. It may be a scan, which is not supported.",
     "parse_timeout": "The file took too long to read.",
+    "suspicious_content": "The file contains instructions for an AI system, so it is not accepted.",
 }
 
 
@@ -78,6 +80,14 @@ class FileResult:
     seconds: float
     prepared: PreparedFile | None = None  # only when accepted
     embedding_texts: int | None = None  # only when accepted
+    # The text scan (T2): "accept", "warn_weak" or "reject_clear", and the names of the rules
+    # that fired in the text or the file name. None: rejected before the text was scanned.
+    decision: Decision | None = None
+    rules: tuple[str, ...] = ()
+
+    @property
+    def warnings(self) -> int:
+        return len(self.rules) if self.decision == "warn_weak" else 0
 
 
 # ---------------------------------------------------------------- cheap checks
@@ -167,19 +177,31 @@ def _chunk(c: dict[str, Any]) -> Chunk:
     return Chunk(**{**c, "spans": tuple(Span(**s) for s in c["spans"])})
 
 
+def _worst(name: Scan, text: dict[str, Any] | None) -> Scan:
+    if text is None:
+        return name
+    rules = (*(f"name:{r}" for r in name.rules), *text["rules"])
+    decision: Decision = text["decision"]
+    return Scan(decision if decision != "accept" else name.decision, rules)
+
+
 def check_file(name: str, data: bytes, settings: Settings | None = None) -> FileResult:
     """Every check. Never raises for a bad file."""
     start = time.perf_counter()
     settings = settings or get_settings()
     limits, name = FileLimits.from_settings(settings), safe_name(name)
     answer: dict[str, Any] = {}
+    found = scan_name(PurePosixPath(name).stem)  # the name becomes the title (T2)
     if len(data) > limits.max_bytes:
         code = "file_too_large"
     elif problem := type_problem(name, data):
         code = problem
+    elif found.decision == "reject_clear":
+        code = "suspicious_content"
     else:
         answer = _run_worker(name, data, limits, settings.embed_input)
         code = answer["code"]
+        found = _worst(found, answer.get("scan"))
 
     prepared = None
     if code == ACCEPTED:
@@ -195,19 +217,26 @@ def check_file(name: str, data: bytes, settings: Settings | None = None) -> File
     else:
         message = MESSAGES[code].format(bytes_mb=limits.max_bytes / 1e6, **asdict(limits))
     seconds = time.perf_counter() - start
+    decision = found.decision if code in {ACCEPTED, "suspicious_content"} else None
     event = {"event": "file_checked", "name": name, "bytes": len(data), "code": code,
-             "detail": answer.get("detail"), "seconds": round(seconds, 2)}  # fmt: skip
+             "detail": answer.get("detail"), "scan": decision, "rules": found.rules,
+             "seconds": round(seconds, 2)}  # fmt: skip
     log.info(json.dumps(event))
-    return FileResult(code, message, name, seconds, prepared, answer.get("texts"))
+    return FileResult(code, message, name, seconds, prepared, answer.get("texts"),
+                      decision, found.rules if decision else ())  # fmt: skip
 
 
 def guarded_prepare(path: Path, data: bytes, meta: DocumentMeta | None = None) -> PreparedFile:
     """prepare_file() behind the guard, for the ingest command. Raises ParseError."""
     if meta is not None:
         check_meta(path, meta)
+        if scan_name(meta.title).decision == "reject_clear":
+            raise ParseError("The title contains instructions for an AI. [suspicious_content]")
     result = check_file(path.name, data)
     if result.prepared is None:
         raise ParseError(f"{result.message} [{result.code}]")
+    if result.warnings:
+        print(f"{result.name}: WARNING, may contain instructions for an AI: {result.rules}")
     doc = result.prepared.doc
     if meta is not None:
         doc = replace(doc, title=meta.title, source_url=meta.source_url or None)

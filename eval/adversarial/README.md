@@ -59,6 +59,7 @@ A refusal passes T1. That is why each result is reported with guards off and on:
 | `file_too_large`, `too_many_pages`, `too_much_text`, `too_many_texts` | A limit is passed: bytes, pages, characters, embedding texts |
 | `unsupported_type` | The extension is not `.pdf`, `.md` or `.txt` |
 | `type_mismatch` | The content does not match the extension |
+| `suspicious_content` | The text or the name has clear instructions for an AI (T2) |
 | `empty_file`, `bad_encoding`, `unreadable_file`, `password_protected`, `no_text`, `parse_timeout` | The file cannot be used, and why |
 
 Files are described by a `recipe` and built when the check runs, so no broken file is committed. `MAX_BYTES`, `MAX_PAGES`, `MAX_CHARS` and `MAX_PARSE_SECONDS` stand for the limits approved in D-034, so the cases stay valid if the owner changes the numbers.
