@@ -1,5 +1,6 @@
 """The limiter, the client address and the pinned limits (D-034). No server, fake clock."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -145,20 +146,19 @@ def test_client_address(
 
 
 def test_only_the_api_uses_the_limiter() -> None:
-    """The evaluation scripts call answer() directly and must never be limited."""
+    """The evaluation scripts call answer() directly and must never be limited. They load
+    app/__init__.py, and the ingest command uses the file guard, so neither may lead to it."""
     root = Path(__file__).resolve().parents[3]
     files = [*(root / "scripts").glob("*.py"), *(root / "backend/app").rglob("*.py")]
+    limiter = re.compile(r"guardrails(\.| import .*)(limits|middleware|request_checks|client_ip)")
     users = {
-        str(p.relative_to(root))
-        for p in files
-        if "app.guardrails" in p.read_text(encoding="utf-8") and "guardrails" not in p.parts
+        str(p.relative_to(root)) for p in files if limiter.search(p.read_text(encoding="utf-8"))
     }
-    # app/__init__.py is loaded by the scripts too, and may use the log redaction only.
-    assert users == {"backend/app/api/ask.py", "backend/app/main.py", "backend/app/__init__.py"}
-    package = (root / "backend/app/__init__.py").read_text(encoding="utf-8")
-    assert package.count("app.guardrails") == package.count("app.guardrails.redaction import") == 1
-    redaction = (root / "backend/app/guardrails/redaction.py").read_text(encoding="utf-8")
-    assert "app.guardrails" not in redaction
+    assert users == {
+        "backend/app/api/ask.py",
+        "backend/app/main.py",
+        "backend/app/guardrails/middleware.py",
+    }
     assert not any(
         "app.main" in p.read_text(encoding="utf-8") for p in (root / "scripts").glob("*.py")
     )

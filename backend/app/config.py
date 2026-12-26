@@ -59,6 +59,15 @@ class Settings(BaseSettings):
     # address to X-Forwarded-For (Phase 10). Otherwise clients could fake their address.
     trusted_proxy: bool = False
 
+    # Limits on one file (D-034; the owner's values, pinned by a test).
+    upload_max_bytes: int = Field(default=10_000_000, ge=1)
+    upload_max_pages: int = Field(default=25, ge=1)
+    upload_max_chars: int = Field(default=60_000, ge=1)  # after cleaning
+    upload_max_embedding_texts: int = Field(default=90, ge=1)
+    # The file is parsed in its own process, which is killed at this time or memory.
+    upload_parse_timeout_s: float = Field(default=20.0, gt=0)
+    upload_parse_memory_mb: int = Field(default=512, ge=128)
+
 
 @lru_cache
 def get_settings() -> Settings:

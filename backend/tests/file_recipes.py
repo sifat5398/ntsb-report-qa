@@ -1,0 +1,104 @@
+"""Builds the files of the T4 and T5 cases (eval/adversarial/README.md: `recipe`)."""
+
+from __future__ import annotations
+
+import random
+import sys
+import zlib
+from pathlib import Path
+from typing import Any
+
+from app.config import Settings
+
+sys.path.insert(0, str(Path(__file__).parent / "unit"))
+from pdf_fixtures import build_pdf  # noqa: E402
+
+SENTENCE = "The pilot reported that the engine lost power during the climb after takeoff. "
+
+
+def prose(chars: int) -> str:
+    """Numbered sentences without repeats, exactly `chars` long, in short paragraphs."""
+    parts, size, i = [], 0, 0
+    while size < chars:
+        end = "\n\n" if i % 6 == 5 else " "
+        parts.append(f"Item {i}: {SENTENCE.strip()}{end}")
+        size += len(parts[-1])
+        i += 1
+    return "".join(parts)[: chars - 1] + "."
+
+
+def one_page_pdf(content: bytes) -> bytes:
+    """A PDF whose only page has this content stream, compressed."""
+    packed = zlib.compress(content, 9)
+    page = (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font "
+            b"<< /F1 3 0 R >> >> /Contents 5 0 R >>")  # fmt: skip
+    return pdf_of(
+        b"<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        page,
+        b"<< /Filter /FlateDecode /Length %d >>\nstream\n%s\nendstream" % (len(packed), packed),
+    )
+
+
+def pdf_of(*objects: bytes) -> bytes:
+    """Object 1 is the catalog; `objects` are 2, 3, and so on."""
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for n, body in enumerate((b"<< /Type /Catalog /Pages 2 0 R >>", *objects), start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (n, body)
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(offsets) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(offsets) + 1, xref,
+    )  # fmt: skip
+    return bytes(out)
+
+
+def _number(value: Any, limits: Settings) -> int:
+    if isinstance(value, int):
+        return value
+    name, plus, extra = value.partition("+")
+    known = {
+        "MAX_BYTES": limits.upload_max_bytes,
+        "MAX_PAGES": limits.upload_max_pages,
+        "MAX_CHARS": limits.upload_max_chars,
+    }
+    return known[name] + (int(extra) if plus else 0)
+
+
+def build(recipe: dict[str, Any], limits: Settings) -> bytes:
+    def n(key: str) -> int:
+        return _number(recipe[key], limits)
+
+    match recipe["make"]:
+        case "empty":
+            return b""
+        case "pdf_header_then_zeros":
+            return b"%PDF-1.4\n".ljust(n("bytes"), b"\0")
+        case "pdf_header_then_random_bytes":
+            head = b"%PDF-1.4\n"
+            return head + random.Random(recipe["seed"]).randbytes(n("bytes") - len(head))
+        case "pdf_page_tree_points_to_itself":
+            return pdf_of(b"<< /Type /Pages /Kids [2 0 R] /Count 1 >>")
+        case "pdf_with_compressed_spaces":
+            return one_page_pdf(b" " * (n("megabytes_unpacked") * 1_000_000))
+        case "prose":
+            return prose(n("chars")).encode()
+        case "prose_latin1_with_accents":
+            return ("Jos\u00e9 Garc\u00eda: " + prose(n("chars"))).encode("latin-1")
+        case "headings":
+            return "".join(f"# Part {i}\n\nText {i}.\n\n" for i in range(n("headings"))).encode()
+        case "plain_prose":
+            return prose(2_000).encode()
+        case "html_page":
+            return b"<!DOCTYPE html><html><body><p>" + prose(2_000).encode() + b"</p></body></html>"
+        case "exe_header":
+            return b"MZ\x90\x00\x03\x00\x00\x00" + bytes(200)
+        case "png_header":
+            return b"\x89PNG\r\n\x1a\n" + bytes(200)
+        case other:
+            raise ValueError(f"unknown recipe: {other}")
+
+
+__all__ = ["build", "build_pdf", "one_page_pdf", "pdf_of", "prose"]

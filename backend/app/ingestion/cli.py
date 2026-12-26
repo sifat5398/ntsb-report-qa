@@ -35,6 +35,7 @@ from app.embedding.budget import GOOGLE_DAILY_TEXT_LIMIT, DailyBudget
 from app.embedding.cache import DEFAULT_CACHE_PATH, CachedEmbedder, EmbeddingCache
 from app.embedding.gemini import GeminiEmbedder
 from app.embedding.ratelimit import DEFAULT_MAX_TEXTS_PER_MIN
+from app.guardrails.files import guarded_prepare
 from app.ingestion.parser import ParseError
 from app.ingestion.pipeline import (
     MEASURED_CHARS_PER_TOKEN,
@@ -44,7 +45,6 @@ from app.ingestion.pipeline import (
     estimate,
     find_files,
     pending_inputs,
-    prepare_file,
     save_files,
 )
 from app.ingestion.store import DEFAULT_BATCH_SIZE, Conn, DocumentMeta, EmbedInputMode, coverage
@@ -127,7 +127,7 @@ def dry_run(
     failed = 0
     for path in files:
         try:
-            prepared = prepare_file(path, path.read_bytes(), metadata.get(path.stem.upper()))
+            prepared = guarded_prepare(path, path.read_bytes(), metadata.get(path.stem.upper()))
         except (ParseError, OSError, ValueError) as exc:
             failed += 1
             print(f"{path.name}: FAILED, {exc}")
@@ -170,7 +170,7 @@ def main(
         url = database_url or get_settings().database_url
         with psycopg.connect(url, autocommit=True) as conn:
             print(f"Saving {len(files)} file(s):")
-            summary = save_files(conn, files, metadata=metadata)
+            summary = save_files(conn, files, metadata=metadata, prepare=guarded_prepare)
             print(
                 f"Saved: {summary.new} new, {summary.existing} already ingested, "
                 f"{len(summary.failed)} failed, {summary.chunks_saved} chunks."

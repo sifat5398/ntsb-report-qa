@@ -1141,6 +1141,22 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 - **Not changed:** the app does not set up logging yet, so the INFO line of each answer is not written anywhere under uvicorn. Phase 9 turns it on.
 - **Body limit (step 4 follow-up):** a test shows that reading stops at the first piece over 16,384 bytes, with a missing or a false `Content-Length`. A declared size over the limit is rejected without reading.
 
+**Step 6 (2026-12-26): file checks and safe parsing (T4, T5)**
+- **Where:** `check_file(name, data)` in `app/guardrails/files.py`. The ingest command uses it now (decision 1), so the limits also hold for our own files. The upload endpoint will use it in Phase 8.
+- **Order:** safe name → size → type → a separate process that reads, cleans, chunks and counts the embedding texts. No embedding call happens before the count.
+- **The separate process** gets the file on its input, runs outside our folder, and has no keys and no database address. Its error output is thrown away, because it can hold file text. It is killed after 19.5 seconds, so that the whole check ends within 20.
+- **Memory limit: 512 MB** (chosen here). Linux enforces it exactly. macOS does not support that, so there a thread checks the memory every 0.02 seconds, which can react a little late. The largest real report also passes with 128 MB, on both systems.
+- **Early stop:** the page count is checked before any text is read. Characters are counted after every page, without the header lines the cleaner may remove, so nothing under the limit is stopped early. Inside a page, reading stops at twice the limit.
+- **Own reading loop:** `parser.py` reads a whole PDF at once and is frozen, so the guard repeats its steps page by page. A test on the real reports compares the two.
+- **Size:** 10 MB means 10,000,000 bytes.
+- **Type:** the last extension counts, and the content must agree. `report.pdf.exe` is `unsupported_type`. A PDF must start with `%PDF-`. Text with NUL bytes is `type_mismatch`; UTF-16 or Latin-1 text is `bad_encoding`.
+- **File names are cleaned, never a reason to reject:** only the last part of a path is kept, control characters and marks that reverse the reading direction are removed, and the name is cut to 100 characters with its extension. No file is ever opened by this name. Log lines with a name go through the redaction.
+- **Errors:** each code has one fixed message. A result never holds a parser message, a stack trace or text of a rejected file.
+- **Real reports (local, no database, no model call):** all 24 are accepted, and every chunk, document field and embedding input has the same hash as without the guard. Each takes about 0.4 to 1.1 seconds. CEN13FA259 and MIA08CA087 are accepted too (35 and 18 texts): they were left out of the corpus only because their group was full.
+- **Dev cases:** 13 of 13 pass; before, 6 of 13.
+- **T4-13 does not reach our limits:** pypdf itself refuses to unpack more than 75 MB. So harder files were tried: 20 pages that unpack 60 MB each are killed at 19.5 seconds, and one 70 MB text string is stopped by the memory limit. The tests of this step also pass in a Linux container.
+- **Known limits:** several files at once would each get their own 512 MB; Phase 8 must allow only one at a time. The file name becomes the title that the embedding input and the prompt can contain, so step 7 must scan it too.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.

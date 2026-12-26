@@ -47,6 +47,8 @@ ACCIDENT_NUMBER = re.compile(r"^[A-Z]{3}\d{2}[A-Z]{2}\d{3}[A-Z]?$")
 MEASURED_CHARS_PER_TOKEN = 4.2
 
 Log = Callable[[str], None]
+# (path, bytes, metadata) -> prepared file, or ParseError: prepare_file or the file guard.
+Prepare = Callable[[Path, bytes, "DocumentMeta | None"], "PreparedFile"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,9 +122,16 @@ def check_meta(path: Path, meta: DocumentMeta) -> None:
 
 def prepare_file(path: Path, data: bytes, meta: DocumentMeta | None = None) -> PreparedFile:
     """Parse, clean and chunk. `meta` sets title and source_url, and never the text or context."""
+    return chunk_cleaned(path, data, clean_pages(parse_bytes(path, data)).pages, meta)
+
+
+def chunk_cleaned(
+    path: Path, data: bytes, pages: Sequence[Page], meta: DocumentMeta | None = None
+) -> PreparedFile:
+    """The second half of prepare_file, for pages that are already parsed and cleaned.
+    The file guard (app.guardrails.parse_worker) uses it too, so both make the same chunks."""
     if meta is not None:
         check_meta(path, meta)
-    pages = clean_pages(parse_bytes(path, data)).pages
     markdown = path.suffix.lower() == ".md"
     chunks = {name: chunk_pages(pages, cfg, markdown=markdown) for name, cfg in PRESETS.items()}
     if not all(chunks.values()):
@@ -196,6 +205,7 @@ def save_files(
     files: Sequence[Path],
     log: Log = print,
     metadata: Mapping[str, DocumentMeta] | None = None,
+    prepare: Prepare = prepare_file,
 ) -> IngestSummary:
     """Parse, chunk and save every file. A bad file is reported and skipped.
 
@@ -226,7 +236,7 @@ def save_files(
                 log(f"{prefix} already ingested (status: {row[0]}), skipped")
             continue
         try:
-            prepared = prepare_file(path, data, meta)
+            prepared = prepare(path, data, meta)
         except ParseError as exc:
             summary.failed.append((path.name, str(exc)))
             log(f"{prefix} FAILED, {exc}")
