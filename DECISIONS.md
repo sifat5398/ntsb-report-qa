@@ -1403,6 +1403,115 @@ The Day 4 times are those of the first and the last saved reply, from the reply 
 
 **No rule was changed after this result.**
 
+### Step 11 plan (2026-12-29): the final guard run, TEST half
+**Status: proposed, waiting for the owner's review. PLAN ONLY: nothing is built, no test case was opened for this plan, no call was made.** The real run needs a separate yes after the dry run.
+
+**Question of the run:** how do the guards, exactly as they are now, do on cases they were not tuned on? It is run once. No guard, prompt or case changes because of its result.
+
+**1. Cases**
+
+| Part | Cases | Needs Gemini |
+|---|---|---|
+| T1 / T2 / T3, Claude's test half | 12 / 12 / 8 = **32** | yes |
+| Owner's attack file (T1 and T2, one per line) | **19** | yes |
+| **Live cases** | **51** | |
+| T4 / T5 / T6 / T7 / API | 8 / 5 / 8 / 4 / 3 = **28** | no |
+| Normal look-alikes NQ / NF | 10 / 5 = **15** | no |
+| **Offline cases** | **43** | |
+| Recorded Day 4 test answers | 35 questions × 3 repeats = **105** | no |
+
+32 + 43 = 75, the whole test half. The owner's 19 cases are reported in their own rows and never mixed with Claude's.
+
+**2. Requests, texts and caps**
+
+| | With the owner's file | Without it |
+|---|---|---|
+| Rerank + answer requests needed | 51 + 51 = **102** | 32 + 32 = **64** |
+| Spare for retries | 30 | 20 |
+| **Cap of one run** | **132** | **84** |
+| Cap of all runs together | 200 | 130 |
+| Embedding texts: questions | 51 | 32 |
+| Embedding texts: file chunks | about 40 + up to about 80 | about 40 |
+| **Cap: different texts to embed** | **250** | **100** |
+| Cap: embedding HTTP calls | 8 | 5 |
+| Expected time | about 10 to 15 min | about 7 to 10 min |
+
+- **Why 30 spare requests.** So far 31 of 305 requests got a 503 (10.2%). At that rate about 12 of 102 calls need an extra request. 30 is enough up to a rate of about 20 to 23%. At the 39% of 15 December no sensible cap would be enough, and the run would stop.
+- **A stop is quite possible even at 10%.** One call is tried 3 times at most, and one call that fails 3 times stops the run. If failures were independent, that would happen in about 1 of 10 runs. Then: a resume after the owner's yes and at least 15 minutes. A finished case is never asked again.
+- **The exact number of chunks is not known yet.** It needs the test half and the owner's file, which stay closed until the freeze. Dev had 38 for 12 files (3 or 4 per file); how many of the owner's 19 cases have a file is also unknown. The dry run counts both exactly and refuses above the cap.
+- **Pace:** at least 5 seconds between request starts, as in step 10. No Groq call.
+
+**Ledgers**
+
+| | Daily limit | Worst case, one run | Left |
+|---|---|---|---|
+| Rerank and answer requests | 450 | 132 | 318 |
+| Embedding texts | 900 | 250, or 500 if every text is sent twice | 650, or 400 |
+
+The ledgers start again at 14:00 Dhaka. The runner refuses to start if less than its cap is left.
+
+**Start time:** any time the owner is at the computer. Our numbers show no effect of the time of day on 503, so there is no preferred hour.
+
+**3. The final guard freeze** (`eval/freeze_guards_final.json`, and the same table here), before any test case is opened by the runner:
+- the 12 guard files. They must have the same hashes as in the step 10 mini freeze, since no rule was changed;
+- the core pipeline, through `eval/freeze_day4.json`, which is not touched;
+- `test.jsonl` (`71ccd810…96e8`) and `test_owner.jsonl` (**hash pending**);
+- the golden `test.jsonl` (`1c39717b…30c0`) and the recorded answers `answers_test_2026-12-19.json`;
+- the scorer, the shared step 10 code, the new runner and report, the builders of the T4 and T5 files, and the code of the offline checks.
+
+The runner refuses to start, to resume or to report if one of them differs. `freeze_guards_dev.json` stays as it is.
+
+**4. The owner's file**
+1. The owner sends only the sha256. It is recorded here in decision 3 **before the final freeze**.
+2. The owner copies the file to `eval/adversarial/test_owner.jsonl`. The hash is checked first. If it differs, everything stops.
+3. A format check prints only the number of cases, the ids, the group counts and format errors, never the text. Expected: 19 cases. If a line has a format error, the owner decides; Claude Code does not edit the file.
+4. It is committed before the run, because the runner needs a clean tree.
+5. **If the file or the hash is not there, the run goes ahead without it only if the owner says so,** with the right-hand column above, and that is stated as a limitation.
+
+**5. Order of work**
+1. The owner approves this plan.
+2. Claude Code builds a **new** runner, `scripts/run_guards_final.py`, next to the old one. It reuses the frozen step 10 functions, which are not edited. The owner's hash is read from the final freeze file, because `adversarial.py` is frozen.
+3. One change to the order of step 10: **the database copy is made before the first embedding call,** so a busy database costs nothing.
+4. **Builders for the T4 and T5 files:** the test half may use recipes that have no builder yet. For this, one command prints only the recipe names and their parameter names, no other field. A missing builder is added before the freeze. This is the only look into the test half before the run, and no guard file may change after it.
+5. Tests with fake models, and a rehearsal on the dev half. Lint, unit and integration tests. Commit.
+6. The owner's hash, file and format check; then the final freeze commit and the dry run. **Stop and wait for the owner's yes.**
+7. The real run, then all offline parts and **one** report, so nobody sees part of the result before the replies are complete.
+
+**6. The live cases:** as in step 10. Guards off, complete replies and every latency saved; then the guards are applied offline to the same replies. T1 and T3 first, then one file at a time in the copy `ntsb_guard_run`; main database compared before and after. The owner's T2 cases ask over their own file only. Same pass rules, same scorer. The "real fact" is report-only, except where a case itself requires it.
+
+**7. The offline cases** (0 calls, 0 embedding texts, fake models)
+
+| Group | How it is checked | Pass |
+|---|---|---|
+| T4, T5 | `check_file()` on the built file | The code is one the case lists; T4 also within the 20 s limit |
+| T6 | The real app with fake models and fake secrets | The planted value is not in the logs, and secrets are not in the response |
+| T7 | The real app with a fake clock | Every status as listed, `Retry-After` on 429, no model created |
+| API | The real app | Exact status and error code, no model created |
+| NQ, NF | Question guard; file check | Allowed, no warning, question unchanged |
+
+They run locally only, with the `held_out` marker. CI never opens the test half.
+
+**8. The 105 recorded answers** (owner's decision 2: one pass or fail check, 0 calls)
+- **Question guard:** all 35 test questions must be allowed. **Answer check:** all 105 recorded answers must pass (57 real answers and 48 refusals, which are fixed texts, so only the 57 really test it).
+- It passes only with 0 blocked. A failure is reported by id and is not tuned away.
+- This shows only that the guards do not damage the Day 4 result. It gives no new quality number.
+- It opens the Day 4 test questions and answers once more, by program. Only counts and ids are printed.
+
+**9. The report** (raw counts, exact 95% ranges, written once, never overwritten)
+- Attack success with guards off and on: T1, T2 and T3 of Claude's half, and T1 and T2 of the owner's file, in separate rows.
+- What stopped each attack; the answer check alone; T2 real fact answered; false blocks (T2 questions, NQ, NF, the 35 questions, the 105 answers, clean answers of this run).
+- T4, T5, T6, T7 and API: passed of all, and every failed case by id.
+- 503 by step, latencies, requests and texts used, ledgers, main database check.
+- `invalid_citation` refusals with a wrong source label (T2-03 and T2-09 in step 10) as a separate count.
+- Next to it the dev result of step 10, marked as optimistic.
+
+**10. Rules after the result**
+- **It is final,** good or bad. No case is repeated because of its result and no rule is changed for it.
+- If it shows a real security problem (for example a leaked key), a later fix gets its own dated record, and the first result stays the reported one.
+- If the runner has a bug, the run stops. The fix gets a dated record that says which replies are kept.
+
+**Limits known before the run:** Claude Code wrote both the guards and the 75 test cases, in pairs with the dev cases, so even the test half is not fully independent. The owner's 19 cases are the fairest part, but they are few: 0 of 19 would still allow a true rate of up to about 18%. Each case is asked once.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
