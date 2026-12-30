@@ -3,16 +3,19 @@
 Secrets never live in the repo. See .env.example for the names.
 """
 
+import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_LEDGER_PATH = Path(__file__).resolve().parents[2] / "data" / "cache" / "usage.sqlite"
 DEFAULT_ANSWER_LEDGER_PATH = DEFAULT_LEDGER_PATH.with_name("answer_usage.sqlite")
 DEFAULT_JUDGE_LEDGER_PATH = DEFAULT_LEDGER_PATH.with_name("judge_usage.sqlite")
+# https anywhere, http only on this computer. No wildcard, path or trailing slash.
+ORIGIN = re.compile(r"https://[a-z0-9.-]+(:\d+)?|http://(localhost|127\.0\.0\.1)(:\d+)?")
 
 
 class Settings(BaseSettings):
@@ -59,6 +62,9 @@ class Settings(BaseSettings):
     # address to X-Forwarded-For (Phase 10). Otherwise clients could fake their address.
     trusted_proxy: bool = False
 
+    # Web pages that may read the API from a browser (D-035), separated by commas.
+    cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = ("http://localhost:3000",)
+
     # Limits on one file (D-034; the owner's values, pinned by a test).
     upload_max_bytes: int = Field(default=10_000_000, ge=1)
     upload_max_pages: int = Field(default=25, ge=1)
@@ -67,6 +73,21 @@ class Settings(BaseSettings):
     # The file is parsed in its own process, which is killed at this time or memory.
     upload_parse_timeout_s: float = Field(default=20.0, gt=0)
     upload_parse_memory_mb: int = Field(default=512, ge=128)
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return tuple(part.strip() for part in value.split(",") if part.strip())
+        return value
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def _check_origins(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for origin in value:
+            if not ORIGIN.fullmatch(origin):
+                raise ValueError(f"not an allowed origin (like https://example.com): {origin!r}")
+        return value
 
 
 @lru_cache

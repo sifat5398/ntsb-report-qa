@@ -1753,3 +1753,12 @@ Plan approved by the owner, with four additions. No UI code existed before this 
 | 10 | Check by hand, screenshots, `DESIGN.md` | The 2-minute path; phone and keyboard |
 
 Steps 1 to 7 alone already give a complete public demo.
+
+### Step 2: `GET /v1/documents` and CORS (2026-12-31)
+- **The list:** id, accident number, title and NTSB link of each report. The id comes from the database. The title and the link come from `data/corpus/manifest.csv` (committed), connected by the file's sha256. A file in the database that is not in the manifest is never listed. The endpoint takes no input.
+- **Only `https://data.ntsb.gov/`.** The list is checked when the app starts. A missing list or any other link stops the app, because a loud failure at start is better than a wrong link on the page.
+- **CORS** (the rule that decides which web pages may read our replies in a browser): `CORS_ALLOWED_ORIGINS`, default `http://localhost:3000`. A wildcard, a path or plain http to another computer stops the app. Methods GET and POST, no cookies. Pages may read `Retry-After` and `X-Request-ID`.
+- **It is the outermost middleware,** so 413, 422 and 429 replies carry the headers too.
+- **Known gap:** an unexpected 500 is written outside all our middleware, so it has no CORS headers. The browser reports it as a failed connection, and the UI will show its "no connection" state.
+- **CORS is not a lock.** It limits browsers only; curl can still call the API. The rate limits protect the quota.
+- **Phase 10 must:** set `CORS_ALLOWED_ORIGINS` to the public page's address and ship `data/corpus/manifest.csv` with the backend.
