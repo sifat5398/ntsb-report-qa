@@ -39,6 +39,7 @@ markers = [
   "integration: needs a real Postgres with pgvector (set TEST_DATABASE_URL)",
   "corpus: needs the real samples, data/corpus/manifest.csv and the embedding cache (local files, no network)",
   "eval_smoke: the CI eval job: guards on the dev halves and the saved dev answers (needs Postgres, no model call)",
+  "final_guards: step 11 of D-034, once, only through scripts/run_guards_final.py (always with held_out)",
   "held_out: opens a held-out test set; local only, refused when CI is set",
 ]
 

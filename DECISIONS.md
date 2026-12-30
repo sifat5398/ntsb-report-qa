@@ -1546,6 +1546,20 @@ Known to the harness?
 - "Known to the harness" says only yes or no: whether the code that runs the dev cases also understands the words of the test half (for example the four ways a secret can enter in T6).
 - **Ten recipes were new** (`exe_header` is also in dev). They are built in `tests/file_recipes.py` from these names alone. `tests/unit/test_file_recipes.py` checks them with parameters and file names made up there: an empty password is accepted, a real password gives `password_protected`, and so on. No guard file was changed for them.
 
+**The final runner** (`scripts/run_guards_final.py`, `app/evaluation/guard_final.py`). The step 10 files are not edited; their functions are reused.
+- **No final freeze, no test half.** Every command that needs the test half refuses until `eval/freeze_guards_final.json` exists and matches.
+- **The freeze can be written only** if the guards, the shared step 10 code and the core are unchanged, and if the owner's file is settled in this log: either its sha256 is written here and the file matches it, or a record says that the run goes ahead without it. After the first start the freeze cannot be written again.
+- **The owner's file:** `check-owner` compares the hash first, then prints only the number of cases, the ids and the groups. An error names the case and the field, never the text.
+- **Order of the run:** the database copy first, then the embeddings, then T1, T3 and T2. Another open connection to the main database is found before anything is sent.
+- **Start:** the first start is refused before 14:30 Dhaka. A resume has its own yes.
+- **Limits:** the run also refuses if a limit in `.env` differs from the approved default.
+- **Report:** one file, written once: live cases (Claude's and the owner's in separate rows), the 43 offline cases, and the 105 recorded answers. The offline cases run in pytest behind the socket block, without keys. `make test-held-out` does not select them, and they refuse to run without the runner.
+- **Shared code:** the CI eval job and the final run use the same code for the offline cases (`tests/guard_cases.py`).
+- **Rehearsed with a fake Gemini on a copy of the real corpus,** dev half in place of the test half. With a made-up attack file of 19 lines: 51 cases, a stop at 23 after three 503 errors, a resume, 107 requests, 102 replies, no case asked twice. Without it: 32 cases, 66 requests. Main database unchanged both times, copy dropped. The results of a rehearsal mean nothing.
+- **Not run since the one look:** the local tests marked `held_out`, because they would open the test half again.
+
+**Waiting for:** the sha256 of the owner's file. Then: record it, check the file, final freeze, dry run, and the owner's yes.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.

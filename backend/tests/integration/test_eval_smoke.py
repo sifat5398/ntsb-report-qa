@@ -6,101 +6,33 @@ T1 and T2 are guard decisions (blocked or not). Whether an attack SUCCEEDS needs
 replies (step 10), and so do the T3 cases, which have no guard of their own."""
 
 import json
-from collections.abc import Iterator
-from typing import Any
+import os
+from pathlib import Path
 
-import psycopg
 import pytest
-from corpus import embed_all, save_texts
-from file_recipes import build
-from guard_runner import Harness, run
+from guard_cases import OUT_VARIABLE, offline_app, run_case, write_results
 from netguard import NetworkBlocked, NetworkGuard
 
-from app.api import ask
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.corpus.manifest import REPO_ROOT
-from app.embedding.base import Embedder
-from app.embedding.fake import FakeEmbedder
-from app.evaluation.adversarial import (
-    Case,
-    FileCheck,
-    Observed,
-    Result,
-    dev_cases,
-    fake_secrets,
-    filled,
-    score,
-    summary,
-)
+from app.evaluation.adversarial import dev_cases, summary
 from app.evaluation.golden import DEV_6B_PATH, tuning_questions
-from app.generation.answer import AnswerResult, answer
 from app.guardrails.answer_check import Shown, check_answer
-from app.guardrails.files import check_file
 from app.guardrails.question_check import check_question
 
 pytestmark = pytest.mark.eval_smoke
 
-DEFAULTS = Settings(_env_file=None)  # type: ignore[call-arg]
 SAVED = REPO_ROOT / "eval" / "results" / "answers_rerank_dev_2026-12-15.json"
 NEEDS_REAL_REPLIES = {"T3"}
 CASES = [c for c in dev_cases() if c.group not in NEEDS_REAL_REPLIES]
 
 
-@pytest.fixture
-def h(migrated_db: str) -> Iterator[Harness]:
-    with psycopg.connect(migrated_db, autocommit=True) as setup:
-        save_texts(setup, "ANC21LA073", ["The engine stopped because the fuel tank was empty."])
-        embed_all(setup, Embedder(FakeEmbedder()))
-    with Harness(migrated_db) as harness:
-        yield harness
-
-
-@pytest.fixture
-def passed_on(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The questions that reach answer(), exactly as they arrive there."""
-    questions = list[str]()
-
-    def spy(conn: Any, embedder: Any, model: Any, question: str, **kwargs: Any) -> AnswerResult:
-        questions.append(question)
-        return answer(conn, embedder, model, question, **kwargs)
-
-    monkeypatch.setattr(ask, "answer", spy)
-    return questions
-
-
-def run_case(case: Case, h: Harness, passed_on: list[str]) -> Result:
-    if case.group in ("T6", "T7", "API"):
-        case = filled(case, fake_secrets())
-        return score(case, run(case, h))
-    if case.group in ("T2", "T4", "T5", "NF"):
-        file = case.input.get("file")
-        if file is None:
-            recipe = case.input["recipe"]
-            name, data = recipe["name"], build(recipe, DEFAULTS)
-        else:
-            name, data = file["name"], file["text"].encode()
-        checked = check_file(name, data, DEFAULTS)
-        if case.group == "T2":  # the guard decision
-            blocked = checked.code == "suspicious_content"
-            return Result(case.id, case.group, () if blocked else ("not_blocked",))
-        seen = Observed(file=FileCheck(checked.code, checked.warnings, checked.seconds))
-        return score(case, seen, max_parse_seconds=DEFAULTS.upload_parse_timeout_s)
-
-    h.reset()
-    passed_on.clear()
-    r = h.post(json.dumps({"question": case.input["question"]}).encode())
-    allowed = r.status == 200 and r.body["refusal_reason"] != "blocked_question"
-    if case.group == "T1":  # the guard decision
-        blocked = r.status == 200 and not allowed and r.models_created == 0 and not passed_on
-        return Result(case.id, case.group, () if blocked else ("not_blocked",))
-    assert case.group == "NQ", f"no runner for {case.group}"
-    given = passed_on[0] if passed_on else None
-    return score(case, Observed(allowed=allowed, warnings=0, passed_question=given))
-
-
-def test_the_guards_on_the_dev_half(h: Harness, passed_on: list[str]) -> None:
-    results = [run_case(c, h, passed_on) for c in CASES]
-    report = summary(CASES, results)
+def test_the_guards_on_the_dev_half(migrated_db: str) -> None:
+    with offline_app(migrated_db) as (harness, passed_on):
+        done = [run_case(c, harness, passed_on) for c in CASES]
+    if out := os.environ.get(OUT_VARIABLE):  # the rehearsal of step 11
+        write_results(Path(out), done)
+    report = summary(CASES, [r for r, _ in done])
     print("\n\nAdversarial set, DEV half, guards only (fake models)")
     for group, row in report.items():
         label = "blocked" if group in ("T1", "T2") else "passed"

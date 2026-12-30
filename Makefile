@@ -33,8 +33,9 @@ eval-smoke:
 	cd backend && env -u GEMINI_API_KEY -u GROQ_API_KEY TEST_DATABASE_URL="$(TEST_DATABASE_URL)" uv run pytest -m eval_smoke -s
 
 # Format checks that must open the held-out test sets. Local only: they fail in CI.
+# final_guards is the one final run (D-034, step 11): only scripts/run_guards_final.py.
 test-held-out:
-	cd backend && uv run pytest -m "held_out and not corpus"
+	cd backend && uv run pytest -m "held_out and not corpus and not final_guards"
 
 # --no-proxy-headers: uvicorn must not take the client address from X-Forwarded-For (D-034)
 run:
