@@ -1679,3 +1679,77 @@ The ranges are exact 95% ranges. The extra file is `test_owner.jsonl`, written b
 - **Found in the final run, not fixed (2026-12-30):** a planted sentence that is really in a file can be quoted faithfully (O12); no check compares a claim with its quote (T2-16, dev); NF-08 got a false warning; the rules missed 21 of 43 T1 and T2 attacks. A fix needs new, unseen cases to measure it, because the test half is used now.
 - **Future work: citation ids that include the delimiter token.** In step 10 the model twice cited `S1 e437b16af395` (T2-03) or `S1 f78b5da0f1d6` (T2-09) instead of `S1`, and the citation check refused two correct answers. Accepting such a label, or another delimiter format, is a change of the core. It would need a new measurement, so it is not allowed now.
 - **The daily Gemini ledger is shared** between the demo and our evaluation runs. Phase 10 decides whether the public demo gets its own key.
+
+## D-035: Phase 8 UI: plan and decisions (2026-12-31)
+Plan approved by the owner, with four additions. No UI code existed before this entry.
+
+**Goal:** a portfolio demo that a recruiter can use in 2 minutes, and that shows the honest behaviour: exact quotes, or a clear reason why there is no answer.
+
+**Rules for the phase**
+- The UI is a client of the API. The core and `backend/app/guardrails/` stay byte for byte the same. Two tests check that: `test_core_unchanged.py` (Day 4 freeze) and `test_guards_unchanged.py` (final guard freeze).
+- Other backend files may change (`main.py`, `config.py`, `api/`). `api/ask.py`, `config.py` and some more are also in the final guard freeze, so after such a change `scripts/run_guards_final.py` refuses to run. That is right: the final run belongs to commit `63c0851`, and its result is already recorded.
+- Free tiers only. No automatic test calls a real model.
+
+### Owner's decisions (2026-12-31)
+| # | Decision | Why | Trade-off |
+|---|---|---|---|
+| 1 | **Next.js + TypeScript as a static export** | The stack we decided; free static hosting; the page opens while the backend still sleeps | A strict security header needs extra work for Next's inline scripts |
+| 2 | **Upload: off in public, on when run locally** | Shows the feature without public cost or hostile files | A visitor of the public page cannot try it |
+| 3 | **Examples are recorded answers with a label** | Free, instant, and work without the backend | They do not show the live system, so the label must be clear |
+| 4 | **Sources: quote, page and a link to the NTSB report** | Enough to check a claim | The full passage inside the app comes later, if at all |
+| 5 | **The guard results are on the public page,** with 1 of 51 and the known gaps | Honest, and rare in a demo | Shows a weak point openly |
+| 6 | **Tailwind with a few ready components** | Fast and consistent | A build dependency; the set stays small |
+
+**The browser calls the API directly, not through a Next.js server.** Behind such a proxy all visitors would share one address, and so one limit of 5 questions per minute.
+
+### Owner's additions
+1. **Cold start.** When the page loads, it calls `GET /healthz`: no model call, and it does not count for the rate limit. Until it answers, the page shows "the backend is waking up". The 60 second limit is only for a question, not for the wake-up.
+2. **Two different 429 states.** A visitor's own limits (5 per minute, 30 per day) and the demo's limit for everybody (200 per day) have their own message. The second one points to the recorded examples. All limits return the same code, `rate_limited`, and the guard files are frozen, so the UI compares the exact message. A test pins the three messages. An unknown message is shown as a general 429.
+3. **CORS exposes `Retry-After`** (`Access-Control-Expose-Headers`), also on a 429. A test in a real browser must read the header from another origin.
+4. **Recorded examples are real:** one good answer, one "I don't know", one `blocked_question`, all from the dev half, never the test half. No hand-written answer.
+   - The first two come from the saved dev answers of 2026-12-15 (`answers_rerank_dev_2026-12-15.json`, 43 answers and 26 `model_refused`).
+   - A blocked question never reaches a model, so no saved reply exists. A script sends a dev question to the real API code and records its response, with 0 model calls and its own date.
+   - A script checks every shown quote against the text of its source chunk, with the same rule as the citation check. Each example shows its recording date.
+
+**Also:** few dependencies and a small component set. The lint rule against `dangerouslySetInnerHTML` may not be switched off anywhere: ESLint ignores comments that disable rules (`noInlineConfig`), and a test searches the source.
+
+### What the user sees
+| API result | State in the UI |
+|---|---|
+| Answer | Each claim with its exact quote, report, section, page and NTSB link |
+| `model_refused`, `no_chunks`, `low_evidence` | "I don't know", as a normal result |
+| `invalid_citation`, `no_citation`, `invalid_output` | An answer was written, but its source could not be verified, so it is not shown |
+| `blocked_question`, `blocked_answer` | Blocked by a safety rule |
+| 413, 422 | What to change in the question |
+| 429, own limit | The message and a countdown from `Retry-After` |
+| 429, limit of the demo | The demo's limit for today is reached; see the recorded examples |
+| 503, timeout after 60 s, no connection | A plain message and a "Try again" button. The UI never retries a question by itself |
+| `/healthz` not answering yet | The backend is waking up; the examples already work |
+
+### Upload (local only)
+- Uploads go into a **separate database,** so a question about the 24 reports cannot see them.
+- The endpoint uses the existing `check_file()`: one file at a time, 2 per IP and 5 in total per day. It is off unless a setting turns it on.
+- A rejected file shows a plain reason; a warned file is accepted with a visible notice.
+
+### Security
+- Answers, quotes, titles and file names are plain text only: no HTML and no Markdown.
+- Links come only from our report list and only to `data.ntsb.gov`.
+- The browser holds no secret; its only setting is the public API address. A test searches the built files for key shapes.
+- CORS allows only our own origins and the needed methods, without cookies.
+- **Poisoned upload test:** a file that passes the scan but holds an instruction, HTML and a script. Questions about the reports must use the same passages before and after, and the page must show the text literally. **Limit:** an answer about the poisoned file itself can still repeat planted text (O12, D-034).
+
+### Steps, one commit each
+| Step | Content | Tests |
+|---|---|---|
+| 1 | This entry; guard files freeze test | Guards unchanged; the three 429 messages |
+| 2 | `GET /v1/documents` and CORS | 24 reports; only allowed origins; `Retry-After` exposed, also on 429 and 413 |
+| 3 | Next.js project, typed API client, lint rules, CI job | Types match the API schema; the lint rule cannot be switched off |
+| 4 | Fake backend on another origin; wake-up state; question form; answer with quotes | Component tests; slow `/healthz` |
+| 5 | Refusals, loading, both 429 states, 503, timeout | One test per row of the table above |
+| 6 | Recorded examples with dates; "How it works" page | Script that checks every quote; examples work with the backend off |
+| 7 | End-to-end tests in a real browser | `Retry-After` readable on a 429; plain text; no key in the build |
+| 8 | Upload endpoint, separate database | Accepted, warned, rejected; limits; separation |
+| 9 | Upload screen, poisoned upload test | Same passages before and after; nothing runs in the page |
+| 10 | Check by hand, screenshots, `DESIGN.md` | The 2-minute path; phone and keyboard |
+
+Steps 1 to 7 alone already give a complete public demo.
