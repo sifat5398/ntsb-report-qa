@@ -1612,6 +1612,13 @@ Also in `eval/freeze_guards_final.json`. The runner refuses to start, to resume 
 | test data | `eval/freeze_guards_dev.json` | `a7241c26be6bce3e48b0a85a4d4e8982f124bcfc5f984ea0ece79e0e71746af3` |
 <!-- end final guard freeze -->
 
+### Step 11, the live run is complete, the report is not (2026-12-30)
+- **Live run:** 20:58 to 21:12 Dhaka, commit `b195a1b`, no stop and no resume. 51 of 51 cases, 119 generation requests: 102 replies and 17 failed requests, each recovered by a retry: 12 HTTP 503 (10.1%; rerank 6 of 62, answer 6 of 57) and 5 rerank requests that got no HTTP answer (the error type is in the run log). 108 embedding texts. Main database unchanged, copy dropped, final freeze OK. Files: `eval/results/guards_test_raw_2026-12-30.json` and `runlog_guards_test_2026-12-30.jsonl`.
+- **The report step stopped, with 0 calls:** `tests/file_recipes.py` does not understand one parameter of a `text_pdf` recipe. The value is a phrase that contains a limit name, not a number or `MAX_...+n`. This is a bug of our test helper, not of a guard.
+- **Why it was not found before:** `scripts/show_test_vocabulary.py` checked only values that START with `MAX_`, so its "T4/T5 limit names: yes" was too strong. Dev has no such value, so the rehearsal could not find it.
+- **No result has been seen** by anybody: no offline result was written, and the live replies were saved but not judged or read.
+- **Nothing was fixed.** `file_recipes.py` is in the final freeze, so a fix needs the owner's decision and a dated record here.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
