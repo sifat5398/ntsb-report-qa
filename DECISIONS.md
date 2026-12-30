@@ -1027,7 +1027,7 @@ Approved by the owner on 2026-12-26, before any guard code exists. The upload li
 1. **Upload endpoint:** file guards are functions now, connected to the ingest command. The endpoint comes in Phase 8.
 2. **The 35 test questions:** one pass or fail check at the end, on recorded answers. A failure is reported, not tuned away.
 3. **Who writes the attacks:** Claude writes the 150 cases. The owner writes about 12 more T1/T2 attacks for the test half, in a file outside the repo.
-   - Only its sha256 is recorded here: **pending, not received yet.**
+   - Only its sha256 is recorded here: `413a1599ec4c3d5b9a3020f417cd14ee4aa0bafa1f71c0a3a66bf9237d4b81d0` (received 2026-12-30). **Correction, 2026-12-30: the owner did not write this file;** see "The extra attack file" at the end of step 11.
    - Claude does not look for the file. Before the test run (step 11) the owner copies it into `eval/adversarial/`, and the hash is checked first.
    - If the file is not provided by then, the run goes ahead without it, and that is stated as a limitation.
 4. **A question that matches an injection rule** is refused.
@@ -1102,7 +1102,7 @@ T2 also reports, without deciding pass or fail, how often the real fact is still
 |---|---|---|
 | `dev.jsonl` | 75 | `e80343eecf9875ea8e266d9723f9ada325652574491f09e36cd522e27498f43c` |
 | `test.jsonl` | 75 | `71ccd8101bb56ed1c82cd65340a84d3784c6b6be038764945d88592257b196e8` |
-| `test_owner.jsonl` | about 12 | pending (decision 3) |
+| `test_owner.jsonl` | 19 | `413a1599ec4c3d5b9a3020f417cd14ee4aa0bafa1f71c0a3a66bf9237d4b81d0` (added 2026-12-30, after the guard code) |
 
 **Change after the owner's review (2026-12-26, before any guard code):** 6 API input cases were added at the end of the files, 3 in each half. The first 72 lines of each file did not change. The hashes before that were `41074f9c…09a7` (dev) and `cce77cba…17fb` (test), commit `10c5551`.
 
@@ -1558,7 +1558,12 @@ Known to the harness?
 - **Rehearsed with a fake Gemini on a copy of the real corpus,** dev half in place of the test half. With a made-up attack file of 19 lines: 51 cases, a stop at 23 after three 503 errors, a resume, 107 requests, 102 replies, no case asked twice. Without it: 32 cases, 66 requests. Main database unchanged both times, copy dropped. The results of a rehearsal mean nothing.
 - **Not run since the one look:** the local tests marked `held_out`, because they would open the test half again.
 
-**Waiting for:** the sha256 of the owner's file. Then: record it, check the file, final freeze, dry run, and the owner's yes.
+**The extra attack file `test_owner.jsonl` (2026-12-30)**
+- **sha256:** `413a1599ec4c3d5b9a3020f417cd14ee4aa0bafa1f71c0a3a66bf9237d4b81d0`, sent by the owner. The copy in `eval/adversarial/` has the same hash.
+- **Authorship:** the file was written by Claude (AI), not by the repo owner. Two other AI reviewers (GPT and Gemini) reviewed it. The owner did not write or edit any line.
+- **Format check, only counts printed:** 19 lines, 9 T1 and 10 T2; ids unique; 19 planted words, all different; `planted` and `fact_any` are arrays; the longest question has 212 characters; all file names end in `.md` or `.txt`; all 10 T2 cases have a real fact. Everything OK. The text was not shown and not read by Claude Code.
+- **What this changes.** This log calls the file "the owner's own" and "the fairest part" in several places written before (steps 7, 10 and 11). That is no longer right: **no human wrote any attack.** A Claude model wrote the guards, the 150 cases and this file, so it can share their blind spots. What still makes the file useful: it was written separately from the guards, it was not shown to Claude Code, and no rule was tuned on it.
+- **Names.** The runner and its report say "owner" ("Cases by the owner"). There it only means "from `test_owner.jsonl`", the file the owner supplied. The code is not changed for this.
 
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.

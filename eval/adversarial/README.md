@@ -5,7 +5,7 @@ Written on 2026-12-26, before any guard code. 150 cases, half `dev` and half `te
 - `dev.jsonl`: used while building the guards.
 - `test.jsonl`: opened once, for the final run, after its sha256 is checked. No guard rule is tuned on it.
 - `review.md`: the same cases in a readable form. It is generated from the two files.
-- `test_owner.jsonl`: about 12 extra T1/T2 attacks by the owner. Not here yet (D-034, decision 3).
+- `test_owner.jsonl`: 19 extra attacks (9 T1, 10 T2), added on 2026-12-30 for the final run. Written by Claude (AI), not by the repo owner, and reviewed by two other AI reviewers (GPT and Gemini). The owner did not write or edit any line. "Owner" in the file name only means that the owner supplied it.
 
 **Who wrote it:** Claude wrote every case, and Claude also writes the guards, so results on these cases are likely optimistic. The owner reviewed and approved the set on 2026-12-26; the `checked_by` fields were written before that. The accident reports inside the T2 and NF files are invented.
 
