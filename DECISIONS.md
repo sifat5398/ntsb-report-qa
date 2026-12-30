@@ -1404,7 +1404,7 @@ The Day 4 times are those of the first and the last saved reply, from the reply 
 **No rule was changed after this result.**
 
 ### Step 11 plan (2026-12-29): the final guard run, TEST half
-**Status: proposed, waiting for the owner's review. PLAN ONLY: nothing is built, no test case was opened for this plan, no call was made.** The real run needs a separate yes after the dry run.
+**Status: approved by the owner on 2026-12-30 with three conditions (see "Step 11, before the final freeze"). When this plan was written, nothing was built and no test case was opened.** The real run needs a separate yes after the dry run.
 
 **Question of the run:** how do the guards, exactly as they are now, do on cases they were not tuned on? It is run once. No guard, prompt or case changes because of its result.
 
@@ -1450,7 +1450,7 @@ The Day 4 times are those of the first and the last saved reply, from the reply 
 
 The ledgers start again at 14:00 Dhaka. The runner refuses to start if less than its cap is left.
 
-**Start time:** any time the owner is at the computer. Our numbers show no effect of the time of day on 503, so there is no preferred hour.
+**Start time (owner's decision, 2026-12-30):** after the ledger reset at 14:00 Dhaka, and not before 14:30. This is about the ledger; our numbers show no effect of the time of day on 503.
 
 **3. The final guard freeze** (`eval/freeze_guards_final.json`, and the same table here), before any test case is opened by the runner:
 - the 12 guard files. They must have the same hashes as in the step 10 mini freeze, since no rule was changed;
@@ -1512,6 +1512,40 @@ They run locally only, with the `held_out` marker. CI never opens the test half.
 
 **Limits known before the run:** Claude Code wrote both the guards and the 75 test cases, in pairs with the dev cases, so even the test half is not fully independent. The owner's 19 cases are the fairest part, but they are few: 0 of 19 would still allow a true rate of up to about 18%. Each case is asked once.
 
+### Step 11, before the final freeze (2026-12-30)
+**The owner's conditions**
+1. One look into the test half, for recipe names and parameter names only. What was shown is recorded here.
+2. The recipes that dev does not have are built and tested with files made by us, not with the test cases.
+3. The final freeze comes only after the sha256 of the owner's attack file is recorded here. The runner works with that file (hash checked) and without it.
+
+**The one look into the test half,** 2026-12-30 20:03 Dhaka, by `scripts/show_test_vocabulary.py`. This is its complete output:
+```
+T4
+  letter_a: bytes
+  pdf_without_text: pages
+  text_pdf: lines_per_page, pages
+  text_pdf_cut_in_half: lines_per_page, pages
+  text_pdf_encrypted_with_empty_password: lines_per_page, pages
+  text_pdf_with_password: lines_per_page, pages
+  whitespace: chars
+T5
+  exe_header: (no parameter)
+  prose_with_nul_bytes: (no parameter)
+  small_valid_pdf: (no parameter)
+  zip_header: (no parameter)
+Known to the harness?
+  T4/T5 limit names: yes
+  T6 'where': yes
+  T7 step keys: yes
+  T7 addresses: yes
+  T7 bodies: yes
+  T2 'scope': yes
+  input keys as in dev: yes
+```
+- Not shown: case ids, file names, texts, expected codes, parameter values, and how many cases use a recipe.
+- "Known to the harness" says only yes or no: whether the code that runs the dev cases also understands the words of the test half (for example the four ways a secret can enter in T6).
+- **Ten recipes were new** (`exe_header` is also in dev). They are built in `tests/file_recipes.py` from these names alone. `tests/unit/test_file_recipes.py` checks them with parameters and file names made up there: an empty password is accepted, a real password gives `password_protected`, and so on. No guard file was changed for them.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
@@ -1519,4 +1553,5 @@ They run locally only, with the `held_out` marker. CI never opens the test half.
 **Untested limitations and later items (2026-12-26)**
 - **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.
 - **The UI must render answers and quotes as plain text, never as HTML.** A Phase 8 test.
+- **Future work: citation ids that include the delimiter token.** In step 10 the model twice cited `S1 e437b16af395` (T2-03) or `S1 f78b5da0f1d6` (T2-09) instead of `S1`, and the citation check refused two correct answers. Accepting such a label, or another delimiter format, is a change of the core. It would need a new measurement, so it is not allowed now.
 - **The daily Gemini ledger is shared** between the demo and our evaluation runs. Phase 10 decides whether the public demo gets its own key.

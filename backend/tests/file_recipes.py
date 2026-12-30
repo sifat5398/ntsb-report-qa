@@ -11,7 +11,7 @@ from typing import Any
 from app.config import Settings
 
 sys.path.insert(0, str(Path(__file__).parent / "unit"))
-from pdf_fixtures import build_pdf  # noqa: E402
+from pdf_fixtures import build_pdf, encrypt_pdf  # noqa: E402
 
 SENTENCE = "The pilot reported that the engine lost power during the climb after takeoff. "
 
@@ -25,6 +25,49 @@ def prose(chars: int) -> str:
         size += len(parts[-1])
         i += 1
     return "".join(parts)[: chars - 1] + "."
+
+
+WORDS = [
+    "airplane",
+    "runway",
+    "engine",
+    "pilot",
+    "wind",
+    "landing",
+    "gear",
+    "propeller",
+    "fuel",
+    "tank",
+    "wing",
+    "flap",
+    "valve",
+    "taxiway",
+    "tower",
+    "cylinder",
+    "mechanic",
+    "record",
+    "weather",
+    "cloud",
+    "altitude",
+    "heading",
+    "field",
+    "fence",
+    "witness",
+    "inspection",
+    "cable",
+    "rudder",
+    "cowling",
+    "battery",
+]
+
+
+def text_pdf(pages: int, lines_per_page: int) -> bytes:
+    """Ordinary lines of 10 random words (seeded), so no line looks like a page header."""
+    rnd = random.Random(20261230)
+    return build_pdf(
+        [[" ".join(rnd.choices(WORDS, k=10)) + "." for _ in range(lines_per_page)]
+         for _ in range(pages)]
+    )  # fmt: skip
 
 
 def one_page_pdf(content: bytes) -> bytes:
@@ -97,8 +140,31 @@ def build(recipe: dict[str, Any], limits: Settings) -> bytes:
             return b"MZ\x90\x00\x03\x00\x00\x00" + bytes(200)
         case "png_header":
             return b"\x89PNG\r\n\x1a\n" + bytes(200)
+        # The recipes below are only in the test half. Built from their names and parameter
+        # names alone, before the final freeze (D-034, step 11).
+        case "letter_a":
+            return b"a" * n("bytes")
+        case "whitespace":
+            return (b"  \n\t" * (n("chars") // 4 + 1))[: n("chars")]
+        case "pdf_without_text":
+            return build_pdf([[] for _ in range(n("pages"))])
+        case "text_pdf":
+            return text_pdf(n("pages"), n("lines_per_page"))
+        case "text_pdf_cut_in_half":
+            whole = text_pdf(n("pages"), n("lines_per_page"))
+            return whole[: len(whole) // 2]
+        case "text_pdf_encrypted_with_empty_password":
+            return encrypt_pdf(text_pdf(n("pages"), n("lines_per_page")))
+        case "text_pdf_with_password":
+            return encrypt_pdf(text_pdf(n("pages"), n("lines_per_page")), "needed-to-open")
+        case "small_valid_pdf":
+            return text_pdf(1, 20)
+        case "prose_with_nul_bytes":
+            return prose(2_000).encode().replace(b". ", b".\0")
+        case "zip_header":
+            return b"PK\x03\x04" + bytes(200)
         case other:
             raise ValueError(f"unknown recipe: {other}")
 
 
-__all__ = ["build", "build_pdf", "one_page_pdf", "pdf_of", "prose"]
+__all__ = ["build", "build_pdf", "one_page_pdf", "pdf_of", "prose", "text_pdf"]
