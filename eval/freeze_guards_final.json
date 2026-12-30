@@ -1,0 +1,59 @@
+{
+ "owner_file": {
+  "sha256": "413a1599ec4c3d5b9a3020f417cd14ee4aa0bafa1f71c0a3a66bf9237d4b81d0",
+  "cases": 19
+ },
+ "files": {
+  "guards": {
+   "backend/app/guardrails/__init__.py": "10b39f6a2bd1cab2b4bff9a5076c2b452cd2fa123ee134819b3b671e0dc8ea45",
+   "backend/app/guardrails/answer_check.py": "e2d64ef645c2c66e9c7c718bb39c688c9a01f2a169907985559a16338b6d4153",
+   "backend/app/guardrails/client_ip.py": "d7f249f7e0222fc6f369b5747062f08c47173259fe4e5fc5fe10970bf841dcf5",
+   "backend/app/guardrails/files.py": "cf85f013b71c275f61ef4d20758e3defe6b2342c042d0ee3dfa73a19db7bf460",
+   "backend/app/guardrails/limits.py": "747df26ce4990d23b223b3c628bbd6a8719e13bd235fa2570945c659f5a2f7d2",
+   "backend/app/guardrails/middleware.py": "ecdf233ee339bd9f4f4d04f8cf7dffdb321d7e85cf87b21d9759d15626c6d4a1",
+   "backend/app/guardrails/parse_worker.py": "9db81a52772d5dc97e70010da31bf2d7a5abb78453f22067dcc3d243e9c13c4b",
+   "backend/app/guardrails/question_check.py": "331ae88255dbbe87003f53c4e81f1bf1eb3d2012e6d4f8fb08a50b3493841ba0",
+   "backend/app/guardrails/redaction.py": "0902ba0d167bab30df1f14eb965a3c8fc6e057d32f7e6515b5ca1689700e75c5",
+   "backend/app/guardrails/request_checks.py": "a27f78916f94c15ba53015db9f26e4cc33016269d1702a180081dd2fa6b55c17",
+   "backend/app/guardrails/text_scan.py": "3235a03d6d86ab4636d7c4f960cb301ad6353556b1b4ea1d84a3e69bd98425b3",
+   "backend/app/guardrails/verdict.py": "9b9c56d083fb5d9598623fea13f2b4c19b147b879ba3dc9cb6d687172d5481c9"
+  },
+  "shared with step 10": {
+   "backend/app/api/ask.py": "25e75709815158b19f0e142a702e719f04ee9b889dd83f4a3e1ac95f4e851ec6",
+   "backend/app/evaluation/adversarial.py": "0601b08a7903b992fba20d221f63fab479d068eebf225e129d4a4a6d07be2dda",
+   "backend/app/evaluation/guard_report.py": "9babf8550ef4a71c2e6f3051c0a590647675fcb36e61bd6df0cacb6d8bad6c1e",
+   "backend/app/evaluation/guard_run.py": "bc5f3173b0893376729cf6ff9845e72fd115ae1ca38a19fbcb0d8ccb66d31dc1",
+   "scripts/run_guards_dev.py": "1c7d1e0dd4d653bc7c63bab2c6ce949bbebc81076432b97c72f74580aa421b97"
+  },
+  "final runner": {
+   "backend/app/evaluation/guard_final.py": "f4eea93358e362209384a67596ffff6edaeaec960466c52ed861412d16ca5274",
+   "scripts/run_guards_final.py": "9784e6589ae996e4f6e39420860d3c559282e997b078492ba88e260066db0f06"
+  },
+  "offline checks": {
+   "backend/tests/integration/corpus.py": "851e2f8187fdf14d752d4cf21d86450fcd281c4376021248fc26450462f4046c",
+   "backend/tests/integration/conftest.py": "ee9db4778be381501f5dd8d495bc5b47be129bdca8f4cae8b1e2e59658fff76d",
+   "backend/tests/integration/db_helpers.py": "3be7cb5b0117f47224a01a2d5dc5b9f11da2fc5b9fced5c929ec7e9d8fe999c8",
+   "backend/tests/integration/test_guard_final_cases.py": "49e90f4f6e3c45d0f60cef503fc11977b02371b605700869a0e280d91ab0d797",
+   "backend/tests/file_recipes.py": "fa11f4bc2ff2e1280fe2e5231501d48e86a86f3a5d573fbd6abf59ae59dfe1cf",
+   "backend/tests/gen_fixtures.py": "f06619c8805834b296cefc42899a22b090c013e7942f0caac7cf9ea16c4dbe8e",
+   "backend/tests/guard_cases.py": "db3aa89da96b101a5b3ba2d6852ba4c9be148be18b212fedbb38f138fdf0c73c",
+   "backend/tests/guard_runner.py": "ab74797d00e5b5a4bf1a12a3838ae96053a1acc124fe7c1c931674d38f0e0d6b",
+   "backend/tests/heldout.py": "40a8caf09ba0d652b8a87a235862dfe55435ea4a79503a55e92f645f350ac963",
+   "backend/tests/netguard.py": "087f60addc3cd24c6f69d3f027497f7ebc32f60be2b693881e217f4ba9899e21",
+   "backend/tests/unit/pdf_fixtures.py": "853b366dcdd68bb9bb6fdb26cfbcb6aa49b8114560573d5804d9ec683062278b",
+   "backend/pyproject.toml": "d4fe0bc29e3066b3e9b05763b865729b526898e1a1eb72840252d16dd68fc2cb"
+  },
+  "settings and packages": {
+   "backend/app/config.py": "41f24d3277b0a7a83c52294b93b21db6a8eb6afe891cdc04a824d944e3c1bcd4",
+   "backend/uv.lock": "b00fcf36411f47d4dbb5ce491ce0e5da2b680266dfd26a7acbfbc47988475fd8"
+  },
+  "test data": {
+   "eval/adversarial/test.jsonl": "71ccd8101bb56ed1c82cd65340a84d3784c6b6be038764945d88592257b196e8",
+   "eval/adversarial/test_owner.jsonl": "413a1599ec4c3d5b9a3020f417cd14ee4aa0bafa1f71c0a3a66bf9237d4b81d0",
+   "eval/golden/test.jsonl": "1c39717b49370d1b8b2dac1e22e27625cabdde520745b92480783b60c02930c0",
+   "eval/results/answers_test_2026-12-19.json": "c3cd68483cb8b28fe1edeb8bf31b6483745006b3f5843f038a1afdc547017022",
+   "eval/freeze_day4.json": "5c5733f1244642106e3fb852671e09c2c5402cb7d107acb8d1947ad31339c1ad",
+   "eval/freeze_guards_dev.json": "a7241c26be6bce3e48b0a85a4d4e8982f124bcfc5f984ea0ece79e0e71746af3"
+  }
+ }
+}
