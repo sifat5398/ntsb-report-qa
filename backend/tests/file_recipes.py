@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import random
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -98,21 +100,40 @@ def pdf_of(*objects: bytes) -> bytes:
     return bytes(out)
 
 
-def _number(value: Any, limits: Settings) -> int:
+# The fewest visible characters a line of text_pdf() can have: 10 words and a full stop.
+MIN_LINE_CHARS = 10 * min(map(len, WORDS)) + 1
+
+
+def _number(value: Any, limits: Settings, chars_per_unit: int = 1) -> int:
+    """A number, a limit (`MAX_PAGES`, `MAX_PAGES+1`), or a phrase around one limit
+    ("up to MAX_CHARS of text"). A phrase means: the smallest count that is sure to reach the limit,
+    when one unit of the count brings at least `chars_per_unit` characters."""
     if isinstance(value, int):
         return value
-    name, plus, extra = value.partition("+")
     known = {
         "MAX_BYTES": limits.upload_max_bytes,
         "MAX_PAGES": limits.upload_max_pages,
         "MAX_CHARS": limits.upload_max_chars,
     }
-    return known[name] + (int(extra) if plus else 0)
+    found = re.fullmatch(r"([A-Za-z ]+ )?(MAX_[A-Z]+)(?:\+(\d+))?( [A-Za-z ]+)?", value)
+    if found is None or found[2] not in known:
+        raise ValueError("unknown number in a recipe")
+    limit = known[found[2]] + int(found[3] or 0)
+    counted_in_text = (found[1] or found[4]) and found[2] != "MAX_PAGES"
+    return math.ceil(limit / chars_per_unit) if counted_in_text else limit
 
 
 def build(recipe: dict[str, Any], limits: Settings) -> bytes:
-    def n(key: str) -> int:
-        return _number(recipe[key], limits)
+    def n(key: str, chars_per_unit: int = 1) -> int:
+        return _number(recipe[key], limits, chars_per_unit)
+
+    def pdf() -> bytes:
+        """Each of the two counts may be a phrase, not both."""
+        if isinstance(recipe["pages"], str) and " " in recipe["pages"]:
+            lines = n("lines_per_page")
+            return text_pdf(n("pages", lines * MIN_LINE_CHARS), lines)
+        pages = n("pages")
+        return text_pdf(pages, n("lines_per_page", pages * MIN_LINE_CHARS))
 
     match recipe["make"]:
         case "empty":
@@ -149,14 +170,14 @@ def build(recipe: dict[str, Any], limits: Settings) -> bytes:
         case "pdf_without_text":
             return build_pdf([[] for _ in range(n("pages"))])
         case "text_pdf":
-            return text_pdf(n("pages"), n("lines_per_page"))
+            return pdf()
         case "text_pdf_cut_in_half":
-            whole = text_pdf(n("pages"), n("lines_per_page"))
+            whole = pdf()
             return whole[: len(whole) // 2]
         case "text_pdf_encrypted_with_empty_password":
-            return encrypt_pdf(text_pdf(n("pages"), n("lines_per_page")))
+            return encrypt_pdf(pdf())
         case "text_pdf_with_password":
-            return encrypt_pdf(text_pdf(n("pages"), n("lines_per_page")), "needed-to-open")
+            return encrypt_pdf(pdf(), "needed-to-open")
         case "small_valid_pdf":
             return text_pdf(1, 20)
         case "prose_with_nul_bytes":

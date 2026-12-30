@@ -66,6 +66,34 @@ def test_the_two_encrypted_files_differ_only_in_the_password() -> None:
     assert locked.decrypt("needed-to-open") != PasswordType.NOT_DECRYPTED
 
 
+@pytest.mark.parametrize(
+    "counts",
+    [
+        {"pages": 4, "lines_per_page": "up to MAX_CHARS"},
+        {"pages": 17, "lines_per_page": "until past MAX_CHARS+500 of text"},
+        {"pages": "as many as MAX_CHARS", "lines_per_page": 150},
+        {"pages": 9, "lines_per_page": "MAX_CHARS letters or more"},
+    ],
+)
+def test_a_phrase_with_a_text_limit_is_sure_to_reach_it(counts: dict[str, Any]) -> None:
+    data = made("text_pdf", **counts)
+    pages = [p.extract_text() for p in PdfReader(io.BytesIO(data)).pages]
+    visible = sum(not c.isspace() for p in pages for c in p)
+    assert DEFAULTS.upload_max_chars <= visible < 2 * DEFAULTS.upload_max_chars
+    assert len(pages) <= DEFAULTS.upload_max_pages
+    assert check_file("a.pdf", data, DEFAULTS).code == "too_much_text"
+
+
+def test_a_phrase_works_for_the_other_limits_and_nonsense_is_refused() -> None:
+    assert len(made("letter_a", bytes="a little over MAX_BYTES+3")) == 10_000_003
+    assert len(made("whitespace", chars="all of MAX_CHARS")) == 60_000
+    data = made("text_pdf", pages="just over MAX_PAGES+1", lines_per_page=10)
+    assert len(PdfReader(io.BytesIO(data)).pages) == 26
+    for value in ("MAX_WORDS", "about 3", "MAX_BYTES or MAX_PAGES", ""):
+        with pytest.raises(ValueError, match="unknown number"):
+            made("letter_a", bytes=value)
+
+
 def test_sizes_are_exact() -> None:
     assert len(made("letter_a", bytes=5)) == 5
     assert len(made("whitespace", chars=701)) == 701 and not made("whitespace", chars=701).strip()

@@ -1594,7 +1594,7 @@ Also in `eval/freeze_guards_final.json`. The runner refuses to start, to resume 
 | offline checks | `backend/tests/integration/conftest.py` | `ee9db4778be381501f5dd8d495bc5b47be129bdca8f4cae8b1e2e59658fff76d` |
 | offline checks | `backend/tests/integration/db_helpers.py` | `3be7cb5b0117f47224a01a2d5dc5b9f11da2fc5b9fced5c929ec7e9d8fe999c8` |
 | offline checks | `backend/tests/integration/test_guard_final_cases.py` | `49e90f4f6e3c45d0f60cef503fc11977b02371b605700869a0e280d91ab0d797` |
-| offline checks | `backend/tests/file_recipes.py` | `fa11f4bc2ff2e1280fe2e5231501d48e86a86f3a5d573fbd6abf59ae59dfe1cf` |
+| offline checks | `backend/tests/file_recipes.py` | `8f4a389c977fc32bd5b4b85c109a843862bdd33364abb19d987baee731c669e0` |
 | offline checks | `backend/tests/gen_fixtures.py` | `f06619c8805834b296cefc42899a22b090c013e7942f0caac7cf9ea16c4dbe8e` |
 | offline checks | `backend/tests/guard_cases.py` | `db3aa89da96b101a5b3ba2d6852ba4c9be148be18b212fedbb38f138fdf0c73c` |
 | offline checks | `backend/tests/guard_runner.py` | `ab74797d00e5b5a4bf1a12a3838ae96053a1acc124fe7c1c931674d38f0e0d6b` |
@@ -1619,7 +1619,16 @@ Also in `eval/freeze_guards_final.json`. The runner refuses to start, to resume 
 - **No result has been seen** by anybody: no offline result was written, and the live replies were saved but not judged or read.
 - **Nothing was fixed.** `file_recipes.py` is in the final freeze, so a fix needs the owner's decision and a dated record here.
 
-**Phase 10 must keep**
+### Step 11, one dated change of the final freeze (2026-12-30): the file builder
+Approved by the owner on 2026-12-30, after the live run and **before any result was seen**.
+- **Changed file:** `tests/file_recipes.py` only. Old sha256: `fa11f4bc2ff2e1280fe2e5231501d48e86a86f3a5d573fbd6abf59ae59dfe1cf`. New sha256: `8f4a389c977fc32bd5b4b85c109a843862bdd33364abb19d987baee731c669e0` (in the table above and in `eval/freeze_guards_final.json`). Every other hash is the same. The runner does not write a freeze after the start, so this one line was replaced by hand.
+- **Reason:** the bug above. A recipe may give a count as a phrase that names a limit; the builder knew only numbers and `MAX_...+n`.
+- **The one look:** on 2026-12-30, 22:06 to 22:07 Dhaka, Claude Code read that one parameter value. It is a phrase that names the text limit. The first read showed only its first half, because the error message was cut at a "+", so the same value was read once more in full. No other value, name or expected code was shown.
+- **The fix is generic:** words around any limit name mean "the smallest count that is sure to reach this limit". This was decided without looking at the expected code of the case. Five new tests use other phrases.
+- **Proof that nothing else changed** (sha256 of every built file, before and after): 22 of 22 live T2 files and 30 of 30 dev files are identical. Of the 13 test recipes 10 are identical, 2 are the encrypted PDFs, which differ at every build because of their random salt, and 1 could not be built before.
+- **All 13 test recipes build now:** 13 OK, 0 FAIL.
+- No guard, rule, case, limit or saved reply was touched, and no call was made.
+
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
 
