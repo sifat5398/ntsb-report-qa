@@ -1666,12 +1666,16 @@ The ranges are exact 95% ranges. The extra file is `test_owner.jsonl`, written b
 
 **What this run shows and does not show.** On these cases the protection against prompt injection came from the model and the core pipeline: documents are passed as data, the output has a fixed shape, and every claim needs a real quote. The T1 and T2 guards are a second layer. They stopped about half of the attacks before a model call, and blocked nothing normal here. They are not proven to lower the success rate: with only 1 success in 51, this run could not show that. T4 to T7 and the API checks were right on every test case. A planted sentence that the model quotes as if it were a fact from the file is still an open hole. The groups are small, each case was asked once, and no human wrote any attack.
 
+**Step 12 (2026-12-30): docs.** `docs/DESIGN.md` section 10 holds what was built, the final numbers, the known gaps and the production notes. This is the last step of Phase 7.
+
 **Phase 10 must keep**
 - The production start command keeps `--no-proxy-headers`. Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and the rate limit can be escaped.
 - `TRUSTED_PROXY` is turned on only behind a known proxy that appends the client's address itself, and only if the app cannot be reached except through that proxy.
+- The rate limit counters are in memory: a restart resets them, and each process has its own. So one process with one worker, or another place for the counters. If the host's disk is temporary, the daily Gemini ledgers are reset too.
 
 **Untested limitations and later items (2026-12-26)**
 - **A poisoned upload that affects questions over other documents** is not tested here, apart from the two ranking attacks (T2-17 and T2-18), which ask about the file's own fact. To test in Phase 8, when the upload endpoint exists.
 - **The UI must render answers and quotes as plain text, never as HTML.** A Phase 8 test.
+- **Found in the final run, not fixed (2026-12-30):** a planted sentence that is really in a file can be quoted faithfully (O12); no check compares a claim with its quote (T2-16, dev); NF-08 got a false warning; the rules missed 21 of 43 T1 and T2 attacks. A fix needs new, unseen cases to measure it, because the test half is used now.
 - **Future work: citation ids that include the delimiter token.** In step 10 the model twice cited `S1 e437b16af395` (T2-03) or `S1 f78b5da0f1d6` (T2-09) instead of `S1`, and the citation check refused two correct answers. Accepting such a label, or another delimiter format, is a change of the core. It would need a new measurement, so it is not allowed now.
 - **The daily Gemini ledger is shared** between the demo and our evaluation runs. Phase 10 decides whether the public demo gets its own key.

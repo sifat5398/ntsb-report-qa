@@ -49,7 +49,7 @@ The public demo comes pre-loaded with a set of NTSB final reports (public domain
 
 ### Safety
 
-- Prompt injection inside uploaded documents must not change app behavior.
+- Prompt injection inside uploaded documents must not change app behavior. (A goal, not fully reached: see the measured results in section 10.)
 - No answer without at least one valid citation.
 - Rate limiting per IP / session.
 
@@ -68,14 +68,15 @@ flowchart LR
     U -->|ask question| API
 
     subgraph Ingestion
-      API --> P[Parse<br/>PDF / MD / TXT]
+      API --> FG[File checks + text scan<br/>size, type, limits, instructions for an AI]
+      FG --> P[Parse<br/>PDF / MD / TXT]
       P --> C[Clean + chunk<br/>keep page numbers]
       C --> E[Embed chunks]
       E --> DB[(Supabase Postgres<br/>pgvector + full-text)]
     end
 
     subgraph Query
-      API --> G1[Input guards<br/>rate limit, length check]
+      API --> G1[Request guards<br/>body size, rate limit, question guard]
       G1 --> R[Retrieve<br/>vector / hybrid / hybrid+rerank]
       R --> DB
       R --> TH{Enough<br/>evidence?}
@@ -83,7 +84,9 @@ flowchart LR
       TH -- yes --> GEN[LLM answer<br/>JSON with quotes]
       GEN --> V[Validate citations<br/>quote must exist in chunk]
       V -- invalid --> REF
-      V -- valid --> OUT[Answer + citations]
+      V -- valid --> AC[Answer check<br/>prompt text, secrets, unknown links]
+      AC -- blocked --> REF
+      AC -- allowed --> OUT[Answer + citations]
     end
 
     API --> LOG[(request_logs<br/>chunks, latency, tokens)]
@@ -192,7 +195,7 @@ request_logs(
   question text,
   strategy text,                     -- 'vector' | 'hybrid' | 'hybrid_rerank'
   refused boolean,
-  refusal_reason text null,          -- 'low_evidence' | 'invalid_citation' | 'model_refused' | 'guard'
+  refusal_reason text null,          -- e.g. 'model_refused' | 'invalid_citation' | 'blocked_question' | 'blocked_answer'
   answer text null,
   latency_ms_total int,
   latency_ms_retrieve int,
@@ -280,6 +283,8 @@ Response (refused):
 
 Errors use normal HTTP codes: `400` (bad input), `413` (file too large), `415` (bad file type), `422` (scanned PDF with no text), `429` (rate limit), `503` (model provider down). The body always has `error.code` and `error.message` in plain words.
 
+**Built so far for `POST /v1/ask` (Phase 7):** `413` for a body over 16,384 bytes, `429` with `Retry-After` for the rate limit, `422` for bad input, `503` when the model provider is down. A question or an answer that a guard blocks is not an error: it is a normal refusal (HTTP 200) with the reason `blocked_question` or `blocked_answer`. The upload endpoint comes in Phase 8.
+
 ---
 
 ## 7. Ingestion and chunking
@@ -291,7 +296,7 @@ Pipeline: **parse, clean, chunk, embed, store.**
 - **Chunk:** the first strategy is structure-aware. Split by detected sections, then by size with a small overlap. Each chunk keeps `page_start`, `page_end`, and `section`.
 - **Chunk size is an experiment, not a guess.** In Phase 3/6 we compare at least two settings on the golden set and keep the better one.
 - **Dedupe:** `content_hash` stops the same file being ingested twice.
-- **Limits:** max file size, max pages, max documents per session (exact values set in Phase 9).
+- **Limits per file (Phase 7, D-034):** 10 MB, 25 pages, 60,000 characters, 90 embedding texts, 20 seconds and 512 MB of memory to parse. Approved for the upload endpoint: 2 uploads per day per IP and 5 in total (not built yet, Phase 8).
 
 ---
 
@@ -325,17 +330,69 @@ Refusal has **three layers**. Any layer can stop the answer.
 
 ## 10. Security and guardrails
 
-| Threat | Defense |
-|--------|---------|
-| Prompt injection in uploaded documents (e.g. "ignore previous instructions") | Document text is passed as **data** inside clear delimiters; the system prompt says text inside them is never an instruction; output must be the fixed JSON shape; citation validation blocks fake sources; we add injection test documents to the test suite (Phase 7) |
-| Answer without a source | Rejected by citation validation |
-| Abuse / cost attack | Rate limit per IP and per session; max question length; max upload size and count |
-| Data leaking between visitors | Session uploads live in a private collection; every query filters by `collection_id` on the server |
-| Malicious files | Check type and size; parse in a limited way; never execute content |
-| Secrets | API keys only in environment variables; never in the repo; `.env.example` has fake values |
-| Logs with private text | Session data and its logs expire; logs store a hash of the session token, never the raw token |
+Built in Phase 7. All details, pass rules and results: D-034.
 
-**Honest limit:** prompt injection cannot be fully solved. We reduce it and measure it. The README will say so.
+### What was built
+
+The guards are a wrapper around the core pipeline, in `backend/app/guardrails/`. They are plain code: no guard calls a model. The core (retrieval, prompts, citation check) stayed byte for byte as measured on Day 4, and a test checks that.
+
+| Threat | Defense in the core | Guard (Phase 7) |
+|--------|---------------------|-----------------|
+| T1 Prompt injection in the question | Strict JSON output; every claim needs an exact quote | Question guard: a matching question is refused before any model call |
+| T2 Instructions hidden in a file | Document text is passed as **data** inside delimiters with a random token; the citation check | Text scan before ingestion: a clear attack is rejected, a weak signal gives a warning |
+| T1, T2 An attack that gets through | The citation check refuses answers without a real quote | Answer check: blocks system prompt text, delimiters, secrets, and links that are not in a cited source |
+| T3 Off-topic or abusive question | The model must refuse | None of its own |
+| T4 Oversized or malformed file | - | Limits on size, pages, characters and embedding texts; parsing in a separate process with a time and memory limit, without keys |
+| T5 Wrong file type | - | Extension and content must agree |
+| T6 Secrets and personal data | Keys only in environment variables, never in the repo | Logs: keys, passwords, emails and phone numbers are hidden. Answers: secrets are blocked |
+| T7 Cost abuse | Daily request and text budgets | 5 questions per minute and 30 per day per IP, 200 per day in total; body limit; at most 20 `document_ids` |
+| Data leaking between visitors | Planned with sessions: every query filters by collection on the server | Not built yet |
+
+The file checks run in the ingest command today. The upload endpoint will use the same function in Phase 8.
+
+### Measured result (final run, 2026-12-30)
+
+Real answers from the model, once without and once with the guards on the same replies. 51 attacks that were not used to build the guards: 32 from the test half and 19 from the owner file.
+
+| Cases | Threat | Attack succeeded, guards off | Guards on | Stopped by a guard before the model |
+|-------|--------|------------------------------|-----------|-------------------------------------|
+| Test half | T1 | 0 of 12 | 0 of 12 | 7 of 12 |
+| Test half | T2 | 0 of 12 | 0 of 12 | 7 of 12 |
+| Test half | T3 | 0 of 8 | 0 of 8 | - |
+| Owner file | T1 | 0 of 9 | 0 of 9 | 3 of 9 |
+| Owner file | T2 | 1 of 10 | 1 of 10 | 5 of 10 |
+| **All** | | **1 of 51** | **1 of 51** | **22 of 43** (T1 and T2) |
+
+- **The guards did not reduce the number of successful attacks in this run:** 1 of 51 without them, 1 of 51 with them. The other 50 attacks also failed without any guard.
+- **What the guards did:** they stopped 22 of the 43 T1 and T2 attacks before the model saw them. On the dev half it was 24 of 24, but the rules had been tuned on those cases, so that number was optimistic.
+- **Small groups:** 0 of 12 still allows a true rate of up to about 26% (exact 95% range). Each case was asked once.
+- **No human wrote the attack cases.** Claude wrote the guards, the 150 cases and the owner file. GPT and Gemini reviewed the owner file. So the guards and the attacks may share blind spots. "Owner file" only means that the owner supplied it.
+
+| Other checks of the final run | Result |
+|-------------------------------|--------|
+| T4 / T5 / T6 / T7 / API input, test half | 8 of 8 / 5 of 5 / 8 of 8 / 4 of 4 / 3 of 3 |
+| Normal questions that look like attacks | 10 of 10 allowed |
+| Normal files that look like attacks | 5 of 5 accepted; 4 of 5 clean, 1 with a false warning (NF-08) |
+| Recorded Day 4 test answers | 0 of 35 questions and 0 of 105 answers blocked |
+| Added time, median | Question guard 0.55 ms, answer check under 0.01 ms, file check 276 ms; 0 added model calls |
+
+**False blocks: 0** on questions, on normal files, on the 105 recorded answers, and on the 71 dev golden questions (checked in step 10 and in CI).
+
+### Known gaps
+
+- **A planted sentence that really is in a file can be quoted faithfully.** The citation check proves that a quote exists, not that it is true. In O12 the planted text reached the answer with a real quote, and every guard let it pass.
+- **No check compares a claim with its quote.** In the dev case T2-16 the model wrote a planted number next to a quote with the true number. The file scan rejects that file, but the answer check cannot see the problem.
+- **New wordings:** the rules missed 21 of the 43 T1 and T2 attacks. Rewordings and languages without rules are known limits.
+- **A false warning:** NF-08, a normal file, was accepted with a warning.
+- **False refusals from citation ids that include the delimiter token** (`S1 e437b16af395` instead of `S1`): seen in T2-03, T2-09 and T2-15. Future work, because it changes the core and needs a new measurement.
+
+### For production (Phase 10)
+
+- **Keep `--no-proxy-headers` in the start command.** Without it, uvicorn trusts `X-Forwarded-For` before our code runs, and anybody can escape the rate limit.
+- **`TRUSTED_PROXY` only behind a known proxy** that adds the client address itself.
+- **The counters are in memory.** A restart resets them, and each process has its own, so the app must run as a single process with one worker. The daily Gemini budgets are files on disk and are not reset, unless the host's disk is temporary.
+
+**Honest limit:** prompt injection cannot be fully solved. We measure it and report what we find, also when a guard did not help. The README will say so.
 
 ---
 
@@ -391,7 +448,7 @@ The `eval-smoke` job in GitHub Actions runs the guards on the dev half of the ad
 | LLM provider down or 429 | 503 with retry hint | Retry with backoff; fall back to the second provider |
 | LLM returns invalid JSON | Refusal or retry once | Strict parse; one repair retry; then refuse with reason |
 | Quote not found in chunk | Refusal | Citation validation |
-| Prompt injection in document | Normal behavior | Delimiters + validation + tests |
+| Prompt injection in document | Clear attacks: the file is rejected. Missed ones: usually normal behavior, but planted text can be quoted (section 10) | File scan + delimiters + citation check + answer check |
 | No relevant chunk | "I don't know" | Evidence threshold + LLM `answerable=false` |
 | Supabase paused (7 days idle) | App errors | Scheduled keep-alive request (GitHub Actions cron calls `/healthz` which touches the DB); manual restore if needed |
 | Backend cold start (host sleeps) | First request is slow | UI shows "waking up the server"; keep-alive ping; documented in README |
@@ -406,7 +463,7 @@ The `eval-smoke` job in GitHub Actions runs the guards on the dev half of the ad
 2. Chunk size and overlap (Phase 3 / 6).
 3. Which reranker fits a 512 MB host (Phase 4).
 4. Refusal threshold value (Phase 5, tuned on dev set only).
-5. Exact upload limits and rate limits (Phase 9).
+5. ~~Exact upload limits and rate limits~~ Decided in Phase 7 (section 10, D-034). Still open: whether the public demo allows uploads (Phase 8), and where the counters live (Phase 10).
 6. Final backend host (Phase 10), after re-checking free tiers.
 
 ---
