@@ -1762,3 +1762,15 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Known gap:** an unexpected 500 is written outside all our middleware, so it has no CORS headers. The browser reports it as a failed connection, and the UI will show its "no connection" state.
 - **CORS is not a lock.** It limits browsers only; curl can still call the API. The rate limits protect the quota.
 - **Phase 10 must:** set `CORS_ALLOWED_ORIGINS` to the public page's address and ship `data/corpus/manifest.csv` with the backend.
+
+### Step 3: the frontend project (2026-12-31)
+- **What exists:** `frontend/` with Next.js as a static export, strict TypeScript, Tailwind, a typed API client and a first page that lists the 24 reports. The browser calls the API directly. `frontend/README.md` names every direct dependency (3 in the page, 10 for development) and why; a test fails when one is missing there.
+- **Types come from the real API.** `make api-types` reads the app's OpenAPI schema (FastAPI's description of every request and reply) and writes `frontend/src/api/schema.ts`. A backend unit test makes the types again and fails on any difference.
+- **Our own small generator, not `openapi-typescript`.** That package is marked as deprecated, without further security fixes. Trade-off: our generator knows only the kinds of schema we use, and stops with an error at any other.
+- **The schema now describes our real error format** (413, 422, 429, 500, 503). It had no errors before. The replies did not change.
+- **Supply chain:** exact versions, committed lockfile, `npm ci --ignore-scripts`, Node pinned to 24.4.1. Packages were chosen from versions at least a week old. One exception: `minimatch` and `@isaacs/nonrecursive-glob-match`, see the audit.
+- **`npm audit`, 2026-12-31:** the first run found **2 moderate** problems, in `minimatch` and `@isaacs/nonrecursive-glob-match` (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g: too much CPU or memory). Only ESLint and `typescript-eslint` use them, so they were never in the page. Both were updated to fixed versions; the run after that found **0**. The result is true for that day only. The audit is not a CI step, because a new report about an old package would then fail unrelated work.
+- **Raw HTML is blocked twice:** by lint rules that no comment can switch off, and by a plain text search of the source.
+- **Not in the lint setup:** `eslint-config-next`. It brings many more packages, mostly for features we do not use. Trade-off: no automatic accessibility rules, so step 10 checks that by hand.
+- **CI:** one new job, `frontend`. The other jobs are unchanged. Its 6 commands and the action `actions/setup-node` were added to the allow-list in `test_ci_workflow.py`. It has not run on GitHub yet.
+- **Next.js defaults switched off:** usage reports to Vercel, and a file with instructions for AI tools (`AGENTS.md`) that `next dev` writes into the repo. The dev server listens only on this computer.

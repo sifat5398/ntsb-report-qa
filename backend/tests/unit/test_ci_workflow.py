@@ -19,6 +19,13 @@ ALLOWED = {
     "cd backend && uv run pytest",
     "cd backend && uv run pytest -m integration",
     SMOKE,
+    # The frontend job (D-035). --ignore-scripts: no package may run code at install.
+    "cd frontend && npm ci --ignore-scripts",
+    "cd frontend && npm run lint",
+    "cd frontend && npm run typecheck",
+    "cd frontend && npm test",
+    "cd frontend && npm run build",
+    "cd frontend && npm run test:build",
 }
 
 
@@ -30,7 +37,7 @@ def test_ci_runs_only_the_known_commands() -> None:
 
 def test_ci_uses_only_the_known_actions() -> None:
     uses = {u.split("@")[0] for u in re.findall(r"\buses:\s*(\S+)", CI)}
-    assert uses == {"actions/checkout", "astral-sh/setup-uv"}
+    assert uses == {"actions/checkout", "actions/setup-node", "astral-sh/setup-uv"}
 
 
 def test_ci_has_no_secret_and_no_key() -> None:
