@@ -8,9 +8,12 @@ backend/tests/unit/test_api_types.py fails when the file is out of date.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, get_args
 
 from app.corpus.manifest import REPO_ROOT
+from app.generation.answer import MAX_QUESTION_CHARS, REFUSAL_TEXT, RefusalReason
+from app.guardrails.answer_check import BLOCKED_ANSWER, BLOCKED_ANSWER_TEXT
+from app.guardrails.question_check import BLOCKED_QUESTION, BLOCKED_QUESTION_TEXT
 from app.main import app
 
 TYPES_PATH = REPO_ROOT / "frontend" / "src" / "api" / "schema.ts"
@@ -53,6 +56,20 @@ def ts_type(schema: Schema) -> str:
     raise ValueError(f"no TypeScript type for {schema}")
 
 
+def constants() -> str:
+    """Values the page needs that the schema does not name."""
+    reasons = [*get_args(RefusalReason), BLOCKED_QUESTION, BLOCKED_ANSWER]
+    values = {
+        "MAX_QUESTION_CHARS": MAX_QUESTION_CHARS,
+        "REFUSAL_TEXT": REFUSAL_TEXT,
+        "BLOCKED_QUESTION_TEXT": BLOCKED_QUESTION_TEXT,
+        "BLOCKED_ANSWER_TEXT": BLOCKED_ANSWER_TEXT,
+    }
+    lines = [f"export const {name} = {json.dumps(value)};\n" for name, value in values.items()]
+    union = " | ".join(json.dumps(r) for r in reasons)
+    return "".join(lines) + f"export type RefusalReason = {union};\n"
+
+
 def _json_schema(part: Schema) -> Schema:
     schema: Schema = part["content"]["application/json"]["schema"]
     return schema
@@ -82,7 +99,9 @@ def render(openapi: Schema) -> str:
                 "  };\n"
             )
     types = [f"export type {name} = {ts_type(named[name])};\n" for name in sorted(named)]
-    return "\n".join([HEADER, *types, "export type Endpoints = {\n" + "".join(endpoints) + "};\n"])
+    return "\n".join(
+        [HEADER, constants(), *types, "export type Endpoints = {\n" + "".join(endpoints) + "};\n"]
+    )
 
 
 if __name__ == "__main__":

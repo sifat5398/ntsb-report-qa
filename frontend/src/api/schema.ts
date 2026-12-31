@@ -1,6 +1,12 @@
 // Generated from the backend by `make api-types`. Do not edit.
 // A backend test fails when this file and the API differ.
 
+export const MAX_QUESTION_CHARS = 500;
+export const REFUSAL_TEXT = "I don't know. The documents do not contain this information.";
+export const BLOCKED_QUESTION_TEXT = "I can't answer this, because the question contains instructions for the app. Please ask only about the reports.";
+export const BLOCKED_ANSWER_TEXT = "I can't show this answer, because it did not pass a safety check.";
+export type RefusalReason = "no_chunks" | "low_evidence" | "invalid_output" | "model_refused" | "no_citation" | "invalid_citation" | "blocked_question" | "blocked_answer";
+
 export type AskRequest = {
   question: string;
   strategy?: "vector" | "hybrid";

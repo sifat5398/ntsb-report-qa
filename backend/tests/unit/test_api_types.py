@@ -11,6 +11,8 @@ from app.api.ask import get_answer_model, get_conn, get_embedder, get_rerank_mod
 from app.api.errors import ErrorBody
 from app.api.export_types import TYPES_PATH, render, ts_type
 from app.config import Settings
+from app.corpus.manifest import REPO_ROOT
+from app.guardrails import middleware
 from app.main import app
 
 
@@ -35,6 +37,13 @@ def _ask_body(schema: dict[str, Any]) -> dict[str, Any]:
     post = schema["paths"]["/v1/ask"]["post"]
     body: dict[str, Any] = post["requestBody"]["content"]["application/json"]["schema"]
     return body
+
+
+def test_the_page_knows_the_exact_limit_messages() -> None:
+    """All limits have the same code, so the page compares the message (D-035)."""
+    page = (REPO_ROOT / "frontend" / "src" / "limits.ts").read_text(encoding="utf-8")
+    for name, message in middleware._MESSAGES.items():
+        assert f'  {name}: "{message}",\n' in page
 
 
 @pytest.mark.parametrize("change", ["reply", "request", "path", "status"])
