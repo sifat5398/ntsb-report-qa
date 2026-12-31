@@ -16,6 +16,32 @@ npm run dev          # http://localhost:3000
 
 The page needs the API on port 8000: run `make db-up` and `make run` in the repo root. Keep port 3000, because the API allows only that address by default.
 
+## Try every state with the fake backend
+
+The fake backend needs no database and calls no model. It is never part of the built page, and a test checks that. Its replies use the types of the real API.
+
+```bash
+npm run fake -- --wake=15    # terminal 1: sleeps 15 seconds first; without --wake it is awake at once
+npm run dev:fake             # terminal 2: http://localhost:3000
+```
+
+Type one of these words as the question:
+
+| Question | What the page shows |
+|---|---|
+| `good` (or anything else) | An answer with 2 statements and their quotes |
+| `hostile` | HTML, a script and Markdown, all as plain text |
+| `model_refused` | "I don't know" |
+| `invalid_citation` | The answer could not be verified |
+| `blocked_question`, `blocked_answer` | Blocked by a safety rule |
+| `413`, `422` | What is wrong with the question |
+| `429 minute`, `429 day` | Your own limit |
+| `429 demo` | The limit that all visitors share |
+| `503` | The model is not available |
+| `timeout` | The page stops waiting after 60 seconds |
+
+For "no connection", stop the fake backend while the page is open and ask again. For "waking up" that does not end, open the page without a backend; after 3 minutes it offers "Connect again".
+
 ## Checks
 
 ```bash
@@ -55,6 +81,10 @@ Only the first three are part of the page. The others run on the developer's com
 | `typescript-eslint` | Lets ESLint read TypeScript and use its types |
 | `eslint-plugin-react-hooks` | Finds wrong use of React hooks, such as a missing effect dependency |
 | `vitest` | Runs the tests |
+| `jsdom` | A simulated browser page, so tests can show components. Version 29: newer ones need a newer Node |
+| `@testing-library/react` | Shows a component in a test and finds its parts by label and role, like a screen reader |
+| `@testing-library/dom` | Needed by the package above |
+| `@testing-library/user-event` | Types, clicks and presses Tab like a person |
 
 ## Supply chain rules
 

@@ -1774,3 +1774,15 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Not in the lint setup:** `eslint-config-next`. It brings many more packages, mostly for features we do not use. Trade-off: no automatic accessibility rules, so step 10 checks that by hand.
 - **CI:** one new job, `frontend`. The other jobs are unchanged. Its 6 commands and the action `actions/setup-node` were added to the allow-list in `test_ci_workflow.py`. It has not run on GitHub yet.
 - **Next.js defaults switched off:** usage reports to Vercel, and a file with instructions for AI tools (`AGENTS.md`) that `next dev` writes into the repo. The dev server listens only on this computer.
+
+### Step 4: question form, answers and the fake backend (2026-12-31)
+- **Fake backend** (`frontend/fake-backend/`, `npm run fake`): one reply per state, on another origin, with the real CORS rules. Its replies use the types generated from the real API, so a reply that does not fit does not compile. The component tests use the same replies. Every reply holds the text `FAKE-BACKEND`; a test searches the built files for it. Checked by hand: with the fake backend put into the page on purpose, that test failed.
+- **More comes from the backend code:** `make api-types` also writes the 500 character limit and the list of refusal reasons. A new reason does not compile in the page until it has a text. A backend test compares the three limit messages.
+- **Waking up:** the page calls `/healthz`. If there is no answer after 1 second, it says that the backend is waking up. An unanswered call stays open; a failed one is repeated every 3 seconds. After 3 minutes the page stops and offers "Connect again". Only these pings repeat, never a question. The button stays off until the backend is awake, so the 60 seconds of a question never include the wake-up.
+- **One button.** The plan had a "Try again" button for 503 and timeout. Instead the question stays in the field and "Ask" sends it again: the same result with fewer parts.
+- **Length:** counted like the backend, by characters (most emoji are 1, not 2 as in JavaScript). A too long question is not cut; the page says so and does not send it.
+- **Links** come only from `/v1/documents`, found by the report's id, and are checked again for `https://data.ntsb.gov/`. Without a match the source has no link.
+- **Privacy notice** next to the form, as promised in the README (D-029).
+- **Accessibility:** labels, a visible focus ring, results announced to screen readers (`role="status"`), errors as `role="alert"`. Keyboard use was checked in real Chrome. No test with a real screen reader yet (step 10).
+- **All refusal and error texts are done here,** because their component tests belong to this step. Left for step 5: the live countdown after a 429, and a check of each text with the owner.
+- **New test packages:** `jsdom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`. None is in the page. `npm audit` on 2026-12-31: 0 findings.

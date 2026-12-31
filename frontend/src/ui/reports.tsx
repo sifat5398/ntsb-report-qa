@@ -1,33 +1,20 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
-import { listDocuments, type Result } from "../api/client";
+import type { Result } from "../api/client";
 import type { DocumentsResponse } from "../api/schema";
 import { isNtsbLink } from "../ntsb";
 
-/** The list of reports. The wake-up state and exact error texts come in steps 4 and 5. */
-export function Reports() {
-  const [result, setResult] = useState<Result<DocumentsResponse> | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void listDocuments({ signal: controller.signal }).then((r) => {
-      if (!controller.signal.aborted) setResult(r);
-    });
-    return () => controller.abort();
-  }, []);
-
+/** The list of reports. null: not loaded yet. */
+export function Reports({ result }: { result: Result<DocumentsResponse> | null }) {
   return (
-    <section className="mt-8" aria-labelledby="reports">
+    <section className="mt-12" aria-labelledby="reports">
       <h2 id="reports" className="text-xl font-semibold">
         The reports
       </h2>
-      <div role="status" className="mt-2 text-slate-700">
-        {result === null && "Loading the reports…"}
-        {result?.ok === false && "The list of reports could not be loaded."}
-        {result?.ok === true && `${result.data.documents.length} reports`}
-      </div>
+      {result === null && <p className="mt-2 text-slate-700">The list appears when the backend is ready.</p>}
+      {result?.ok === false && (
+        <p className="mt-2 text-slate-700">
+          The list of reports could not be loaded, so answers have no links to the NTSB.
+        </p>
+      )}
       {result?.ok === true && (
         <ul className="mt-3 space-y-2">
           {result.data.documents.map((report) => (

@@ -45,6 +45,11 @@ test("the browser calls the API directly: no server code and no proxy", () => {
   expect(files("src").filter((path) => server.test(path) || /["']use server["']/.test(read(path)))).toEqual([]);
 });
 
+test("the page never uses the fake backend", () => {
+  const users = files("src").concat("next.config.ts");
+  expect(users.filter((path) => /fake/i.test(read(path)))).toEqual([]);
+});
+
 test("exact versions, a pinned Node, and no install scripts", () => {
   type Package = { engines: { node: string } } & Record<
     "dependencies" | "devDependencies",
