@@ -2,12 +2,14 @@
 their hashes. The hash check reads bytes only; no case or question is parsed."""
 
 import ast
+import json
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from heldout import HELD_OUT, TEST_SETS, HeldOutOpened, State, hash_only, may_open
 
+from app.api import page_data
 from app.evaluation import adversarial, golden
 from app.evaluation.golden import file_sha256
 
@@ -18,6 +20,16 @@ def test_the_test_sets_are_byte_for_byte_the_recorded_ones() -> None:
     with hash_only():
         actual = [file_sha256(p) for p in TEST_SETS]
     assert actual == [golden.TEST_SHA256, adversarial.TEST_CASES_SHA256]
+
+
+def test_the_final_numbers_on_the_page_come_from_the_final_reports() -> None:
+    """D-035, step 6. The reports stay closed, so this compares hashes: of both files, of the
+    numbers, and of the code that copied them. `make page-data-check` compares the values."""
+    page = json.loads(page_data.PAGE_DATA.read_text(encoding="utf-8"))
+    assert {str(page_data.FINAL_ANSWERS), str(page_data.FINAL_GUARDS)} <= HELD_OUT
+    with hash_only():
+        sources = page_data.final_sources()
+    assert page["seal"] == page_data.seal(page["final"], sources), "run `make page-data`"
 
 
 def test_every_test_set_path_in_the_code_is_guarded() -> None:

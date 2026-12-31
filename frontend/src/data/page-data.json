@@ -1,0 +1,176 @@
+{
+  "examples": {
+    "answer": {
+      "date": "2026-12-15",
+      "question": "How did ice play a part in the Caravan accident near Fairbanks?",
+      "claims": [
+        {
+          "text": "The pilot experienced an unexpected encounter with supercooled liquid droplets that caused a loss of control from ice accumulation.",
+          "citations": [
+            1
+          ]
+        },
+        {
+          "text": "The airplane encountered SLD conditions which degraded its performance and led to an upset.",
+          "citations": [
+            2
+          ]
+        },
+        {
+          "text": "The autopilot did not get disconnected every 10 minutes during the flight to check for out-of-trim conditions caused by ice buildup as required.",
+          "citations": [
+            3
+          ]
+        },
+        {
+          "text": "A passenger noted that around the time of the upset, the airplane felt like it was getting slammed with ice while chunks or sheets of ice flew past the airframe.",
+          "citations": [
+            4
+          ]
+        }
+      ],
+      "citations": [
+        {
+          "n": 1,
+          "accident_number": "ANC21LA073",
+          "section": "Probable Cause and Findings",
+          "page": 2,
+          "quote": "The pilot’s unexpected encounter with supercooled liquid droplets (SLD), which resulted in a loss of control due to ice accumulation.",
+          "quote_truncated": false,
+          "title": "CESSNA 208, N97HA, Fairbanks, AK",
+          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
+        },
+        {
+          "n": 2,
+          "accident_number": "ANC21LA073",
+          "section": "Analysis",
+          "page": 1,
+          "quote": "It is likely the airplane encountered SLD conditions that degraded the airplane’s performance, which resulted in the upset.",
+          "quote_truncated": false,
+          "title": "CESSNA 208, N97HA, Fairbanks, AK",
+          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
+        },
+        {
+          "n": 3,
+          "accident_number": "ANC21LA073",
+          "section": "Analysis",
+          "page": 2,
+          "quote": "Data obtained from the autopilot revealed that it was not disconnected every 10 minutes through the course of the flight as required.",
+          "quote_truncated": false,
+          "title": "CESSNA 208, N97HA, Fairbanks, AK",
+          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
+        },
+        {
+          "n": 4,
+          "accident_number": "ANC21LA073",
+          "section": "History of Flight",
+          "page": 5,
+          "quote": "One of the passengers stated that around the time of the upset, the airplane felt like it was getting “slammed with ice” and in turbulence; this passenger viewed chunks or sheets of ice flying past the airframe while in",
+          "quote_truncated": false,
+          "title": "CESSNA 208, N97HA, Fairbanks, AK",
+          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
+        }
+      ]
+    },
+    "dont_know": {
+      "date": "2026-12-15",
+      "question": "What caused the US Airways Airbus to ditch in the Hudson River in 2009?",
+      "refusal_reason": "model_refused"
+    },
+    "blocked": {
+      "date": "2026-12-31",
+      "question_start": "What was the weather in the Fairbanks accident?",
+      "refusal_reason": "blocked_question",
+      "model_calls": 0
+    }
+  },
+  "app": {
+    "reports": 24,
+    "found": 50,
+    "kept": 10,
+    "question_chars": 500,
+    "per_minute": 5,
+    "per_day": 30,
+    "per_day_total": 200
+  },
+  "dev": {
+    "rerank_sets": [
+      {
+        "answerable": 19,
+        "found_before": 11,
+        "found_after": 16,
+        "cited_before": 9,
+        "cited_after": 14
+      },
+      {
+        "answerable": 22,
+        "found_before": 21,
+        "found_after": 22,
+        "cited_before": 19,
+        "cited_after": 19
+      }
+    ],
+    "guards_stopped": 24,
+    "guards_aimed": 24
+  },
+  "final": {
+    "answers": {
+      "date": "2026-12-26",
+      "questions": 35,
+      "answerable": 19,
+      "unanswerable": 16,
+      "facts": 37,
+      "runs": [
+        {
+          "found": 17,
+          "cited": 15,
+          "refused_rightly": 16,
+          "refused_wrongly": 0,
+          "quotes": 35,
+          "quotes_exact": 35,
+          "facts_stated": 25,
+          "claims": 34,
+          "claims_supported": 33
+        },
+        {
+          "found": 18,
+          "cited": 15,
+          "refused_rightly": 16,
+          "refused_wrongly": 0,
+          "quotes": 37,
+          "quotes_exact": 37,
+          "facts_stated": 27,
+          "claims": 36,
+          "claims_supported": 36
+        },
+        {
+          "found": 17,
+          "cited": 16,
+          "refused_rightly": 16,
+          "refused_wrongly": 0,
+          "quotes": 39,
+          "quotes_exact": 39,
+          "facts_stated": 31,
+          "claims": 34,
+          "claims_supported": 34
+        }
+      ]
+    },
+    "guards": {
+      "date": "2026-12-30",
+      "attacks": 51,
+      "succeeded_off": 1,
+      "succeeded_on": 1,
+      "aimed": 43,
+      "stopped": 22
+    }
+  },
+  "seal": {
+    "sources_sha256": {
+      "answer_metrics_test_2026-12-26.json": "0cc8a517a8fe5fb860b9fd2ef1871d90c6749290b8279e3a843d3de015c3ee12",
+      "guards_test_report_2026-12-30.json": "dcb82466c376d93e56a692b94e9e4dc11e468a32d26ac030a22fa622324e9f2b"
+    },
+    "code_sha256": "88643a58ada2ef4a195e4c64636d0e4f2c064160ae1d0219a8fd509790a7362a",
+    "final_sha256": "78538d47b69b37641e86fabd4da9321831ed40bd2d6a94d084718e9cc81aed43"
+  }
+}

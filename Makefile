@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types web-setup web-check web-run
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked web-setup web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -60,6 +60,18 @@ db-down:
 # After a change of the API: write the frontend's TypeScript types again (D-035)
 api-types:
 	cd backend && uv run python -m app.api.export_types
+
+# The page's recorded examples and numbers, from eval/results/ (D-035, step 6)
+page-data:
+	cd backend && uv run python -m app.api.page_data
+
+# The same data again from the saved files, and the quotes in the local database (make db-up)
+page-data-check:
+	cd backend && uv run python -m app.api.page_data --check
+
+# Record one blocked dev question through the real app. No model call.
+record-blocked:
+	cd backend && uv run python -m app.api.record_blocked
 
 # Frontend. Needs the Node version of frontend/.nvmrc: cd frontend && nvm use
 web-setup:
