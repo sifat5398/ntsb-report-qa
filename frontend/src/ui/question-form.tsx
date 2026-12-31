@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 
 import { MAX_QUESTION_CHARS } from "../api/schema";
+import type { Wait } from "./use-wait";
+import { WaitNotice } from "./wait-notice";
 
 type Props = {
   ready: boolean; // the backend is awake
   running: boolean; // a question is on its way
+  wait: Wait | null; // after a 429
+  countSeconds: boolean; // show every second of the wait
   onAsk: (question: string) => void;
 };
 
@@ -13,7 +17,7 @@ export function countChars(text: string): number {
   return [...text].length;
 }
 
-export function QuestionForm({ ready, running, onAsk }: Props) {
+export function QuestionForm({ ready, running, wait, countSeconds, onAsk }: Props) {
   const [question, setQuestion] = useState("");
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -29,10 +33,11 @@ export function QuestionForm({ ready, running, onAsk }: Props) {
 
   const length = countChars(question);
   const tooLong = length > MAX_QUESTION_CHARS;
+  const waiting = wait !== null && wait.left > 0;
 
   function submit(event: SyntheticEvent) {
     event.preventDefault();
-    if (running || !ready) return;
+    if (running || waiting || !ready) return;
     const problem =
       question.trim() === ""
         ? "Please type a question."
@@ -83,10 +88,16 @@ export function QuestionForm({ ready, running, onAsk }: Props) {
         type="submit"
         ref={button}
         disabled={running || !ready}
-        className="mt-3 rounded bg-blue-700 px-5 py-2 font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-500"
+        // Off during the wait too, but it keeps the keyboard focus: submit() does nothing.
+        aria-disabled={waiting}
+        aria-describedby="question-wait"
+        className={`mt-3 rounded px-5 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-500 ${
+          waiting ? "cursor-not-allowed bg-slate-500" : "bg-blue-700 hover:bg-blue-800"
+        }`}
       >
         Ask
       </button>
+      <WaitNotice id="question-wait" wait={wait} everySecond={countSeconds} />
     </form>
   );
 }

@@ -1783,6 +1783,19 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Length:** counted like the backend, by characters (most emoji are 1, not 2 as in JavaScript). A too long question is not cut; the page says so and does not send it.
 - **Links** come only from `/v1/documents`, found by the report's id, and are checked again for `https://data.ntsb.gov/`. Without a match the source has no link.
 - **Privacy notice** next to the form, as promised in the README (D-029).
+  - **[must match the Phase 9 logging decision]** The sentence is: "Your question is sent to Google's Gemini API, and Google may use it to improve its products. Do not type personal or confidential information." It says nothing about our own logs. If Phase 9 stores questions, this sentence must change in the same commit.
 - **Accessibility:** labels, a visible focus ring, results announced to screen readers (`role="status"`), errors as `role="alert"`. Keyboard use was checked in real Chrome. No test with a real screen reader yet (step 10).
 - **All refusal and error texts are done here,** because their component tests belong to this step. Left for step 5: the live countdown after a 429, and a check of each text with the owner.
 - **New test packages:** `jsdom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`. None is in the page. `npm audit` on 2026-12-31: 0 findings.
+
+### Step 5: the wait after a 429, and the texts (2026-12-31)
+- **A visitor's own limits (minute and day):** a live countdown from `Retry-After` next to the button. "Ask" is off until 0.
+- **The limit of the demo:** "Ask" is off too, but the page says only "5 hours", then minutes, never seconds. Below the message is a marked **placeholder** for the recorded examples. **Step 6 must replace it.**
+- **The server stays the authority.** The end of a wait sends nothing. If the next question gets a 429 again, the page shows that new message and its new wait. A reload forgets the wait, which is fine: the server still says no. A 429 without `Retry-After` does not block the button.
+- **The time comes from the clock,** not from counting ticks, because browsers slow down timers in hidden tabs. Trade-off: a visitor who changes the computer's clock gets a wrong wait, until a reload.
+- **Screen readers** hear the wait at the start, at 1 hour, 10 minutes, 1 minute and 10 seconds, and at the end. The line that changes every second is hidden from them.
+- **Less motion:** with the system setting "reduce motion", the page shows the text without seconds for every limit.
+- **During the wait "Ask" is `aria-disabled`, not `disabled`:** it does nothing, but it keeps the keyboard focus, so nobody is thrown back to the top of the page.
+- **422 and 413 have our own texts.** The backend has one code for every 422, so the page looks at the name of the field at the start of the message (`question: `) and shows none of the rest. A backend test checks that name with the real API. Any other 422 is an error of the page, and the text says to reload.
+- **503 still shows the backend's sentence,** because it says which part is down (answer model or search).
+- **`suppressHydrationWarning` on `<body>`:** browser extensions add attributes there, and React then warns during development. It covers only that element's own attributes and text, and a test allows it nowhere else.

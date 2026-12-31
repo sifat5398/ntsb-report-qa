@@ -1,7 +1,8 @@
 /** What the page says when there is no answer. One place for all texts (table in D-035). */
 import type { Failure } from "./api/client";
-import type { RefusalReason } from "./api/schema";
-import { LIMIT_MESSAGES } from "./limits";
+import { MAX_QUESTION_CHARS, type RefusalReason } from "./api/schema";
+import { limitOf, type Limit } from "./limits";
+import { waitText } from "./wait";
 
 export type Message = { title: string; text: string };
 
@@ -61,16 +62,15 @@ export function failureMessage(failure: Failure): Message {
 }
 
 function httpMessage(failure: Extract<Failure, { kind: "http" }>): Message {
-  const wait = waitText(failure.retryAfterSeconds);
   switch (failure.status) {
     case 413:
-      return { title: "The question is too long", text: "Please ask a shorter question." };
+      return { title: "The question is too long", text: `Please ask a shorter question, with at most ${MAX_QUESTION_CHARS} characters.` };
     case 422:
-      return { title: "The question was not accepted", text: failure.message };
+      return notAccepted(failure.message);
     case 429:
-      return limitMessage(failure.message, wait);
+      return LIMITS[limitOf(failure) ?? "unknown"];
     case 503:
-      return { title: "Not available right now", text: `${failure.message} ${wait}`.trim() };
+      return { title: "Not available right now", text: `${failure.message} ${waitText(failure.retryAfterSeconds)}`.trim() };
     default:
       return {
         title: "Something went wrong",
@@ -79,32 +79,42 @@ function httpMessage(failure: Extract<Failure, { kind: "http" }>): Message {
   }
 }
 
-function limitMessage(message: string, wait: string): Message {
-  switch (message) {
-    case LIMIT_MESSAGES.per_minute:
-      return { title: "Too many questions in one minute", text: wait || "Please wait a minute." };
-    case LIMIT_MESSAGES.per_day:
-      return {
-        title: "You have reached your question limit for today",
-        text: `The limit is per visitor. ${wait}`.trim(),
-      };
-    case LIMIT_MESSAGES.per_day_total:
-      return {
-        title: "The demo has reached its question limit for today",
-        text: `All visitors share this limit. It is not about your own questions. ${wait}`.trim(),
-      };
-    default:
-      return { title: "Too many questions", text: wait || "Please try again later." };
-  }
-}
+// How long to wait is not here: the countdown next to the button shows it.
+const LIMITS: Record<Limit, Message> = {
+  per_minute: {
+    title: "Too many questions in one minute",
+    text: "This question was not answered. It is still in the field above.",
+  },
+  per_day: {
+    title: "You have reached your question limit for today",
+    text: "The limit is per visitor. It starts again at midnight UTC.",
+  },
+  per_day_total: {
+    title: "The demo has reached its question limit for today",
+    text:
+      "All visitors share this limit. It is not about your own questions. It starts again at " +
+      "midnight UTC. Until then, see the recorded examples below.",
+  },
+  unknown: {
+    title: "Too many questions",
+    text: "This question was not answered. Please wait before you ask again.",
+  },
+};
 
-export function waitText(seconds: number | null): string {
-  if (seconds === null) return "";
-  const [count, unit] =
-    seconds < 90
-      ? [seconds, "second"]
-      : seconds < 5400
-        ? [Math.ceil(seconds / 60), "minute"]
-        : [Math.ceil(seconds / 3600), "hour"];
-  return `You can ask again in ${count} ${unit}${count === 1 ? "" : "s"}.`;
+/**
+ * The backend's own text is for developers ("question: String should have ..."). It starts
+ * with the name of the wrong field, and only that name decides what the page says.
+ */
+function notAccepted(message: string): Message {
+  return message.startsWith("question: ")
+    ? {
+        title: "Please check your question",
+        text:
+          `A question needs 1 to ${MAX_QUESTION_CHARS} characters, without invisible control ` +
+          "characters. If you pasted the text, try to type it.",
+      }
+    : {
+        title: "The question was not accepted",
+        text: "The page and the backend do not fit together. Please reload the page and ask again.",
+      };
 }

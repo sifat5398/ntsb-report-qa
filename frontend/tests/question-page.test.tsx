@@ -50,6 +50,9 @@ afterEach(() => {
 });
 
 const input = () => screen.getByLabelText<HTMLTextAreaElement>("Your question about the reports");
+const isOff = () => button().disabled || button().getAttribute("aria-disabled") === "true";
+const waitLine = () => screen.queryByTestId("wait");
+const spoken = () => document.getElementById("question-wait")?.textContent;
 const button = () => screen.getByRole<HTMLButtonElement>("button", { name: "Ask" });
 const result = () => screen.getByRole("region", { name: "Result" });
 const statusText = () => within(result()).getByRole("status").textContent;
@@ -248,19 +251,155 @@ test.each<[Scenario, string, string]>([
   ["invalid_citation", "The answer could not be verified", "not match it to an exact quote"],
   ["blocked_question", "Question blocked by a safety rule", "contains instructions"],
   ["blocked_answer", "Answer blocked by a safety rule", "did not pass a safety check"],
-  ["413", "The question is too long", "shorter question"],
-  ["422", "The question was not accepted", "control characters"],
-  ["429 minute", "Too many questions in one minute", "again in 42 seconds"],
-  ["429 day", "You have reached your question limit for today", "per visitor. You can ask again in 5 hours"],
+  ["413", "The question is too long", "at most 500 characters"],
+  ["422", "Please check your question", "1 to 500 characters"],
+  ["429 minute", "Too many questions in one minute", "This question was not answered"],
+  ["429 day", "You have reached your question limit for today", "per visitor. It starts again at midnight UTC"],
   ["429 demo", "The demo has reached its question limit for today", "All visitors share this limit"],
   ["503", "Not available right now", "again in 30 seconds"],
 ])("%s", async (scenario, title, text) => {
   await askFor(scenario);
-  expect(within(result()).getByRole("heading").textContent).toBe(title);
+  expect(within(result()).getByRole("heading", { level: 2 }).textContent).toBe(title);
   expect(statusText()).toContain(text);
   expect(within(result()).queryAllByRole("listitem")).toEqual([]);
   expect(asks().length).toBe(1); // no retry
   expect(input().value).toBe(scenario); // the question is still there
+});
+
+// ---------------------------------------------------------------- the wait after a 429
+
+const seconds = (n: number) => act(() => vi.advanceTimersByTimeAsync(n * 1000));
+
+/** Asks with fake timers, so that a test can jump forward in time. */
+async function askWithClock(question: Scenario) {
+  vi.useFakeTimers();
+  render(<QuestionPage />);
+  await seconds(0);
+  fireEvent.change(input(), { target: { value: question } });
+  fireEvent.click(button());
+  await seconds(0);
+}
+
+/** The part of the wait line that counts seconds, and the one for less motion. */
+const waitParts = () => [...(waitLine()?.children ?? [])].map((part) => part.textContent);
+
+test("own limit per minute: a live countdown, and nothing can be sent before 0", async () => {
+  await askWithClock("429 minute");
+  expect(waitParts()).toEqual([
+    "You can ask again in 42 s.",
+    "You can ask again in 1 minute.",
+  ]);
+  await seconds(1);
+  expect(waitParts()[0]).toBe("You can ask again in 41 s.");
+  await seconds(40);
+  expect(waitParts()[0]).toBe("You can ask again in 1 s.");
+  expect(isOff()).toBe(true);
+  fireEvent.click(button());
+  fireEvent.submit(input());
+  await seconds(0);
+  expect(asks().length).toBe(1);
+
+  await seconds(1);
+  expect(waitParts()[0]).toBe("You can ask again now.");
+  expect(isOff()).toBe(false);
+  await seconds(24 * 3600);
+  expect(asks().length).toBe(1); // the end of the wait sends nothing
+});
+
+test("own limit per day: a live countdown with hours", async () => {
+  await askWithClock("429 day");
+  await seconds(2);
+  expect(waitParts()).toEqual(["You can ask again in 4 h 59 min 58 s.", "You can ask again in 5 hours."]);
+  await seconds(17_997);
+  expect(isOff()).toBe(true);
+  await seconds(1);
+  expect(isOff()).toBe(false);
+});
+
+test("limit of the demo: no seconds, the button waits, and a marked placeholder", async () => {
+  await askWithClock("429 demo");
+  const seen = new Set<string | null | undefined>();
+  for (let i = 0; i < 120; i++) {
+    seen.add(waitLine()?.textContent);
+    await seconds(1);
+  }
+  expect([...seen]).toEqual(["You can ask again in 5 hours."]);
+  expect(isOff()).toBe(true);
+  expect(statusText()).toContain("see the recorded examples below");
+  expect(screen.getByText("Recorded examples (placeholder)")).toBeTruthy();
+  await seconds(18_000 - 120);
+  expect(isOff()).toBe(false);
+});
+
+test("a screen reader does not hear every second", async () => {
+  await askWithClock("429 minute");
+  const heard: (string | null | undefined)[] = [];
+  const resultText = statusText();
+  for (let i = 0; i <= 45; i++) {
+    if (heard.at(-1) !== spoken()) heard.push(spoken());
+    expect(statusText()).toBe(resultText); // the other live region stays silent
+    await seconds(1);
+  }
+  expect(heard).toEqual([
+    "You can ask again in 42 seconds.",
+    "You can ask again in 10 seconds.",
+    "You can ask again now.",
+  ]);
+  // The line that changes every second is hidden from it, and in no live region.
+  expect(waitLine()?.getAttribute("aria-hidden")).toBe("true");
+  expect(waitLine()?.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
+});
+
+test("the server decides: still 429 after the wait gives the new message, and no loop", async () => {
+  await askWithClock("429 minute");
+  await seconds(42);
+  expect(asks().length).toBe(1);
+  fireEvent.change(input(), { target: { value: "429 day" } });
+  fireEvent.click(button());
+  expect(waitLine()).toBeNull(); // no old wait next to a new question
+  await seconds(0);
+  expect(within(result()).getByRole("heading").textContent).toBe(
+    "You have reached your question limit for today",
+  );
+  expect(waitParts()[0]).toBe("You can ask again in 5 h 00 min 00 s.");
+  expect(isOff()).toBe(true);
+  await seconds(2 * 18_000);
+  expect(asks().length).toBe(2); // two clicks, two questions
+});
+
+test("the clock counts, not the ticks: a sleeping tab is right again at its next tick", async () => {
+  await askWithClock("429 day");
+  vi.setSystemTime(Date.now() + 18_000_000);
+  await seconds(1);
+  expect(isOff()).toBe(false);
+});
+
+test("a good answer after the wait removes the wait line", async () => {
+  await askWithClock("429 minute");
+  await seconds(42);
+  fireEvent.change(input(), { target: { value: "good" } });
+  fireEvent.click(button());
+  await seconds(0);
+  expect(statusText()).toContain("2 statements");
+  expect(waitLine()).toBeNull();
+  expect(spoken()).toBe("");
+});
+
+test("a 429 without Retry-After and a 503 do not block the button", async () => {
+  const { headers } = SCENARIOS["429 minute"];
+  const retryAfter = headers["Retry-After"] ?? "";
+  delete headers["Retry-After"];
+  try {
+    await askFor("429 minute");
+    expect(waitLine()).toBeNull();
+    expect(isOff()).toBe(false);
+  } finally {
+    headers["Retry-After"] = retryAfter;
+  }
+  cleanup();
+  await askFor("503");
+  expect(waitLine()).toBeNull();
+  expect(isOff()).toBe(false);
 });
 
 test("a question stops after 60 seconds, once", async () => {

@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { ask, listDocuments, type Result } from "../api/client";
 import type { AskResponse, DocumentsResponse } from "../api/schema";
+import { limitOf } from "../limits";
 import { failureMessage, refusalMessage, type Message } from "../messages";
 import { Answer } from "./answer";
 import { QuestionForm } from "./question-form";
 import { Reports } from "./reports";
 import { useBackend, type BackendState } from "./use-backend";
+import { useWait } from "./use-wait";
 
 type Asked = { question: string; result: Result<AskResponse> | null }; // null: still running
 
@@ -16,6 +18,7 @@ export function QuestionPage() {
   const backend = useBackend();
   const [documents, setDocuments] = useState<Result<DocumentsResponse> | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
+  const { wait, start: startWait, clear: clearWait } = useWait();
   const request = useRef<AbortController | null>(null);
 
   const ready = backend.state === "ready";
@@ -34,18 +37,31 @@ export function QuestionPage() {
     const controller = new AbortController();
     request.current = controller;
     setAsked({ question, result: null });
+    clearWait();
     const result = await ask({ question }, { signal: controller.signal });
-    if (!controller.signal.aborted) setAsked({ question, result });
+    if (controller.signal.aborted) return;
+    setAsked({ question, result });
+    // The server decides: every 429 starts its own wait, and the page never asks by itself.
+    if (result.ok || limitOf(result.failure) === null) return;
+    const seconds = result.failure.kind === "http" ? result.failure.retryAfterSeconds : null;
+    if (seconds !== null) startWait(seconds);
   }
 
   const running = asked !== null && asked.result === null;
   const response = asked?.result?.ok ? asked.result.data : null;
+  const limit = asked?.result?.ok === false ? limitOf(asked.result.failure) : null;
   const status = asked === null ? null : askStatus(asked.result);
 
   return (
     <>
       <BackendStatus state={backend.state} onRetry={backend.retry} />
-      <QuestionForm ready={ready} running={running} onAsk={(question) => void send(question)} />
+      <QuestionForm
+        ready={ready}
+        running={running}
+        wait={wait}
+        countSeconds={limit !== "per_day_total"}
+        onAsk={(question) => void send(question)}
+      />
 
       <section aria-label="Result" aria-busy={running} className="mt-8">
         {asked !== null && (
@@ -66,10 +82,21 @@ export function QuestionPage() {
             documents={documents?.ok === true ? documents.data.documents : []}
           />
         )}
+        {limit === "per_day_total" && <ExamplesPlaceholder />}
       </section>
 
       <Reports result={documents} />
     </>
+  );
+}
+
+/** Step 6 replaces this with real recorded answers (D-035). */
+function ExamplesPlaceholder() {
+  return (
+    <div className="mt-4 rounded border-2 border-dashed border-slate-500 p-4">
+      <h3 className="font-semibold">Recorded examples (placeholder)</h3>
+      <p>The recorded examples are not ready yet. They will appear here.</p>
+    </div>
   );
 }
 

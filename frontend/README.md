@@ -34,9 +34,9 @@ Type one of these words as the question:
 | `model_refused` | "I don't know" |
 | `invalid_citation` | The answer could not be verified |
 | `blocked_question`, `blocked_answer` | Blocked by a safety rule |
-| `413`, `422` | What is wrong with the question |
-| `429 minute`, `429 day` | Your own limit |
-| `429 demo` | The limit that all visitors share |
+| `413`, `422` | What to change in the question, in our own words |
+| `429 minute`, `429 day` | Your own limit, with a live countdown (42 seconds, 5 hours); "Ask" is off until it ends |
+| `429 demo` | The limit that all visitors share: "5 hours" without seconds, and the place for the recorded examples |
 | `503` | The model is not available |
 | `timeout` | The page stops waiting after 60 seconds |
 

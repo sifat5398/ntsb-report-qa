@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { failureMessage, refusalMessage, waitText } from "../src/messages";
+import { failureMessage, refusalMessage } from "../src/messages";
 
 test.each([
   ["no_chunks", "I don't know"],
@@ -19,9 +19,15 @@ test("an unknown 429 and an unknown error have a general text", () => {
 });
 
 test.each([
-  [null, ""],
-  [1, "You can ask again in 1 second."],
-  [89, "You can ask again in 89 seconds."],
-  [90, "You can ask again in 2 minutes."],
-  [5400, "You can ask again in 2 hours."],
-])("wait of %s seconds", (seconds, text) => expect(waitText(seconds)).toBe(text));
+  ["question: String should have at least 1 character", "Please check your question"],
+  ["question: Field required; k: Input should be a valid integer", "Please check your question"],
+  ["Content-Type: must be application/json", "The question was not accepted"],
+  ["Invalid request", "The question was not accepted"],
+])("422 %s: our own text, never the backend's", (message, title) => {
+  const shown = failureMessage({
+    kind: "http", code: "invalid_request", requestId: "r9", status: 422, message,
+    retryAfterSeconds: null,
+  });
+  expect(shown.title).toBe(title);
+  for (const part of message.split("; ")) expect(shown.text).not.toContain(part);
+});

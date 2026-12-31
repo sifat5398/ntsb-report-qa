@@ -46,6 +46,20 @@ def test_the_page_knows_the_exact_limit_messages() -> None:
         assert f'  {name}: "{message}",\n' in page
 
 
+@pytest.mark.parametrize(
+    "body", [{}, {"question": ""}, {"question": " "}, {"question": "x" * 501}, {"question": "a\0b"}]
+)
+def test_a_422_about_the_question_starts_with_its_name(
+    http: TestClient, body: dict[str, str]
+) -> None:
+    """The page shows its own text and looks only at this name (messages.ts, D-035)."""
+    page = (REPO_ROOT / "frontend" / "src" / "messages.ts").read_text(encoding="utf-8")
+    assert 'message.startsWith("question: ")' in page
+    reply = http.post("/v1/ask", json=body)
+    assert reply.status_code == 422
+    assert reply.json()["error"]["message"].startswith("question: ")
+
+
 @pytest.mark.parametrize("change", ["reply", "request", "path", "status"])
 def test_any_drift_changes_the_types(change: str) -> None:
     schema = copy.deepcopy(app.openapi())
