@@ -20,12 +20,29 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 
 from app.embedding.base import EmbeddingError
 from app.generation.answer import QuestionError
 from app.generation.model import ModelError, ModelUnavailable
 
 log = logging.getLogger("ntsb.api")
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorBody(BaseModel):
+    request_id: str
+    error: ErrorDetail
+
+
+# For the OpenAPI schema, so the frontend's types know the real error shape (D-035).
+RESPONSES: dict[int | str, dict[str, object]] = {
+    status: {"model": ErrorBody} for status in (413, 422, 429, 500, 503)
+}
 
 
 def request_id(request: Request) -> str:

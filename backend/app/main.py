@@ -7,7 +7,7 @@ from app.api import ask, cors, documents, errors
 from app.config import Settings
 from app.guardrails import middleware
 
-app = FastAPI(title="NTSB RAG", version=__version__)
+app = FastAPI(title="NTSB RAG", version=__version__, responses=errors.RESPONSES)
 middleware.install(app)  # inside errors.install, which sets the request id
 errors.install(app)
 ask.install(app)

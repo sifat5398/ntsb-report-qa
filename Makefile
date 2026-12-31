@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types web-setup web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -56,3 +56,20 @@ db-up:
 
 db-down:
 	docker compose down
+
+# After a change of the API: write the frontend's TypeScript types again (D-035)
+api-types:
+	cd backend && uv run python -m app.api.export_types
+
+# Frontend. Needs the Node version of frontend/.nvmrc: cd frontend && nvm use
+web-setup:
+	cd frontend && npm ci --ignore-scripts
+
+# The same checks as the CI job "frontend"
+web-check:
+	cd frontend && npm run lint && npm run typecheck && npm test
+	cd frontend && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build && npm run test:build
+
+# The page on http://localhost:3000 (start the API with `make run` in another terminal)
+web-run:
+	cd frontend && npm run dev
