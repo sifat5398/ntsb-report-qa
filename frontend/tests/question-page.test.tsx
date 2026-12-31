@@ -254,9 +254,9 @@ test.each<[Scenario, string, string]>([
   ["413", "The question is too long", "at most 500 characters"],
   ["422", "Please check your question", "1 to 500 characters"],
   ["429 minute", "Too many questions in one minute", "This question was not answered"],
-  ["429 day", "You have reached your question limit for today", "per visitor. It starts again at midnight UTC"],
+  ["429 day", "You have reached your question limit for today", "The limit is per visitor."],
   ["429 demo", "The demo has reached its question limit for today", "All visitors share this limit"],
-  ["503", "Not available right now", "again in 30 seconds"],
+  ["503", "Not available right now", "busy or down. Your question was not answered."],
 ])("%s", async (scenario, title, text) => {
   await askFor(scenario);
   expect(within(result()).getByRole("heading", { level: 2 }).textContent).toBe(title);
@@ -264,6 +264,17 @@ test.each<[Scenario, string, string]>([
   expect(within(result()).queryAllByRole("listitem")).toEqual([]);
   expect(asks().length).toBe(1); // no retry
   expect(input().value).toBe(scenario); // the question is still there
+});
+
+// Red means that something broke. Everything else is a normal result.
+const isRed = () => document.querySelector('[class*="-red-"]') !== null;
+
+test.each<Scenario>([
+  "good", "model_refused", "invalid_citation", "blocked_question", "blocked_answer", "413", "422",
+  "429 minute", "429 day", "429 demo", "503",
+])("%s is not red", async (scenario) => {
+  await askFor(scenario);
+  expect(isRed()).toBe(false);
 });
 
 // ---------------------------------------------------------------- the wait after a 429
@@ -310,7 +321,12 @@ test("own limit per day: a live countdown with hours", async () => {
   await askWithClock("429 day");
   await seconds(2);
   expect(waitParts()).toEqual(["You can ask again in 4 h 59 min 58 s.", "You can ask again in 5 hours."]);
-  await seconds(17_997);
+  // The same time in the message, and it moves with the countdown.
+  expect(result().textContent).toContain("It starts again in about 5 hours (midnight UTC).");
+  await seconds(3600);
+  expect(waitParts()[0]).toContain("3 h 59 min 58 s");
+  expect(result().textContent).toContain("It starts again in about 4 hours (midnight UTC).");
+  await seconds(17_997 - 3600);
   expect(isOff()).toBe(true);
   await seconds(1);
   expect(isOff()).toBe(false);
@@ -408,6 +424,7 @@ test("a question stops after 60 seconds, once", async () => {
   await askFor("timeout");
   expect(timeout.mock.calls).toEqual([[60_000]]);
   expect(statusText()).toContain("The answer took too long");
+  expect(isRed()).toBe(true);
   expect(asks().length).toBe(1);
 });
 
@@ -417,6 +434,7 @@ test("no connection during a question", async () => {
   fireEvent.change(input(), { target: { value: "good" } });
   fireEvent.click(button());
   await vi.waitFor(() => expect(statusText()).toContain("No connection to the backend"));
+  expect(isRed()).toBe(true);
   expect(asks().length).toBe(1);
 });
 

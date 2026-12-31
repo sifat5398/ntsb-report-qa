@@ -73,11 +73,11 @@ export function QuestionForm({ ready, running, wait, countSeconds, onAsk }: Prop
       />
       <p
         id="question-count"
-        className={`mt-1 text-sm ${tooLong ? "font-semibold text-red-700" : "text-slate-600"}`}
+        className={`mt-1 text-sm ${tooLong ? "font-semibold" : "text-slate-600"}`}
       >
         {length} of {MAX_QUESTION_CHARS} characters
       </p>
-      <p id="question-error" role="alert" className="text-sm font-semibold text-red-700">
+      <p id="question-error" role="alert" className="text-sm font-semibold">
         {error}
       </p>
       <p id="question-privacy" className="mt-2 text-sm text-slate-600">

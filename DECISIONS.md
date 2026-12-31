@@ -1797,5 +1797,7 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Less motion:** with the system setting "reduce motion", the page shows the text without seconds for every limit.
 - **During the wait "Ask" is `aria-disabled`, not `disabled`:** it does nothing, but it keeps the keyboard focus, so nobody is thrown back to the top of the page.
 - **422 and 413 have our own texts.** The backend has one code for every 422, so the page looks at the name of the field at the start of the message (`question: `) and shows none of the rest. A backend test checks that name with the real API. Any other 422 is an error of the page, and the text says to reload.
-- **503 still shows the backend's sentence,** because it says which part is down (answer model or search).
+- **503 has its own text too** (changed after the owner's review): the backend's "try again later" next to "in 30 seconds" was confusing. Trade-off: the page no longer says which part is down, or how long to wait.
+- **Red only when something broke** (owner's review): a 500, no connection, a timeout or an unreadable reply. "I don't know", a blocked question, a limit and a 503 are normal results in neutral colours. The two checks of the question field are bold, not red.
+- **The daily limits say "in about 5 hours (midnight UTC)"** and change together with the countdown. That sentence is outside the live region, so a screen reader does not repeat the whole message.
 - **`suppressHydrationWarning` on `<body>`:** browser extensions add attributes there, and React then warns during development. It covers only that element's own attributes and text, and a test allows it nowhere else.

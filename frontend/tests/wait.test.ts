@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
 
-import { calmText, liveText, spokenText, WAIT_OVER, waitText } from "../src/wait";
+import { calmText, liveText, spokenText, startsAgainText, WAIT_OVER, waitText } from "../src/wait";
 
 test.each([
-  [null, ""],
   [1, "You can ask again in 1 second."],
   [89, "You can ask again in 89 seconds."],
   [90, "You can ask again in 2 minutes."],
@@ -27,6 +26,14 @@ test.each([
   [5, "You can ask again in 1 minute."],
   [0, WAIT_OVER],
 ])("calm: %s seconds", (left, text) => expect(calmText(left)).toBe(text));
+
+test.each([
+  [18_000, "It starts again in about 5 hours (midnight UTC)."],
+  [14_398, "It starts again in about 4 hours (midnight UTC)."],
+  [2400, "It starts again in about 40 minutes (midnight UTC)."],
+  [0, "It has started again."],
+  [null, "It starts again at midnight UTC."],
+])("daily limit, %s seconds left", (left, text) => expect(startsAgainText(left)).toBe(text));
 
 /** Every different announcement of a whole wait, in order. */
 function announcements(total: number): string[] {

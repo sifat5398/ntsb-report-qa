@@ -6,6 +6,7 @@ import { ask, listDocuments, type Result } from "../api/client";
 import type { AskResponse, DocumentsResponse } from "../api/schema";
 import { limitOf } from "../limits";
 import { failureMessage, refusalMessage, type Message } from "../messages";
+import { startsAgainText } from "../wait";
 import { Answer } from "./answer";
 import { QuestionForm } from "./question-form";
 import { Reports } from "./reports";
@@ -71,11 +72,17 @@ export function QuestionPage() {
         <div role="status" className="mt-2">
           {status !== null && (
             <>
-              <h2 className="text-xl font-semibold">{status.title}</h2>
+              <h2 className={`text-xl font-semibold ${status.problem ? "text-red-700" : ""}`}>
+                {status.title}
+              </h2>
               <p>{status.text}</p>
             </>
           )}
         </div>
+        {/* Outside the live region: it changes, and the wait is already read out. */}
+        {(limit === "per_day" || limit === "per_day_total") && (
+          <p>{startsAgainText(wait === null ? null : wait.left)}</p>
+        )}
         {response !== null && !response.refused && (
           <Answer
             response={response}

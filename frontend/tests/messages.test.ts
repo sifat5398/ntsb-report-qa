@@ -2,6 +2,11 @@ import { expect, test } from "vitest";
 
 import { failureMessage, refusalMessage } from "../src/messages";
 
+const REASONS = [
+  "model_refused", "no_chunks", "low_evidence", "invalid_citation", "no_citation", "invalid_output",
+  "blocked_question", "blocked_answer",
+];
+
 test.each([
   ["no_chunks", "I don't know"],
   ["low_evidence", "I don't know"],
@@ -11,6 +16,15 @@ test.each([
   ["toString", "No answer"],
   [null, "No answer"],
 ])("refusal %s", (reason, title) => expect(refusalMessage(reason).title).toBe(title));
+
+test("red only for a 500, no connection, a timeout and an unreadable reply", () => {
+  const http = { kind: "http", code: "x", message: "", requestId: "r9", retryAfterSeconds: null } as const;
+  const red = (failure: Parameters<typeof failureMessage>[0]) => failureMessage(failure).problem;
+  expect([413, 422, 429, 503].filter((status) => red({ ...http, status }))).toEqual([]);
+  expect(red({ ...http, status: 500 })).toBe(true);
+  for (const kind of ["network", "timeout", "bad_response"] as const) expect(red({ kind })).toBe(true);
+  for (const reason of [...REASONS, null]) expect(refusalMessage(reason).problem).toBeUndefined();
+});
 
 test("an unknown 429 and an unknown error have a general text", () => {
   const http = { kind: "http", code: "x", message: "New text", requestId: "r9" } as const;

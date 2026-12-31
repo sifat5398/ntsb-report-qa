@@ -2,9 +2,9 @@
 import type { Failure } from "./api/client";
 import { MAX_QUESTION_CHARS, type RefusalReason } from "./api/schema";
 import { limitOf, type Limit } from "./limits";
-import { waitText } from "./wait";
 
-export type Message = { title: string; text: string };
+/** problem: something broke, shown in red. Every other message is a normal result. */
+export type Message = { title: string; text: string; problem?: true };
 
 const NOT_FOUND: Message = {
   title: "I don't know",
@@ -47,15 +47,23 @@ export function failureMessage(failure: Failure): Message {
       return {
         title: "The answer took too long",
         text: "The app stopped waiting after 60 seconds. You can ask again.",
+        problem: true,
       };
     case "network":
       return {
         title: "No connection to the backend",
-        text: "Please check your internet connection and ask again.",
+        text:
+          "The app could not reach the backend. Please check your internet connection, or ask " +
+          "again in a moment.",
+        problem: true,
       };
     case "bad_response":
     case "cancelled":
-      return { title: "Something went wrong", text: "The reply was not readable. You can ask again." };
+      return {
+        title: "Something went wrong",
+        text: "The reply was not readable. You can ask again.",
+        problem: true,
+      };
     case "http":
       return httpMessage(failure);
   }
@@ -70,16 +78,20 @@ function httpMessage(failure: Extract<Failure, { kind: "http" }>): Message {
     case 429:
       return LIMITS[limitOf(failure) ?? "unknown"];
     case 503:
-      return { title: "Not available right now", text: `${failure.message} ${waitText(failure.retryAfterSeconds)}`.trim() };
+      return {
+        title: "Not available right now",
+        text: "The answer service is busy or down. Your question was not answered.",
+      };
     default:
       return {
         title: "Something went wrong",
         text: `You can ask again. Error number: ${failure.requestId}`,
+        problem: true,
       };
   }
 }
 
-// How long to wait is not here: the countdown next to the button shows it.
+// How long to wait is not here, because it changes: see startsAgainText in wait.ts.
 const LIMITS: Record<Limit, Message> = {
   per_minute: {
     title: "Too many questions in one minute",
@@ -87,13 +99,13 @@ const LIMITS: Record<Limit, Message> = {
   },
   per_day: {
     title: "You have reached your question limit for today",
-    text: "The limit is per visitor. It starts again at midnight UTC.",
+    text: "The limit is per visitor.",
   },
   per_day_total: {
     title: "The demo has reached its question limit for today",
     text:
-      "All visitors share this limit. It is not about your own questions. It starts again at " +
-      "midnight UTC. Until then, see the recorded examples below.",
+      "All visitors share this limit. It is not about your own questions. Until it starts " +
+      "again, see the recorded examples below.",
   },
   unknown: {
     title: "Too many questions",
@@ -110,8 +122,8 @@ function notAccepted(message: string): Message {
     ? {
         title: "Please check your question",
         text:
-          `A question needs 1 to ${MAX_QUESTION_CHARS} characters, without invisible control ` +
-          "characters. If you pasted the text, try to type it.",
+          `A question needs 1 to ${MAX_QUESTION_CHARS} characters, without hidden special ` +
+          "characters. If you pasted the text, try typing it again.",
       }
     : {
         title: "The question was not accepted",
