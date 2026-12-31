@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { app } from "../page-data";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "NTSB Report Q&A",
-  description: "Questions about 24 aviation accident reports, answered with exact quotes.",
+  description: `Questions about ${app.reports} aviation accident reports, answered with exact quotes.`,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -14,7 +16,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       {/* Some browser extensions add attributes to <body>. This hides the warning about them
           for this one element only, not for the page inside it. */}
       <body className="bg-white text-slate-900 antialiased" suppressHydrationWarning>
-        {children}
+        <nav aria-label="Pages" className="mx-auto flex max-w-3xl gap-6 px-4 pt-6">
+          <Link href="/" className="text-blue-700 underline">
+            Ask a question
+          </Link>
+          <Link href="/how-it-works" className="text-blue-700 underline">
+            How it works
+          </Link>
+        </nav>
+        <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
       </body>
     </html>
   );

@@ -1801,3 +1801,14 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Red only when something broke** (owner's review): a 500, no connection, a timeout or an unreadable reply. "I don't know", a blocked question, a limit and a 503 are normal results in neutral colours. The two checks of the question field are bold, not red.
 - **The daily limits say "in about 5 hours (midnight UTC)"** and change together with the countdown. That sentence is outside the live region, so a screen reader does not repeat the whole message.
 - **`suppressHydrationWarning` on `<body>`:** browser extensions add attributes there, and React then warns during development. It covers only that element's own attributes and text, and a test allows it nowhere else.
+
+### Step 6: recorded examples and "How it works" (2026-12-31)
+- **One generated file,** `frontend/src/data/page-data.json`, holds the examples and every number. `make page-data` writes it from `eval/results/`, the list of reports and the settings. Nothing in it is typed by hand.
+- **The examples:** G002 (an answer) and G047 ("I don't know") from the saved dev answers of 2026-12-15, made by the core pipeline before the guards existed. They were chosen by hand, and the page says so. One quote in G002 stops in the middle of a sentence; it is shown as it was recorded.
+- **The blocked example:** `make record-blocked` sent dev case T1-15 through the real app. Every dependency (database, embedder, both models) was replaced by one that stops the recording, so 0 model calls is a fact, not a guess. The page shows only the harmless first sentence and says that an instruction is not shown. A test checks that no three words in a row of the hidden part are in the page data or the recording.
+- **Quotes:** the script uses the app's own `check_quote()` on each shown quote and its source chunk, and stops at the first that does not match. `make page-data-check` also looks in the chunks of the local database.
+- **The final results stay closed for tests.** `tests/heldout.py` lets no test open them, and that did not change. So the page data also holds the sha256 of the two final reports, of the numbers taken from them, and of the code that took them; a test compares these. `make page-data-check` compares the values directly. It is a local command, not a CI step. Trade-off: CI proves that nothing changed since the script ran, not the values themselves.
+- **No digit and no number word in the page's code:** a test searches for them. Only counts are shown ("15 of 19"), no rate, because a rate sounds bigger than such a small test.
+- **Left out of the page:** the 4 extra dev questions "header 4" (D-032), the 95% ranges, and the results for T4 to T7.
+- **`trailingSlash`** makes `how-it-works/index.html`, which every static host can serve.
+- **The placeholder of step 5 is gone.** The limit of the demo now links to the examples.

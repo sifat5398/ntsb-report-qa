@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 import { DOCUMENTS, HOSTILE, MARKER, reply, SCENARIOS } from "../fake-backend/replies";
+import { examples } from "../src/page-data";
 
 // The same shapes as the backend's log filter, and the ones of services we may use later.
 const KEYS =
@@ -32,6 +33,15 @@ test("the build is a static page with our code in it", () => {
   expect(text("out/index.html")).toContain("NTSB Report Q&amp;A");
   const scripts = files.filter((path) => path.endsWith(".js")).map(text);
   expect(scripts.some((script) => script.includes("/v1/documents"))).toBe(true);
+});
+
+test("both pages are complete without JavaScript and without the backend", () => {
+  const home = text("out/index.html");
+  const how = text("out/how-it-works/index.html");
+  expect(home).toContain('id="examples"');
+  expect(home).toContain(examples.dont_know.question);
+  expect(home).toContain(examples.answer.citations[0]?.ntsb_url);
+  expect(how).toContain("What we measured: attacks");
 });
 
 test("nothing of the fake backend is in the built files", () => {

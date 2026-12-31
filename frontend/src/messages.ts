@@ -35,6 +35,16 @@ const REFUSALS: Record<RefusalReason, Message> = {
   },
 };
 
+export function answerMessage(statements: number): Message {
+  return {
+    title: "Answer",
+    text:
+      statements === 1
+        ? "1 statement, with its exact quote from a report."
+        : `${statements} statements, each with its exact quote from a report.`,
+  };
+}
+
 export function refusalMessage(reason: string | null): Message {
   return reason !== null && Object.hasOwn(REFUSALS, reason)
     ? REFUSALS[reason as RefusalReason]

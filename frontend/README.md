@@ -36,11 +36,18 @@ Type one of these words as the question:
 | `blocked_question`, `blocked_answer` | Blocked by a safety rule |
 | `413`, `422` | What to change in the question, in our own words |
 | `429 minute`, `429 day` | Your own limit, with a live countdown (42 seconds, 5 hours); "Ask" is off until it ends |
-| `429 demo` | The limit that all visitors share: "5 hours" without seconds, and the place for the recorded examples |
+| `429 demo` | The limit that all visitors share: "5 hours" without seconds, and a link to the recorded examples |
 | `503` | The model is not available |
 | `timeout` | The page stops waiting after 60 seconds |
 
 For "no connection", stop the fake backend while the page is open and ask again. For "waking up" that does not end, open the page without a backend; after 3 minutes it offers "Connect again".
+
+## Recorded examples and numbers
+
+`src/data/page-data.json` holds the recorded examples and every number of the "How it works" page. Do not edit it. In the repo root:
+
+- `make page-data` writes it from the saved files in `eval/results/`. It stops when a shown quote is not in its source chunk.
+- `make page-data-check` makes it again and compares. It also looks for the quotes in the local database.
 
 ## Checks
 

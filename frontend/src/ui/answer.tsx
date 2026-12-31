@@ -1,19 +1,25 @@
-import type { AskResponse, CitationOut, DocumentOut } from "../api/schema";
+import type { CitationOut, ClaimOut } from "../api/schema";
 import { isNtsbLink } from "../ntsb";
 
-type Props = { response: AskResponse; documents: DocumentOut[] };
+type Shown = "n" | "accident_number" | "title" | "section" | "page" | "quote" | "quote_truncated";
+export type ShownCitation = Pick<CitationOut, Shown> & {
+  /** From our own list of reports, never from the answer. */
+  ntsbUrl: string | undefined;
+};
+
+type Props = { claims: ClaimOut[]; citations: ShownCitation[] };
 
 /** Every text goes to React as a plain string, so HTML and Markdown stay visible as typed. */
-export function Answer({ response, documents }: Props) {
-  const citations = new Map(response.citations.map((c) => [c.n, c]));
+export function Answer({ claims, citations }: Props) {
+  const byNumber = new Map(citations.map((c) => [c.n, c]));
   return (
     <ol className="mt-4 space-y-6">
-      {response.claims.map((claim, i) => (
+      {claims.map((claim, i) => (
         <li key={i}>
           <p className="text-lg">{claim.text}</p>
           {claim.citations.map((n) => {
-            const citation = citations.get(n);
-            return citation && <Source key={n} citation={citation} documents={documents} />;
+            const citation = byNumber.get(n);
+            return citation && <Source key={n} citation={citation} />;
           })}
         </li>
       ))}
@@ -21,9 +27,8 @@ export function Answer({ response, documents }: Props) {
   );
 }
 
-function Source({ citation, documents }: { citation: CitationOut; documents: DocumentOut[] }) {
-  // The link comes from the list of reports, never from the answer.
-  const url = documents.find((d) => d.id === citation.document_id)?.ntsb_url;
+function Source({ citation }: { citation: ShownCitation }) {
+  const url = citation.ntsbUrl;
   const place = [
     citation.accident_number,
     citation.section && `section “${citation.section}”`,

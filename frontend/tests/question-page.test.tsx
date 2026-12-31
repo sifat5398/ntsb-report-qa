@@ -105,7 +105,7 @@ test("waking up may take longer than 60 seconds; after 3 minutes the user decide
   expect(timeout).not.toHaveBeenCalled(); // the 60 seconds are not for the wake-up
 
   await act(() => vi.advanceTimersByTimeAsync(GIVE_UP_AFTER_MS - 120_000));
-  expect(screen.getByText("The backend does not answer.")).toBeTruthy();
+  expect(screen.getByText(/The backend does not answer/)).toBeTruthy();
   asleep = "no";
   fireEvent.click(screen.getByRole("button", { name: "Connect again" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
@@ -332,7 +332,7 @@ test("own limit per day: a live countdown with hours", async () => {
   expect(isOff()).toBe(false);
 });
 
-test("limit of the demo: no seconds, the button waits, and a marked placeholder", async () => {
+test("limit of the demo: no seconds, the button waits, and a link to the examples", async () => {
   await askWithClock("429 demo");
   const seen = new Set<string | null | undefined>();
   for (let i = 0; i < 120; i++) {
@@ -342,7 +342,8 @@ test("limit of the demo: no seconds, the button waits, and a marked placeholder"
   expect([...seen]).toEqual(["You can ask again in 5 hours."]);
   expect(isOff()).toBe(true);
   expect(statusText()).toContain("see the recorded examples below");
-  expect(screen.getByText("Recorded examples (placeholder)")).toBeTruthy();
+  const link = within(result()).getByRole("link", { name: "Go to the recorded examples" });
+  expect(link.getAttribute("href")).toBe("#examples");
   await seconds(18_000 - 120);
   expect(isOff()).toBe(false);
 });

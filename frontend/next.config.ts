@@ -7,6 +7,7 @@ checkApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
 const config: NextConfig = {
   output: "export", // plain files in out/, no Next.js server
+  trailingSlash: true, // how-it-works/index.html, which every static host can serve
   reactStrictMode: true,
   // Next.js must not write a file with AI instructions (AGENTS.md) into our repo.
   agentRules: false,

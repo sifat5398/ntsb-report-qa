@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ask, listDocuments, type Result } from "../api/client";
 import type { AskResponse, DocumentsResponse } from "../api/schema";
 import { limitOf } from "../limits";
-import { failureMessage, refusalMessage, type Message } from "../messages";
+import { answerMessage, failureMessage, refusalMessage, type Message } from "../messages";
 import { startsAgainText } from "../wait";
 import { Answer } from "./answer";
 import { QuestionForm } from "./question-form";
@@ -15,7 +15,7 @@ import { useWait } from "./use-wait";
 
 type Asked = { question: string; result: Result<AskResponse> | null }; // null: still running
 
-export function QuestionPage() {
+export function QuestionPage({ examples }: { examples?: ReactNode }) {
   const backend = useBackend();
   const [documents, setDocuments] = useState<Result<DocumentsResponse> | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
@@ -48,6 +48,7 @@ export function QuestionPage() {
     if (seconds !== null) startWait(seconds);
   }
 
+  const reports = documents?.ok === true ? documents.data.documents : [];
   const running = asked !== null && asked.result === null;
   const response = asked?.result?.ok ? asked.result.data : null;
   const limit = asked?.result?.ok === false ? limitOf(asked.result.failure) : null;
@@ -85,25 +86,23 @@ export function QuestionPage() {
         )}
         {response !== null && !response.refused && (
           <Answer
-            response={response}
-            documents={documents?.ok === true ? documents.data.documents : []}
+            claims={response.claims}
+            citations={response.citations.map((c) => ({
+              ...c,
+              ntsbUrl: reports.find((report) => report.id === c.document_id)?.ntsb_url,
+            }))}
           />
         )}
-        {limit === "per_day_total" && <ExamplesPlaceholder />}
+        {limit === "per_day_total" && (
+          <a href="#examples" className="mt-2 inline-block text-blue-700 underline">
+            Go to the recorded examples
+          </a>
+        )}
       </section>
 
+      {examples}
       <Reports result={documents} />
     </>
-  );
-}
-
-/** Step 6 replaces this with real recorded answers (D-035). */
-function ExamplesPlaceholder() {
-  return (
-    <div className="mt-4 rounded border-2 border-dashed border-slate-500 p-4">
-      <h3 className="font-semibold">Recorded examples (placeholder)</h3>
-      <p>The recorded examples are not ready yet. They will appear here.</p>
-    </div>
   );
 }
 
@@ -113,21 +112,16 @@ function askStatus(result: Result<AskResponse> | null): Message {
   }
   if (!result.ok) return failureMessage(result.failure);
   if (result.data.refused) return refusalMessage(result.data.refusal_reason);
-  const count = result.data.claims.length;
-  return {
-    title: "Answer",
-    text:
-      count === 1
-        ? "1 statement, with its exact quote from a report."
-        : `${count} statements, each with its exact quote from a report.`,
-  };
+  return answerMessage(result.data.claims.length);
 }
 
 const BACKEND_TEXT: Record<BackendState, string> = {
   connecting: "Connecting to the backend…",
-  waking: "The backend is waking up. This can take a minute or more. You can already type.",
+  waking:
+    "The backend is waking up. This can take a minute or more. You can already type, or open " +
+    "the recorded examples below.",
   ready: "",
-  unreachable: "The backend does not answer.",
+  unreachable: "The backend does not answer. The recorded examples below still work.",
 };
 
 function BackendStatus({ state, onRetry }: { state: BackendState; onRetry: () => void }) {
