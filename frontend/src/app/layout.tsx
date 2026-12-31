@@ -11,7 +11,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-white text-slate-900 antialiased">{children}</body>
+      {/* Some browser extensions add attributes to <body>. This hides the warning about them
+          for this one element only, not for the page inside it. */}
+      <body className="bg-white text-slate-900 antialiased" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

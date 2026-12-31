@@ -30,6 +30,13 @@ test("no raw HTML, no eval, no switched-off rule", () => {
   expect(code.filter((path) => FORBIDDEN.test(read(path)))).toEqual([]);
 });
 
+test("the hydration warning is off for <body> only", () => {
+  const uses = files("src").filter((path) => read(path).includes("suppressHydrationWarning"));
+  expect(uses).toEqual(["src/app/layout.tsx"]);
+  expect(read("src/app/layout.tsx")).toMatch(/<body [^>]*suppressHydrationWarning>/);
+  expect(read("src/app/layout.tsx").match(/suppressHydrationWarning/g)?.length).toBe(1);
+});
+
 test("the only setting is NEXT_PUBLIC_API_URL", () => {
   const src = files("src").concat("next.config.ts").map(read).join("\n");
   const names = [...src.matchAll(/process\.env(\S{0,40})/g)].map((m) => m[1]);
