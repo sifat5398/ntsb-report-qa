@@ -50,12 +50,13 @@ class Settings(BaseSettings):
     judge_ledger_path: Path = DEFAULT_JUDGE_LEDGER_PATH
     judge_daily_token_budget: int = 150_000
 
-    # Limits on POST /v1/ask (D-034; the owner's values, pinned by a test). "Per day" is
-    # the UTC day. The counters are in memory: a restart resets them.
+    # Limits on POST /v1/ask (D-034, D-036; the owner's values, pinned by a test). "Per day"
+    # is the UTC day. The counters are in memory: a restart resets them. The page "How it
+    # works" shows these defaults: after a change, run `make page-data`.
     ask_max_body_bytes: int = Field(default=16_384, ge=1)
     ask_per_minute_per_ip: int = Field(default=5, ge=1)
     ask_per_day_per_ip: int = Field(default=30, ge=1)
-    ask_per_day_total: int = Field(default=200, ge=1)
+    ask_per_day_total: int = Field(default=50, ge=1)
     ask_max_document_ids: int = Field(default=20, ge=1)
     rate_limit_max_addresses: int = Field(default=1_000, ge=1)
     # Only when the app is reachable ONLY through one proxy that appends the client's

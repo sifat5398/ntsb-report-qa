@@ -43,7 +43,7 @@
     "question_chars": 500,
     "per_minute": 5,
     "per_day": 30,
-    "per_day_total": 200
+    "per_day_total": 50
   },
   "dev": {
     "rerank_sets": [

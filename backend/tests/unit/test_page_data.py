@@ -9,6 +9,7 @@ import pytest
 
 from app.api import page_data, record_blocked
 from app.api.page_data import ANSWER_ID, SHOWN_START, final_numbers, open_part
+from app.config import Settings
 from app.evaluation.golden import file_sha256
 from app.main import app
 
@@ -29,6 +30,19 @@ def test_the_page_data_is_what_the_saved_files_say() -> None:
     made = open_part()
     assert set(SAVED) == {*made, "final", "seal"}
     assert {key: SAVED[key] for key in made} == made, "run `make page-data`"
+
+
+def test_the_page_shows_the_question_limits_of_the_settings() -> None:
+    """The live app uses these defaults (render.yaml sets none of them, see
+    test_deploy_files.py), so the page and the app cannot disagree (D-036)."""
+    fields = Settings.model_fields
+    for shown, setting in (
+        ("per_minute", "ask_per_minute_per_ip"),
+        ("per_day", "ask_per_day_per_ip"),
+        ("per_day_total", "ask_per_day_total"),
+    ):
+        assert SAVED["app"][shown] == fields[setting].default, "run `make page-data`"
+    assert SAVED["app"]["per_day_total"] == 50
 
 
 @pytest.mark.parametrize("n", [0, 1])

@@ -1824,3 +1824,29 @@ Steps 1 to 7 alone already give a complete public demo.
 - **CI:** one new job, `frontend-e2e`; the other jobs are unchanged. Two commands were added to the allow-list. It has not run on GitHub yet.
 - **No automatic accessibility check** (axe): it would be a second package. Step 10 checks by hand.
 - **Not covered here:** other browsers than Chromium, a 500 and an unreadable reply (component tests only), the real backend.
+
+## D-036: Live demo: minimal Phase 9 and Phase 10 (2027-01-01)
+Plan approved by the owner. Steps 1 to 5 are in the repo only: no account, no payment, no model call, no push. Uploads (steps 8 and 9 of D-035) come after the live demo, as v1.1.
+
+**Google's terms decide how the demo may run.** The [Gemini API terms](https://ai.google.dev/gemini-api/terms), read on 2027-01-01, say: "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom." A public page is open to those users, so **the free Gemini key may not serve the public demo.** Our evaluation runs have no outside users, so they stay on the free key.
+
+### Owner's decisions
+| # | Question | Decision |
+|---|---|---|
+| 1 | Gemini for the public demo | **Open.** A: a paid project with $5 prepaid. B: the public page shows only the recorded examples. The owner decides after checking if Google accepts their payment |
+| 2 | Backend host | Render Free, Frankfurt |
+| 3 | Frontend host | Cloudflare Pages |
+| 4 | Question text in logs | Never |
+| 5 | Questions per day for everybody | 50 (was 200) |
+| 6 | Keep the database awake | A GitHub job calls `/readyz` twice a day (step 14) |
+
+Render and Supabase are both in Frankfurt, because every question needs the database.
+
+**Why 50 per day**
+- One question costs about $0.0037 on the paid tier: about 10,900 tokens in and 180 out (measured, D-032 and the saved dev answers), at $0.30 and $2.50 per million tokens. That is about $0.19 on a full day.
+- A question needs 2 Gemini requests, and 4 in the worst case (1 rerank, 3 answer tries). 50 questions are at most 200 requests, far below our own daily limit of 450. With 200 questions it could have been 800.
+- **The page follows the setting.** "How it works" shows the default in `config.py` through `make page-data`. Tests fail when the page's number and the default differ, or when `render.yaml` sets its own limit.
+
+**The privacy notice** (the sentence marked in D-035, step 4) changes in two parts:
+1. **Now, with the request log:** "This app does not log your question."
+2. **Before the page goes live, only with decision 1 = A:** the sentence about Google. Today it says "Google may use it to improve its products", which is true for the free key. For a paid project, Google's terms say that it does not do that, and that it logs prompts "for a limited period of time" to find misuse. Then the notice says: "Your question is sent to Google's Gemini API. Google keeps it for a limited time to check for misuse." We do not write this earlier, because it would be false for a free key.

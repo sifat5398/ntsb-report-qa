@@ -32,7 +32,7 @@ def test_the_defaults_are_the_approved_values() -> None:
              "ask_max_document_ids", "ask_max_body_bytes", "rate_limit_max_addresses",
              "trusted_proxy")  # fmt: skip
     fields = Settings.model_fields
-    assert [fields[n].default for n in names] == [5, 30, 200, 20, 16_384, 1_000, False]
+    assert [fields[n].default for n in names] == [5, 30, 50, 20, 16_384, 1_000, False]
 
 
 def test_the_minute_is_a_sliding_window() -> None:
