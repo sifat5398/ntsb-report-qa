@@ -115,6 +115,12 @@ def test_an_unexpected_error_is_still_useful(output: list[dict[str, Any]]) -> No
     assert first == "cannot search for [question]"
 
 
+def test_the_old_lines_with_the_question_are_off(output: list[dict[str, Any]]) -> None:
+    """Not only cleaned by the formatter: an INFO line of the app is not written at all."""
+    levels = {r["level"] for r in output if r.get("logger", "").startswith("ntsb")}
+    assert "WARNING" in levels and "INFO" not in levels
+
+
 def _questions(output: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r in output if r["event"] == "question"]
 
