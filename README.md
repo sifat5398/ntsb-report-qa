@@ -46,7 +46,9 @@ A human review is still open. Until it is done, every evaluation result in this 
 
 ## Privacy
 
-Answers are written by Google's Gemini API on its **free tier**. On the free tier, Google may use the prompts it receives to improve its products. A prompt contains the visitor's question and passages from the reports. **Do not type personal or confidential information into questions.** The demo will tell every visitor that their questions are sent to Google ([D-029](DECISIONS.md)).
+Answers are written by Google's Gemini API on its **free tier**. On the free tier, Google may use the prompts it receives to improve its products. A prompt contains the visitor's question and passages from the reports. **Do not type personal or confidential information into questions.** The page tells every visitor that their question is sent to Google ([D-029](DECISIONS.md)).
+
+The app does not log questions or addresses: one line per question holds only the time, the outcome and how long it took ([D-036](DECISIONS.md)). The public demo will not run on the free tier.
 
 ## Data and licence
 

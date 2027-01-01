@@ -39,7 +39,7 @@ test-held-out:
 
 # --no-proxy-headers: uvicorn must not take the client address from X-Forwarded-For (D-034)
 run:
-	cd backend && uv run uvicorn app.main:app --reload --port 8000 --no-proxy-headers
+	cd backend && uv run uvicorn app.main:app --reload --port 8000 --no-proxy-headers --no-access-log
 
 # Apply SQL migrations to DATABASE_URL (from backend/.env or the environment)
 migrate:

@@ -25,7 +25,8 @@ GOOD = json.dumps({"question": QUESTION}).encode()
 
 
 @pytest.fixture
-def h(migrated_db: str) -> Iterator[Harness]:
+def h(migrated_db: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Harness]:
+    monkeypatch.setenv("ASK_PER_DAY_TOTAL", "200")  # the limit the T7 cases were written for
     with psycopg.connect(migrated_db, autocommit=True) as setup:
         save_texts(setup, "ANC21LA073", ["The engine stopped because the fuel tank was empty."])
         embed_all(setup, Embedder(FakeEmbedder()))

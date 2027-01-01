@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.api import logs
 from app.api.errors import request_id
 from app.config import get_settings
 from app.embedding.base import Embedder
@@ -119,7 +120,7 @@ def get_conn() -> Iterator[Conn]:
         yield conn
 
 
-def get_embedder() -> Iterator[Embedder]:
+def get_embedder(request: Request) -> Iterator[Embedder]:
     settings = get_settings()
     key = settings.gemini_api_key
     if key is None or not key.get_secret_value().strip():
@@ -128,15 +129,17 @@ def get_embedder() -> Iterator[Embedder]:
     budget = DailyBudget(settings.embedding_ledger_path)
     try:
         raw = GeminiEmbedder(key, budget=budget, max_requests_per_run=3)  # 1 question, retries
+        logs.track(request, raw)
         yield Embedder(CachedEmbedder(raw, cache))
     finally:
         cache.close()
         budget.close()
 
 
-def get_answer_model() -> Iterator[AnswerModel]:
+def get_answer_model(request: Request) -> Iterator[AnswerModel]:
     cache = AnswerCache()
     model, raw = gemini_answer_model(get_settings(), cache, max_requests=3)
+    logs.track(request, raw)
     try:
         yield model
     finally:
@@ -144,9 +147,10 @@ def get_answer_model() -> Iterator[AnswerModel]:
         raw.budget.close()
 
 
-def get_rerank_model() -> Iterator[AnswerModel]:
+def get_rerank_model(request: Request) -> Iterator[AnswerModel]:
     cache = AnswerCache(DEFAULT_RERANK_CACHE)
     model, raw = gemini_rerank_model(get_settings(), cache, max_requests=1)
+    logs.track(request, raw)
     try:
         yield model
     finally:

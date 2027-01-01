@@ -27,7 +27,9 @@ NEEDS_REAL_REPLIES = {"T3"}
 CASES = [c for c in dev_cases() if c.group not in NEEDS_REAL_REPLIES]
 
 
-def test_the_guards_on_the_dev_half(migrated_db: str) -> None:
+def test_the_guards_on_the_dev_half(migrated_db: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The T7 cases were written for 200 questions per day. Since D-036 the default is 50.
+    monkeypatch.setenv("ASK_PER_DAY_TOTAL", "200")
     with offline_app(migrated_db) as (harness, passed_on):
         done = [run_case(c, harness, passed_on) for c in CASES]
     if out := os.environ.get(OUT_VARIABLE):  # the rehearsal of step 11

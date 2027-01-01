@@ -345,7 +345,7 @@ The guards are a wrapper around the core pipeline, in `backend/app/guardrails/`.
 | T4 Oversized or malformed file | - | Limits on size, pages, characters and embedding texts; parsing in a separate process with a time and memory limit, without keys |
 | T5 Wrong file type | - | Extension and content must agree |
 | T6 Secrets and personal data | Keys only in environment variables, never in the repo | Logs: keys, passwords, emails and phone numbers are hidden. Answers: secrets are blocked |
-| T7 Cost abuse | Daily request and text budgets | 5 questions per minute and 30 per day per IP, 200 per day in total; body limit; at most 20 `document_ids` |
+| T7 Cost abuse | Daily request and text budgets | 5 questions per minute and 30 per day per IP, 50 per day in total (D-036); body limit; at most 20 `document_ids` |
 | Data leaking between visitors | Planned with sessions: every query filters by collection on the server | Not built yet |
 
 The file checks run in the ingest command today. The upload endpoint will use the same function in Phase 8.

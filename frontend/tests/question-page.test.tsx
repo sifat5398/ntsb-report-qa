@@ -189,6 +189,15 @@ test("every part has a name for screen readers", async () => {
   expect(within(result()).getByRole("status")).toBeTruthy(); // there before any result
 });
 
+test("the privacy notice next to the question says what happens to it (D-036)", async () => {
+  await openPage();
+  expect(document.getElementById("question-privacy")?.textContent).toBe(
+    "Your question is sent to Google's Gemini API, and Google may use it to improve its " +
+      "products. This app does not log your question. Do not type personal or confidential " +
+      "information.",
+  );
+});
+
 // ---------------------------------------------------------------- answers
 
 test("a good answer: each statement with quote, title, section, page and link", async () => {

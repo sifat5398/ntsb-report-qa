@@ -82,7 +82,8 @@ export function QuestionForm({ ready, running, wait, countSeconds, onAsk }: Prop
       </p>
       <p id="question-privacy" className="mt-2 text-sm text-slate-600">
         Your question is sent to Google&apos;s Gemini API, and Google may use it to improve its
-        products. Do not type personal or confidential information.
+        products. This app does not log your question. Do not type personal or confidential
+        information.
       </p>
       <button
         type="submit"

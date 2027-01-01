@@ -1850,3 +1850,16 @@ Render and Supabase are both in Frankfurt, because every question needs the data
 **The privacy notice** (the sentence marked in D-035, step 4) changes in two parts:
 1. **Now, with the request log:** "This app does not log your question."
 2. **Before the page goes live, only with decision 1 = A:** the sentence about Google. Today it says "Google may use it to improve its products", which is true for the free key. For a paid project, Google's terms say that it does not do that, and that it logs prompts "for a limited period of time" to find misuse. Then the notice says: "Your question is sent to Google's Gemini API. Google keeps it for a limited time to check for misuse." We do not write this earlier, because it would be false for a free key.
+
+**The old attack cases keep their limit of 200.** Dev case T7-04 was written for 200 questions per day, and cases never change. Our tests give these cases 200 through the environment (`ASK_PER_DAY_TOTAL`); the limiter itself did not change.
+
+### Step 2: the request log (2027-01-01)
+- **One JSON line per question** (`backend/app/api/logs.py`): time, request id, HTTP status, outcome, refusal reason, total time and time per part, rerank fallback, and the status of every failed Gemini call with the number of 503s. A 413, a 422, a 429 and an unexpected error get a line too.
+- **No question, no answer, no address.** The line is built from named fields only, so new fields of a reply cannot slip in.
+- **The two older lines with the question** (`ntsb.answer` in the frozen core, `question_blocked` in `ask.py`) still exist for our evaluation runs. The running server does not write them: it writes INFO lines only for the request log. This replaces "questions are kept as redacted text" (D-034, decision 8) for the server.
+- **Warnings and errors** pass, without the question if they contain it. Of an exception only its type and the code lines are written, because a message can quote what it failed on. Known limit: a warning that repeats only a part of the question, or another form of it, would not be caught.
+- **uvicorn's access log is off:** it holds addresses.
+- **How we know:** a test starts the real server as its own process, sends questions with a marker word and an address, lets the database fail with an error that quotes the question, and reads everything the server prints.
+- **Short-lived copies:** the container keeps model answers on disk until it restarts, under a hash of the prompt, without the question. That is a cache, not a log.
+- **Google's "credit used up" (402)** becomes our 503, "Not available right now", because the first call of a question is the embedder's. Exception: when the vector of a question is still in the cache, the answer model gets the 402 and the visitor sees "Something went wrong".
+- **Reading the log on Render:** service, then Logs, then search for `"event": "question"`. Kept for 7 days.
