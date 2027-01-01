@@ -117,7 +117,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Part | Choice | Why | Trade-off / risk |
 |------|--------|-----|------------------|
 | Backend | Python 3.12 + FastAPI | Best tools for parsing and evaluation; you know it | Two languages in the repo (Python + TypeScript) |
-| Frontend | Next.js + TypeScript | You know it; easy free deploy on Vercel | Needs CORS and API URL config |
+| Frontend | Next.js + TypeScript | You know it; builds to static files | Needs CORS and API URL config |
 | Database | Supabase Postgres + `pgvector` | One store for text, vectors, and keyword search; free 500 MB per project | Free projects pause after 1 week of inactivity; 2 active projects max |
 | Vector search | `pgvector` (HNSW index) | No extra service | Fine for thousands of chunks, not millions (we do not need millions) |
 | Keyword search | Postgres full-text (`tsvector`), OR of question stems, IDF-weighted ranking (D-022) | Same DB, no extra service | Not full BM25 (no term frequency or length normalization); we measure if it is good enough |
@@ -125,8 +125,8 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Answer LLM | Candidate: Gemini or Groq model | Free tiers exist | Daily limits can block eval runs |
 | Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
 | Reranker | Decided in Phase 4 (small cross-encoder vs LLM rerank) | Reranking often helps recall at the top | A local model needs RAM and CPU; free hosts are weak |
-| Backend host | Candidate: Render free web service | Simple Python deploy | Sleeps after inactivity (cold start of tens of seconds); 512 MB RAM, 0.1 vCPU |
-| Frontend host | Vercel | Free, fast | None important |
+| Backend host | None in public. Render free web service is prepared, not deployed (D-036) | The free Gemini key may not serve a public page in the UK, the EEA and Switzerland | Sleeps after inactivity (cold start of tens of seconds); 512 MB RAM, 0.1 vCPU |
+| Frontend host | Cloudflare Pages, static files with recorded examples (D-036) | Free, no backend needed | Visitors cannot ask their own question |
 | CI | GitHub Actions | Free for public repos | Eval smoke test must be tiny and use no paid calls |
 
 ### Free-tier facts that shape the design
@@ -464,7 +464,7 @@ The `eval-smoke` job in GitHub Actions runs the guards on the dev half of the ad
 3. Which reranker fits a 512 MB host (Phase 4).
 4. Refusal threshold value (Phase 5, tuned on dev set only).
 5. ~~Exact upload limits and rate limits~~ Decided in Phase 7 (section 10, D-034). Still open: whether the public demo allows uploads (Phase 8), and where the counters live (Phase 10).
-6. Final backend host (Phase 10), after re-checking free tiers.
+6. ~~Final backend host~~ Decided in Phase 10: no public backend for now (D-036).
 
 ---
 

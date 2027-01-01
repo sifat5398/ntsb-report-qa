@@ -1,4 +1,5 @@
-# The backend on Render (D-036). Render reads this file: New > Blueprint.
+# The backend on Render (D-036). DEPLOY-READY, NOT DEPLOYED: the public demo has no backend.
+# Render reads this file only after: New > Blueprint.
 # No secret is in here. "sync: false" means: Render asks for the value, once.
 services:
   - type: web

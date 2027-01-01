@@ -73,7 +73,8 @@ page-data-check:
 record-blocked:
 	cd backend && uv run python -m app.api.record_blocked
 
-# The live database (D-036, step 5). They read backend/deploy.env, which is git-ignored.
+# The live database (D-036, step 5). Ready, but not used: the public demo has no backend.
+# They read backend/deploy.env, which is git-ignored.
 #   make deploy-dump                     the 24 reports from the local database to data/deploy/
 #   make deploy-load                     into the live database; asks first. No model call
 #   make deploy-load ARGS=--replace      empty it first: the way back after a mistake

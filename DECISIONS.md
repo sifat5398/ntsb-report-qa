@@ -1825,22 +1825,24 @@ Steps 1 to 7 alone already give a complete public demo.
 - **No automatic accessibility check** (axe): it would be a second package. Step 10 checks by hand.
 - **Not covered here:** other browsers than Chromium, a 500 and an unreadable reply (component tests only), the real backend.
 
-## D-036: Live demo: minimal Phase 9 and Phase 10 (2027-01-01)
-Plan approved by the owner. Steps 1 to 5 are in the repo only: no account, no payment, no model call, no push. Uploads (steps 8 and 9 of D-035) come after the live demo, as v1.1.
+## D-036: Live demo: minimal Phase 9 and Phase 10 (2027-01-01, changed 2027-01-02)
+Plan approved by the owner. Steps 1 to 5 are in the repo only: no account, no payment, no model call, no push. Uploads (steps 8 and 9 of D-035) come after the public demo, as v1.1, and work only in the live mode.
+
+**Changed on 2027-01-02: the public demo is a static page with recorded examples, without a backend.** The owner chose free only: no Google billing, no paid Gemini, no Render, no Supabase for now. Google's terms (next paragraph) do not allow the free key for a page that is open to the UK, the EEA and Switzerland. So live questions are off in public, and they work when somebody runs the app locally. See "Recorded mode" and "Phase 10 steps" at the end of this entry.
 
 **Google's terms decide how the demo may run.** The [Gemini API terms](https://ai.google.dev/gemini-api/terms), read on 2027-01-01, say: "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom." A public page is open to those users, so **the free Gemini key may not serve the public demo.** Our evaluation runs have no outside users, so they stay on the free key.
 
 ### Owner's decisions
 | # | Question | Decision |
 |---|---|---|
-| 1 | Gemini for the public demo | **Open.** A: a paid project with $5 prepaid. B: the public page shows only the recorded examples. The owner decides after checking if Google accepts their payment |
-| 2 | Backend host | Render Free, Frankfurt |
+| 1 | Gemini for the public demo | **B (2027-01-02): the public page shows only the recorded examples.** Not chosen: A, a paid project with $5 prepaid |
+| 2 | Backend host | Render Free, Frankfurt. Deploy-ready, not deployed |
 | 3 | Frontend host | Cloudflare Pages |
 | 4 | Question text in logs | Never |
 | 5 | Questions per day for everybody | 50 (was 200) |
-| 6 | Keep the database awake | A GitHub job calls `/readyz` twice a day (step 14) |
+| 6 | Keep the database awake | A GitHub job calls `/readyz` twice a day. Not built: there is no live database to keep awake |
 
-Render and Supabase are both in Frankfurt, because every question needs the database.
+Render and Supabase would both be in Frankfurt, because every question needs the database.
 
 **Why 50 per day**
 - One question costs about $0.0037 on the paid tier: about 10,900 tokens in and 180 out (measured, D-032 and the saved dev answers), at $0.30 and $2.50 per million tokens. That is about $0.19 on a full day.
@@ -1849,7 +1851,7 @@ Render and Supabase are both in Frankfurt, because every question needs the data
 
 **The privacy notice** (the sentence marked in D-035, step 4) changes in two parts:
 1. **Now, with the request log:** "This app does not log your question."
-2. **Before the page goes live, only with decision 1 = A:** the sentence about Google. Today it says "Google may use it to improve its products", which is true for the free key. For a paid project, Google's terms say that it does not do that, and that it logs prompts "for a limited period of time" to find misuse. Then the notice says: "Your question is sent to Google's Gemini API. Google keeps it for a limited time to check for misuse." We do not write this earlier, because it would be false for a free key.
+2. **Only with a paid project (decision 1 = A), so not now:** the sentence about Google. Today it says "Google may use it to improve its products", which is true for the free key. For a paid project, Google's terms say that it does not do that, and that it logs prompts "for a limited period of time" to find misuse. Then the notice says: "Your question is sent to Google's Gemini API. Google keeps it for a limited time to check for misuse." We do not write this earlier, because it would be false for a free key.
 
 **The old attack cases keep their limit of 200.** Dev case T7-04 was written for 200 questions per day, and cases never change. Our tests give these cases 200 through the environment (`ASK_PER_DAY_TOTAL`); the limiter itself did not change.
 
@@ -1888,3 +1890,31 @@ Render and Supabase are both in Frankfurt, because every question needs the data
 - **`make deploy-check`** compares every row of both tables with the dump by sha256, lets a stored vector find its own chunk, and tries to write as the app's user, which must fail.
 - **The password has its own line** in `deploy.env`. Inside the address, an `@` in a password would cut it in the wrong place, and a part of it could appear in an error message. The command refuses that.
 - **Rehearsed** with the real 24 reports on a second local database, then with the container on it through the read-only user. Not tested yet: Supabase itself, its pooler and its Postgres version.
+
+### Deploy-ready, not deployed (2027-01-02)
+`Dockerfile`, `.dockerignore`, `render.yaml`, `/readyz`, the visitor address layer, the request log and the `make deploy-*` commands **stay in the repo with their tests, but nothing of them runs in public.** The reason is the free-only decision above, not a technical problem: they were tested locally (steps 2 to 5). They never ran on Render or Supabase. To use them later: a paid Gemini project, then the two accounts, then the notice text of decision 1 = A, then a live build of the page.
+
+### Recorded mode (2027-01-02)
+- **One setting, `NEXT_PUBLIC_LIVE`,** read at build time. `off`: recorded mode. `on` or not set: live mode, as before. Any other value stops the build. A build that forgets both settings also stops, because live mode needs `NEXT_PUBLIC_API_URL`. So a mistake cannot publish a broken live page.
+- **`npm run build:recorded`** sets it. The host only needs this command and no variables.
+- **What the visitor sees:** a message that live questions are off, a link to "Run it locally" in the README, the three recorded examples and "How it works". No form, no privacy notice (nothing is sent), no list of reports (it comes from the backend).
+- **The limits** (50 per day and the others) are on "How it works" only in live mode. They still come from `config.py` through `make page-data`, with the same tests. In recorded mode the page says that live questions are off.
+- **The code that calls the backend is not in the recorded files.** Hiding the form alone left the API client in the download, unused. Now the build swaps the question page for an empty one (`next.config.ts`).
+- **How we know:** the built files are searched for the API paths (they must be in a live build and must not be in a recorded one). A browser test visits both pages, opens every example, waits five simulated minutes and reloads. It fails on any request to another address, and on any reply that is not an existing file of the site. Three deliberate breaks (client left in the build, a ping to `/healthz`, the form shown again) were all caught.
+- **Live mode keeps all its tests.** `npm run e2e`, and so the CI job `frontend-e2e`, tests both builds one after the other.
+- **Trade-off:** a visitor cannot try their own question, which is the strongest part of the app. The demo video (Phase 11) has to show it.
+
+### Phase 10 steps (2027-01-02, replaces the old steps 6 to 14)
+| # | Who | Step |
+|---|---|---|
+| 1-5 | Claude | Done: decisions, request log, `/readyz`, container, database commands |
+| 6 | Claude | Done: recorded mode, and the guide [docs/DEPLOY.md](docs/DEPLOY.md) |
+| 7 | **Owner** | Push, and wait until CI is green |
+| 8 | **Owner** | Create a free Cloudflare account |
+| 9 | **Owner** | Connect the repo and enter the build settings |
+| 10 | Both | Check the live page |
+| 11 | Claude | Put the address into the README and the results into this entry |
+
+**Cloudflare Pages stays the choice.** Its documentation (read on 2027-01-02) now recommends "Workers Builds" for new projects. Pages still works and needs no extra file, package or deploy token for a folder of static files. If Cloudflare ends Pages one day, the same `out/` folder can move.
+
+**No key is needed anywhere in these steps.** Phase 11 is planned in [docs/PHASE11_PLAN.md](docs/PHASE11_PLAN.md).
