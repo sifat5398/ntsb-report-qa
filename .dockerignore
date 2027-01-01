@@ -1,0 +1,9 @@
+# Nothing goes into the image unless it is named here. So no .env, no PDF, no test set.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app
+!data/corpus/manifest.csv
+**/__pycache__
+**/.DS_Store
+**/.env

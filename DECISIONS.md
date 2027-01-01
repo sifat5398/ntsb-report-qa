@@ -1871,3 +1871,10 @@ Render and Supabase are both in Frankfurt, because every question needs the data
 - **The counters are in memory,** so a restart also resets the 50. That leaves the spend cap as the last stop.
 - **The live check must try a spoofed header** and report what happens: 6 blocked questions (no model cost), each with another invented `CF-Connecting-IP`. If the sixth gets a 429, the value from outside is replaced or refused. If not, the gap is real, and we write it down here.
 - **`/healthz` stays without the database;** the host and the page use it. **`/readyz`** answers 200 only when the database has all 24 reports with their vectors, otherwise 503 without details. It costs no model call. It is not in the API schema, because the page does not use it.
+
+### Step 4: the container and the Render settings (2027-01-01)
+- **A Dockerfile, not Render's own Python set-up:** the same image runs on our computer first. One worker, `--no-proxy-headers`, no access log, not as root. The app may write only to `data/cache`, which is lost at a restart.
+- **Only named files enter the image** (`.dockerignore` starts with "ignore everything"): the code, the package list and `manifest.csv`. No `.env`, no PDF, no test set.
+- **`render.yaml`** holds every setting: free plan, Frankfurt, deploy only after green CI, and no restart when only the page or the docs change. Render asks for the three values that are not in the file: the demo's Gemini key, the read-only database address and the address of the page.
+- **Measured on our computer with Render's limits** (512 MB, 0.1 CPU): awake after 26 to 28 seconds, about 60 MB of memory. Render also has to start the container itself, and its CPU is another one, so the real time is unknown until the live check.
+- **Checked in the running container:** the 6th blocked question of one visitor gets a 429 and another visitor does not; only the allowed page gets CORS headers; the log holds no question and no address.

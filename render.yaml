@@ -1,0 +1,33 @@
+# The backend on Render (D-036). Render reads this file: New > Blueprint.
+# No secret is in here. "sync: false" means: Render asks for the value, once.
+services:
+  - type: web
+    name: ntsb-report-qa-api
+    runtime: docker
+    plan: free
+    region: frankfurt # the same place as the database
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz # without the database, see app/api/ready.py
+    autoDeployTrigger: checksPass # only after green CI
+    buildFilter: # a change of the page or the docs does not restart the backend
+      paths:
+        - Dockerfile
+        - .dockerignore
+        - backend/app/**
+        - backend/pyproject.toml
+        - backend/uv.lock
+        - data/corpus/manifest.csv
+    envVars:
+      - key: GEMINI_API_KEY # the key of the demo project, never the one of our evaluation
+        sync: false
+      - key: DATABASE_URL # the read-only user
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS # the address of the page, https, without a slash at the end
+        sync: false
+      - key: ANSWER_MODEL # the model that we measured
+        value: gemini-3.5-flash-lite
+      - key: CLOUDFLARE_CLIENT_IP
+        value: "true"
+      - key: TRUSTED_PROXY
+        value: "false"
