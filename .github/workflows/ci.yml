@@ -102,3 +102,17 @@ jobs:
       - run: cd frontend && npm test
       - run: cd frontend && npm run build
       - run: cd frontend && npm run test:build
+
+  # The built page in a real browser, with the fake backend (D-035, step 7). No key and no
+  # model call: a test fails when the page calls any other address.
+  frontend-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: cd frontend && npm ci --ignore-scripts
+      - run: cd frontend && npx --no playwright install --only-shell chromium
+      - run: cd frontend && npm run e2e

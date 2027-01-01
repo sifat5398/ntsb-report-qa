@@ -26,6 +26,9 @@ ALLOWED = {
     "cd frontend && npm test",
     "cd frontend && npm run build",
     "cd frontend && npm run test:build",
+    # Step 7. The browser comes only from this command. --no: npx may not install a package.
+    "cd frontend && npx --no playwright install --only-shell chromium",
+    "cd frontend && npm run e2e",
 }
 
 
