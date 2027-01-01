@@ -1878,3 +1878,13 @@ Render and Supabase are both in Frankfurt, because every question needs the data
 - **`render.yaml`** holds every setting: free plan, Frankfurt, deploy only after green CI, and no restart when only the page or the docs change. Render asks for the three values that are not in the file: the demo's Gemini key, the read-only database address and the address of the page.
 - **Measured on our computer with Render's limits** (512 MB, 0.1 CPU): awake after 26 to 28 seconds, about 60 MB of memory. Render also has to start the container itself, and its CPU is another one, so the real time is unknown until the live check.
 - **Checked in the running container:** the 6th blocked question of one visitor gets a 429 and another visitor does not; only the allowed page gets CORS headers; the log holds no question and no address.
+
+### Step 5: the live database (2027-01-01)
+- **Copy, not embed again:** `make deploy-dump` writes the 24 reports and 1,150 chunks with their vectors to `data/deploy/` (12 MB, git-ignored); `make deploy-load` puts them into the live database. 0 embedding texts, 0 requests, and the same ids.
+- **Session pooler, port 5432.** The direct address of a free Supabase project works only over IPv6. Port 6543 is refused: our migration lock does not work there.
+- **All or nothing:** the load is one transaction. It asks first, and it refuses a database that already has reports, except with `--replace`, which is also the way back after a mistake.
+- **The app gets its own user, `ntsb_reader`,** which can only read the two tables. Its password is random. The command writes the address into `backend/deploy.env` and never prints it. Postgres gets only a hash, because a server may log such statements.
+- **Supabase's web roles** (`anon`, `authenticated`) lose all rights on our tables, in case its Data API is on by mistake.
+- **`make deploy-check`** compares every row of both tables with the dump by sha256, lets a stored vector find its own chunk, and tries to write as the app's user, which must fail.
+- **The password has its own line** in `deploy.env`. Inside the address, an `@` in a password would cut it in the wrong place, and a part of it could appear in an error message. The command refuses that.
+- **Rehearsed** with the real 24 reports on a second local database, then with the container on it through the read-only user. Not tested yet: Supabase itself, its pooler and its Postgres version.

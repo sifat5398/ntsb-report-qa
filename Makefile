@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked web-setup web-browser web-check web-run
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked deploy-dump deploy-load deploy-check web-setup web-browser web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -72,6 +72,20 @@ page-data-check:
 # Record one blocked dev question through the real app. No model call.
 record-blocked:
 	cd backend && uv run python -m app.api.record_blocked
+
+# The live database (D-036, step 5). They read backend/deploy.env, which is git-ignored.
+#   make deploy-dump                     the 24 reports from the local database to data/deploy/
+#   make deploy-load                     into the live database; asks first. No model call
+#   make deploy-load ARGS=--replace      empty it first: the way back after a mistake
+#   make deploy-check                    compares the live database with the dump
+deploy-dump:
+	cd backend && uv run python -m app.db.deploy dump
+
+deploy-load:
+	cd backend && uv run python -m app.db.deploy load $(ARGS)
+
+deploy-check:
+	cd backend && uv run python -m app.db.deploy check
 
 # Frontend. Needs the Node version of frontend/.nvmrc: cd frontend && nvm use
 web-setup:

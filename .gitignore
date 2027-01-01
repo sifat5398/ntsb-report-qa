@@ -31,3 +31,6 @@ eval/cache/
 
 # Local embedding cache (SQLite). Re-creatable, may be large.
 data/cache/
+
+# The copy of the database for the live demo (make deploy-dump)
+data/deploy/
