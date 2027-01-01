@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked web-setup web-check web-run
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked web-setup web-browser web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -77,9 +77,16 @@ record-blocked:
 web-setup:
 	cd frontend && npm ci --ignore-scripts
 
-# The same checks as the CI job "frontend"
+# The browser for the end-to-end tests, about 210 MB, outside the repo. Needed once for each
+# Playwright version.
+web-browser:
+	cd frontend && npx --no playwright install --only-shell chromium
+
+# The same checks as the CI jobs "frontend" and "frontend-e2e" (needs web-browser once).
+# The normal build comes last, so out/ never keeps the address of the fake backend.
 web-check:
 	cd frontend && npm run lint && npm run typecheck && npm test
+	cd frontend && npm run e2e
 	cd frontend && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build && npm run test:build
 
 # The page on http://localhost:3000 (start the API with `make run` in another terminal)

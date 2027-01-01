@@ -59,7 +59,21 @@ NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build   # writes out/
 npm run test:build                                        # checks the files in out/
 ```
 
-`make web-check` in the repo root runs all of them.
+`make web-check` in the repo root runs all of them, and the tests below.
+
+## End-to-end tests
+
+They use the built page in a real browser (Chromium without a window), with the fake backend. Download the browser once, about 210 MB, outside the repo:
+
+```bash
+npx --no playwright install --only-shell chromium   # or: make web-browser
+npm run e2e                                         # build, check the built files, run the tests
+```
+
+- The tests use their own ports, 3100 and 8101. They never reach the real backend on port 8000.
+- Every test fails when the page calls any address except these two, and the browser cannot find other computers.
+- `npm run e2e` builds `out/` for the fake backend. Build again before you use `out/` for anything else; `make web-check` does that.
+- Waiting times use a fake clock. The 60 seconds of a question are simulated too.
 
 ## The only setting
 
@@ -92,6 +106,7 @@ Only the first three are part of the page. The others run on the developer's com
 | `@testing-library/react` | Shows a component in a test and finds its parts by label and role, like a screen reader |
 | `@testing-library/dom` | Needed by the package above |
 | `@testing-library/user-event` | Types, clicks and presses Tab like a person |
+| `@playwright/test` | Runs the built page in a real browser for the end-to-end tests. It brings only its own 2 packages |
 
 ## Supply chain rules
 

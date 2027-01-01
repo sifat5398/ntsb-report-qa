@@ -14,7 +14,10 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests",
-    "test:build": "vitest run build-check"
+    "test:build": "vitest run build-check",
+    "build:e2e": "NEXT_PUBLIC_API_URL=http://localhost:8101 npm run build",
+    "test:e2e": "playwright test",
+    "e2e": "npm run build:e2e && npm run test:build && npm run test:e2e"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -22,6 +25,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",

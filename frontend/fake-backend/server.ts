@@ -16,9 +16,10 @@ const { values } = parseArgs({
     wake: { type: "string", default: "0" },
     delay: { type: "string", default: "1.5" }, // seconds before an answer, to see "loading"
     port: { type: "string", default: "8001" },
+    page: { type: "string", default: "http://localhost:3000" }, // the only origin it allows
   },
 });
-const PAGE = "http://localhost:3000";
+const PAGE = values.page;
 const awakeAt = Date.now() + Number(values.wake) * 1000;
 
 const server = createServer((request, response) => {

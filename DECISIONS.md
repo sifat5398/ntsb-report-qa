@@ -1812,3 +1812,15 @@ Steps 1 to 7 alone already give a complete public demo.
 - **Left out of the page:** the 4 extra dev questions "header 4" (D-032), the 95% ranges, and the results for T4 to T7.
 - **`trailingSlash`** makes `how-it-works/index.html`, which every static host can serve.
 - **The placeholder of step 5 is gone.** The limit of the demo now links to the examples.
+
+### Step 7: end-to-end tests in a real browser (2027-01-01)
+- **What runs:** the built static page (`out/`) in Chromium without a window, against the fake backend on another origin. 24 tests: every state after a question, waking up, the wait after a 429, the examples without a backend, hostile text, and the keyboard alone.
+- **One new package,** `@playwright/test` 1.66.1, exact version, 15 days old when added, installed with `--ignore-scripts`. It brings only its own two packages (19 MB together). The browser (210 MB, outside the repo) comes from a separate command, `make web-browser`, never from an install hook. `npm audit` on 2027-01-01: 0 findings.
+- **Own ports, 3100 and 8101.** The page is built a second time for the address of the fake backend, so a test can never reach a real backend on port 8000. The server of the tests refuses a build with another address. `make web-check` makes the normal build last.
+- **Guard in every test:** it fails on any request or WebSocket to another address than these two, on an error in the page and on a dialog. Such a request is also stopped, and the browser cannot find other computers. One test makes such requests on purpose and checks that the guard sees them.
+- **No loop:** after each refusal and error, 5 minutes pass on a fake clock, and the page may not call the backend by itself. The clock moves in steps with short real pauses. In one jump the test missed a page that never stops calling; a deliberate break showed this.
+- **Simulated:** all long waits. The 60 seconds of a question use `AbortSignal.timeout`, which the fake clock does not control, so that test replaces it with a normal timer. The wake-up of 3 seconds is real.
+- **No retry of a failed test:** a test that fails only sometimes must be seen.
+- **CI:** one new job, `frontend-e2e`; the other jobs are unchanged. Two commands were added to the allow-list. It has not run on GitHub yet.
+- **No automatic accessibility check** (axe): it would be a second package. Step 10 checks by hand.
+- **Not covered here:** other browsers than Chromium, a 500 and an unreadable reply (component tests only), the real backend.
