@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     # Only when the app is reachable ONLY through one proxy that appends the client's
     # address to X-Forwarded-For (Phase 10). Otherwise clients could fake their address.
     trusted_proxy: bool = False
+    # Only behind Cloudflare, like on Render: take the address from CF-Connecting-IP
+    # (app/api/visitor.py, D-036). Anywhere else a client can send that header itself.
+    cloudflare_client_ip: bool = False
 
     # Web pages that may read the API from a browser (D-035), separated by commas.
     cors_allowed_origins: Annotated[tuple[str, ...], NoDecode] = ("http://localhost:3000",)
