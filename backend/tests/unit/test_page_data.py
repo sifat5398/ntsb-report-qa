@@ -31,11 +31,12 @@ def test_the_page_data_is_what_the_saved_files_say() -> None:
     assert {key: SAVED[key] for key in made} == made, "run `make page-data`"
 
 
-@pytest.mark.parametrize("n", [0, 1, 2, 3])
+@pytest.mark.parametrize("n", [0, 1])
 def test_a_quote_that_is_not_in_its_chunk_stops_the_script(n: int) -> None:
     answers = _answers()
     record = next(r for r in answers["records"] if r["id"] == ANSWER_ID)
-    assert len(record["citations"]) == 4
+    # The example has one quote. With a second one, the test shows that every quote is checked.
+    record["citations"] = [dict(record["citations"][0]), dict(record["citations"][0])]
     quote = record["citations"][n]["quote"]
     record["citations"][n]["quote"] = quote[:-1] + "#"  # one character
     assert record["citations"][n]["quote"] != quote

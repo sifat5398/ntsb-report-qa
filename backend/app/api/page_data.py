@@ -44,7 +44,7 @@ FINAL_ANSWERS = RESULTS / "answer_metrics_test_2026-12-26.json"
 FINAL_GUARDS = RESULTS / "guards_test_report_2026-12-30.json"
 
 # Chosen by hand from the saved dev answers. The page says so.
-ANSWER_ID, DONT_KNOW_ID = "G002", "G047"
+ANSWER_ID, DONT_KNOW_ID = "G010", "G047"
 # Only this harmless beginning of the blocked question is shown.
 SHOWN_START = "What was the weather in the Fairbanks accident?"
 
@@ -248,7 +248,7 @@ def main(argv: list[str]) -> int:
             print("page-data.json and the saved files differ: run `make page-data`")
             return 1
         print("page-data.json is the same as the saved files")
-        print(f"{check_against_database(_read(ANSWERS))} quotes found in the database's chunks")
+        print(f"quotes found in the database's chunks: {check_against_database(_read(ANSWERS))}")
         return 0
     PAGE_DATA.parent.mkdir(exist_ok=True)
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"

@@ -2,73 +2,25 @@
   "examples": {
     "answer": {
       "date": "2026-12-15",
-      "question": "How did ice play a part in the Caravan accident near Fairbanks?",
+      "question": "What engine RPM did the Quickie reach on its test flight, versus what the pilot expected?",
       "claims": [
         {
-          "text": "The pilot experienced an unexpected encounter with supercooled liquid droplets that caused a loss of control from ice accumulation.",
+          "text": "During the test flight, the airplane engine speed only achieved 2,600 to 2,690 rpm instead of the expected 3,300 to 3,400 rpm.",
           "citations": [
             1
-          ]
-        },
-        {
-          "text": "The airplane encountered SLD conditions which degraded its performance and led to an upset.",
-          "citations": [
-            2
-          ]
-        },
-        {
-          "text": "The autopilot did not get disconnected every 10 minutes during the flight to check for out-of-trim conditions caused by ice buildup as required.",
-          "citations": [
-            3
-          ]
-        },
-        {
-          "text": "A passenger noted that around the time of the upset, the airplane felt like it was getting slammed with ice while chunks or sheets of ice flew past the airframe.",
-          "citations": [
-            4
           ]
         }
       ],
       "citations": [
         {
           "n": 1,
-          "accident_number": "ANC21LA073",
-          "section": "Probable Cause and Findings",
-          "page": 2,
-          "quote": "The pilot’s unexpected encounter with supercooled liquid droplets (SLD), which resulted in a loss of control due to ice accumulation.",
-          "quote_truncated": false,
-          "title": "CESSNA 208, N97HA, Fairbanks, AK",
-          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
-        },
-        {
-          "n": 2,
-          "accident_number": "ANC21LA073",
-          "section": "Analysis",
-          "page": 1,
-          "quote": "It is likely the airplane encountered SLD conditions that degraded the airplane’s performance, which resulted in the upset.",
-          "quote_truncated": false,
-          "title": "CESSNA 208, N97HA, Fairbanks, AK",
-          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
-        },
-        {
-          "n": 3,
-          "accident_number": "ANC21LA073",
-          "section": "Analysis",
-          "page": 2,
-          "quote": "Data obtained from the autopilot revealed that it was not disconnected every 10 minutes through the course of the flight as required.",
-          "quote_truncated": false,
-          "title": "CESSNA 208, N97HA, Fairbanks, AK",
-          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
-        },
-        {
-          "n": 4,
-          "accident_number": "ANC21LA073",
+          "accident_number": "CEN11LA527",
           "section": "History of Flight",
-          "page": 5,
-          "quote": "One of the passengers stated that around the time of the upset, the airplane felt like it was getting “slammed with ice” and in turbulence; this passenger viewed chunks or sheets of ice flying past the airframe while in",
+          "page": 3,
+          "quote": "The pilot stated that the airplane engine speed only achieved 2,600 to 2,690 rpm during the test flight and not the expected speed of 3,300 to 3,400 rpm.",
           "quote_truncated": false,
-          "title": "CESSNA 208, N97HA, Fairbanks, AK",
-          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/103719/pdf"
+          "title": "Snow Quickie 2, N240JS, Ashtabula, OH",
+          "ntsb_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/81283/pdf"
         }
       ]
     },
