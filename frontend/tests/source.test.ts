@@ -37,11 +37,11 @@ test("the hydration warning is off for <body> only", () => {
   expect(read("src/app/layout.tsx").match(/suppressHydrationWarning/g)?.length).toBe(1);
 });
 
-test("the only setting is NEXT_PUBLIC_API_URL", () => {
+test("the only settings are NEXT_PUBLIC_API_URL and NEXT_PUBLIC_LIVE", () => {
   const src = files("src").concat("next.config.ts").map(read).join("\n");
   const names = [...src.matchAll(/process\.env(\S{0,40})/g)].map((m) => m[1]);
   expect(names.length).toBeGreaterThan(0);
-  for (const name of names) expect(name).toMatch(/^\.NEXT_PUBLIC_API_URL\b/);
+  for (const name of names) expect(name).toMatch(/^\.NEXT_PUBLIC_(API_URL|LIVE)\b/);
 });
 
 test("the browser calls the API directly: no server code and no proxy", () => {

@@ -60,6 +60,8 @@ test("sorting, attacks and limits show the saved numbers", () => {
   expect(text()).toContain(`stopped ${g.stopped} of ${g.aimed} attacks`);
   expect(text()).toContain(`stopped ${dev.guards_stopped} of ${dev.guards_aimed}. That result was too optimistic`);
   expect(text()).toContain(`${app.per_minute} questions per minute and ${app.per_day} per day`);
+  expect(text()).toContain(`All visitors together can ask ${app.per_day_total} per day`);
+  expect(text()).not.toContain("Live questions are off");
 });
 
 test.each([

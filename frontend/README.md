@@ -67,17 +67,28 @@ They use the built page in a real browser (Chromium without a window), with the 
 
 ```bash
 npx --no playwright install --only-shell chromium   # or: make web-browser
-npm run e2e                                         # build, check the built files, run the tests
+npm run e2e                                         # both modes: build, check the built files, run the tests
 ```
 
 - The tests use their own ports, 3100 and 8101. They never reach the real backend on port 8000.
 - Every test fails when the page calls any address except these two, and the browser cannot find other computers.
-- `npm run e2e` builds `out/` for the fake backend. Build again before you use `out/` for anything else; `make web-check` does that.
+- `npm run e2e:live` and `npm run e2e:recorded` run one mode. In recorded mode there is no fake backend, and every request must be for an existing file of the site.
+- `npm run e2e` leaves a test build in `out/`. Build again before you use `out/` for anything else; `make web-check` does that.
 - Waiting times use a fake clock. The 60 seconds of a question are simulated too.
 
-## The only setting
+## The two settings
 
-`NEXT_PUBLIC_API_URL` is the address of the API. It is not a secret: every visitor can see it. `npm run dev` takes it from `.env.development`. A build stops when it is missing or not valid.
+Neither is a secret: every visitor can see them. Both are read during the build.
+
+- `NEXT_PUBLIC_API_URL` is the address of the API. `npm run dev` takes it from `.env.development`. A live build stops when it is missing or not valid.
+- `NEXT_PUBLIC_LIVE=off` makes the public demo: **recorded mode**, with examples only. The page has no question form, calls no backend, and the code for it is not in the files. Not set means live.
+
+```bash
+npm run build:recorded                 # what the public host runs
+NEXT_PUBLIC_LIVE=off npm run dev       # look at it on http://localhost:3000
+```
+
+How to put it online: [docs/DEPLOY.md](../docs/DEPLOY.md).
 
 ## API types
 

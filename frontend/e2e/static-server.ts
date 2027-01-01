@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 
+import { isLive } from "../src/config.ts";
 import { API, PAGE } from "./addresses.ts";
 
 const TYPES: Record<string, string> = {
@@ -18,8 +19,8 @@ const files = new Map(
     .filter((path) => statSync(join("out", path)).isFile())
     .map((path) => [`/${path}`, readFileSync(join("out", path))]),
 );
-// A build with another address could call the real backend.
-if (![...files].some(([path, file]) => path.endsWith(".js") && file.includes(API))) {
+// A live build with another address could call the real backend.
+if (isLive() && ![...files].some(([path, file]) => path.endsWith(".js") && file.includes(API))) {
   throw new Error(`out/ is not built for the tests (${API}). Run: npm run build:e2e`);
 }
 

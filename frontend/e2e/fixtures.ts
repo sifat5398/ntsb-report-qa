@@ -35,13 +35,18 @@ export class FakeBackend {
 /** Everything the browser asked for, and everything that went wrong in the page. */
 export class Traffic {
   requests: string[] = [];
-  foreign: string[] = []; // to any address but our page and the fake backend
+  foreign: string[] = []; // to any address but our page and, in live mode, the fake backend
   errors: string[] = [];
+  private known: string[];
+
+  constructor(known: string[]) {
+    this.known = known;
+  }
 
   add(method: string, address: string) {
     const url = new URL(address);
     if (url.protocol === "data:" || url.protocol === "blob:") return; // inside the browser
-    const known = url.origin === PAGE || url.origin === API;
+    const known = this.known.includes(url.origin);
     (known ? this.requests : this.foreign).push(`${method} ${known ? url.pathname : address}`);
   }
 
@@ -54,9 +59,11 @@ export class Traffic {
   }
 }
 
-type Fixtures = { backend: FakeBackend; traffic: Traffic };
+type Fixtures = { allowed: string[]; backend: FakeBackend; traffic: Traffic };
 
 export const test = base.extend<Fixtures>({
+  allowed: [[PAGE, API], { option: true }],
+
   // Off until a test starts it.
   backend: async ({}, provide) => {
     const backend = new FakeBackend();
@@ -66,8 +73,8 @@ export const test = base.extend<Fixtures>({
 
   // For every test, also those that do not name it.
   traffic: [
-    async ({ context }, provide) => {
-      const traffic = new Traffic();
+    async ({ context, allowed }, provide) => {
+      const traffic = new Traffic(allowed);
       context.on("request", (request) => traffic.add(request.method(), request.url()));
       context.on("weberror", (error) => traffic.errors.push(String(error.error())));
       context.on("dialog", (dialog) => {
@@ -79,7 +86,7 @@ export const test = base.extend<Fixtures>({
       );
       // Never let such a request out, even though the test fails anyway.
       await context.route(
-        (url) => url.origin !== PAGE && url.origin !== API,
+        (url) => !allowed.includes(url.origin),
         (route) => route.abort(),
       );
       await provide(traffic);

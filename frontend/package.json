@@ -16,8 +16,11 @@
     "test": "vitest run tests",
     "test:build": "vitest run build-check",
     "build:e2e": "NEXT_PUBLIC_API_URL=http://localhost:8101 npm run build",
+    "build:recorded": "NEXT_PUBLIC_LIVE=off npm run build",
     "test:e2e": "playwright test",
-    "e2e": "npm run build:e2e && npm run test:build && npm run test:e2e"
+    "e2e:live": "npm run build:e2e && npm run test:build && npm run test:e2e",
+    "e2e:recorded": "npm run build:recorded && NEXT_PUBLIC_LIVE=off npm run test:build && NEXT_PUBLIC_LIVE=off npm run test:e2e",
+    "e2e": "npm run e2e:live && npm run e2e:recorded"
   },
   "dependencies": {
     "next": "16.5.3",

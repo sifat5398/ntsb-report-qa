@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { isLive } from "../config";
 import { answerMessage, refusalMessage, type Message } from "../messages";
 import { examples, longDate } from "../page-data";
 import { Answer } from "./answer";
@@ -13,8 +14,8 @@ export function Examples() {
         Recorded examples
       </h2>
       <p className="mt-2 text-slate-700">
-        Real replies of the app from our own tests, chosen by hand. They are recorded, not live, so
-        they also work when the backend sleeps or a question limit is reached.
+        Real replies of the app from our own tests, chosen by hand. They are recorded, not live
+        {isLive() && ", so they also work when the backend sleeps or a question limit is reached"}.
       </p>
       <Example
         date={answer.date}

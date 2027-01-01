@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { isLive } from "../../config";
 import { app, dev, final, longDate } from "../../page-data";
 
 export const metadata: Metadata = {
@@ -168,11 +169,18 @@ export default function HowItWorks() {
       <Section title="Limits of this demo">
         <List>
           <li>The app knows only these {app.reports} reports. It reads their text, not the photos.</li>
-          <li>
-            A question can have {app.question_chars} characters. Each visitor can ask{" "}
-            {app.per_minute} questions per minute and {app.per_day} per day. All visitors together
-            can ask {app.per_day_total} per day.
-          </li>
+          {isLive() ? (
+            <li>
+              A question can have {app.question_chars} characters. Each visitor can ask{" "}
+              {app.per_minute} questions per minute and {app.per_day} per day. All visitors together
+              can ask {app.per_day_total} per day.
+            </li>
+          ) : (
+            <li>
+              Live questions are off in this public demo. It shows recorded examples only, and it
+              has no backend.
+            </li>
+          )}
           <li>This is a demo. Do not use it for safety decisions; read the NTSB report.</li>
         </List>
         <p>

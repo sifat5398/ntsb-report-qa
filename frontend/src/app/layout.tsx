@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { isLive } from "../config";
 import { app } from "../page-data";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-white text-slate-900 antialiased" suppressHydrationWarning>
         <nav aria-label="Pages" className="mx-auto flex max-w-3xl gap-6 px-4 pt-6">
           <Link href="/" className="text-blue-700 underline">
-            Ask a question
+            {isLive() ? "Ask a question" : "Examples"}
           </Link>
           <Link href="/how-it-works" className="text-blue-700 underline">
             How it works

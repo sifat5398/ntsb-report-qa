@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 import { DOCUMENTS, HOSTILE, MARKER, reply, SCENARIOS } from "../fake-backend/replies";
+import { isLive } from "../src/config";
 import { examples } from "../src/page-data";
 
 // The same shapes as the backend's log filter, and the ones of services we may use later.
@@ -31,8 +32,17 @@ test("the search finds key shapes", () => {
 
 test("the build is a static page with our code in it", () => {
   expect(text("out/index.html")).toContain("NTSB Report Q&amp;A");
-  const scripts = files.filter((path) => path.endsWith(".js")).map(text);
-  expect(scripts.some((script) => script.includes("/v1/documents"))).toBe(true);
+});
+
+// The same variable as in the build. The live check shows that these words can be found.
+test("the code that calls the backend is in a live build, and not in a recorded one", () => {
+  const BACKEND = ["/v1/ask", "/v1/documents", "/healthz", "is sent to Google", "Your question about"];
+  const found = BACKEND.filter((word) => files.some((path) => text(path).includes(word)));
+  expect(found).toEqual(isLive() ? BACKEND : []);
+  const off = "Live questions are off in this public demo";
+  for (const page of ["out/index.html", "out/how-it-works/index.html"]) {
+    expect(text(page).includes(off)).toBe(!isLive());
+  }
 });
 
 test("both pages are complete without JavaScript and without the backend", () => {
