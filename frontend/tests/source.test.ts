@@ -52,6 +52,18 @@ test("the browser calls the API directly: no server code and no proxy", () => {
   expect(files("src").filter((path) => server.test(path) || /["']use server["']/.test(read(path)))).toEqual([]);
 });
 
+test("Cloudflare gets the files in out/ and nothing else", () => {
+  // Every key, exactly: a script, a binding, a variable or a route would need a new look.
+  const config = JSON.parse(read("wrangler.jsonc").replace(/(^|\s)\/\/.*$/gm, "")) as object;
+  expect(config).toEqual({
+    name: "ntsb-report-qa",
+    compatibility_date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as string,
+    workers_dev: true,
+    preview_urls: false,
+    assets: { directory: "./out", not_found_handling: "404-page", html_handling: "auto-trailing-slash" },
+  });
+});
+
 test("the page never uses the fake backend", () => {
   const users = files("src").concat("next.config.ts");
   expect(users.filter((path) => /fake/i.test(read(path)))).toEqual([]);

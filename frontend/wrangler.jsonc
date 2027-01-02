@@ -1,0 +1,18 @@
+// The public demo on Cloudflare (D-036): only the files in out/, no Worker script, no bindings,
+// no variables and no secrets. Guide: docs/DEPLOY.md.
+// Keys: https://developers.cloudflare.com/workers/wrangler/configuration/#assets
+{
+  "name": "ntsb-report-qa", // must be the name of the Worker in the dashboard
+  "compatibility_date": "2026-12-17", // required, but without a script it changes nothing
+  "workers_dev": true, // the free address that ends in .workers.dev
+  "preview_urls": false, // no extra public address for every version
+  "assets": {
+    "directory": "./out",
+    // Unknown addresses get out/404.html with status 404. The default is an empty reply.
+    // https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/
+    "not_found_handling": "404-page",
+    // how-it-works/index.html is /how-it-works/, like "trailingSlash" in next.config.ts.
+    // https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/
+    "html_handling": "auto-trailing-slash"
+  }
+}
