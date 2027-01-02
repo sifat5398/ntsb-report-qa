@@ -2,6 +2,7 @@
 
     load [FILE]   download the archive (or take FILE), check it, fill an EMPTY local database
     pack          owner only: data/deploy/ (make deploy-dump) -> one archive for a GitHub Release
+    check         owner only: is that archive there, and is it the one that the repo names?
 
 The repo names the archive and its sha256 in data/corpus/dataset.json. Any other file is
 refused before it is unpacked. Use the make targets. No model call.
@@ -85,6 +86,15 @@ def pack(folder: Path, dataset: Path) -> Path:
     facts = {"url": URL, "sha256": sha256(content), "bytes": len(content), "rows": meta["rows"]}
     dataset.write_text(json.dumps(facts, indent=2) + "\n", encoding="utf-8")
     return target
+
+
+def packed(folder: Path, facts: dict[str, Any]) -> Path:
+    """Before an upload: the archive, if it is there and right."""
+    path = folder / NAME
+    if not path.is_file():
+        raise DeployError(f"{path} is missing. Run: make reports-pack")
+    checked(path.read_bytes(), facts)
+    return path
 
 
 # ---------------------------------------------------------------- get
@@ -171,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="reports")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("pack")
+    commands.add_parser("check")
     commands.add_parser("load").add_argument("file", nargs="?", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -180,6 +191,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{target}\n{facts['bytes']} bytes, sha256 {facts['sha256']}")
             return 0
         facts = json.loads(DATASET.read_text(encoding="utf-8"))
+        if args.command == "check":
+            print(f"OK: upload this file: {packed(DUMP_DIR, facts)}")
+            return 0
         if args.file is not None:
             if not args.file.is_file():
                 raise DeployError(f"There is no file {args.file}")

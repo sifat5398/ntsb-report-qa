@@ -40,6 +40,16 @@ def test_any_other_file_is_refused_and_not_kept(tmp_path: Path, wrong: bytes) ->
     assert list(tmp_path.iterdir()) == []
 
 
+def test_the_check_before_an_upload(tmp_path: Path) -> None:
+    with pytest.raises(DeployError, match="is missing. Run: make reports-pack"):
+        reports.packed(tmp_path, FACTS)
+    (tmp_path / reports.NAME).write_bytes(CONTENT[:-1])
+    with pytest.raises(DeployError, match="sha256"):
+        reports.packed(tmp_path, FACTS)
+    (tmp_path / reports.NAME).write_bytes(CONTENT)
+    assert reports.packed(tmp_path, FACTS) == tmp_path / reports.NAME
+
+
 def test_a_missing_release_is_a_clear_message(tmp_path: Path) -> None:
     with pytest.raises(DeployError, match="HTTP 404"):
         reports.get(FACTS, tmp_path, client(b"", 404))

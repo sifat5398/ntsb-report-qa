@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked load-reports reports-pack deploy-dump deploy-load deploy-check web-setup web-browser web-check web-run
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked load-reports reports-pack reports-check deploy-dump deploy-load deploy-check web-setup web-browser web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -63,6 +63,12 @@ load-reports:
 # Owner only: make that file from data/deploy/ (run make deploy-dump first)
 reports-pack:
 	cd backend && uv run python -m app.db.reports pack
+
+# Owner only: before an upload. Stops when the file is missing or wrong, or when packing
+# changed the committed sha256 (then it would be a new version, not this release).
+reports-check:
+	@git diff --quiet HEAD -- data/corpus/dataset.json || { echo "Stopped: data/corpus/dataset.json has changes that are not committed. See docs/RELEASE.md, step 2."; exit 1; }
+	cd backend && uv run python -m app.db.reports check
 
 db-down:
 	docker compose down
