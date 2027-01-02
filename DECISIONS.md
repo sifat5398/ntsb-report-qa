@@ -1958,7 +1958,9 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 
 **Small changes for the guide:** `make db-up` now waits until Postgres answers, and `.env.example` names the answer model that we measured, so the key is the only thing to fill in.
 
-**A new version of the file:** `make deploy-dump`, `make reports-pack`, a new name and release (`v2`). Never replace the file of an old release: old clones would refuse it.
+**Published:** [Reports data v1](https://github.com/sifat5398/ntsb-report-qa/releases/tag/reports-v1), tag `reports-v1`, commit `002a082`. `make reports-check` stops before an upload when the file is missing, is another one, or when `dataset.json` has uncommitted changes. Steps: [docs/RELEASE.md](docs/RELEASE.md).
+
+**A new version of the file:** `make deploy-dump`, a new name (`v2`) in `backend/app/db/reports.py`, `make reports-pack`, a commit, and a new release. Never replace the file of an old release: old clones would refuse it.
 
 **Tested on 2027-01-02** in a fresh clone in a temporary folder, with its own Docker project, an empty volume and no key. Port 5433 instead of 5432, because the owner's database was running; nothing else was different from the guide.
 
@@ -1966,7 +1968,7 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 |---|---|
 | `make setup`, `backend/.env` | Works, and Git does not see the file |
 | `make db-up` on an empty volume | Works, and waits until Postgres is ready |
-| `make load-reports` from GitHub | **Not yet: HTTP 404, because the release is not published** |
+| `make load-reports` from GitHub | First HTTP 404, because the release was not published. **After the owner published it on the same day: works**, into a separate empty database |
 | The same download from a local web server, and from a file | Works: 24 reports, 1,150 chunks |
 | `make run`, `/readyz` | Works: 24 reports |
 | `make web-setup`, `make web-run` | Works: the page lists 24 reports |
