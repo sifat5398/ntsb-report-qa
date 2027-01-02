@@ -1837,7 +1837,7 @@ Plan approved by the owner. Steps 1 to 5 are in the repo only: no account, no pa
 |---|---|---|
 | 1 | Gemini for the public demo | **B (2027-01-02): the public page shows only the recorded examples.** Not chosen: A, a paid project with $5 prepaid |
 | 2 | Backend host | Render Free, Frankfurt. Deploy-ready, not deployed |
-| 3 | Frontend host | Cloudflare Pages |
+| 3 | Frontend host | Cloudflare. First Pages, since 2027-01-02 a Worker with static files only |
 | 4 | Question text in logs | Never |
 | 5 | Questions per day for everybody | 50 (was 200) |
 | 6 | Keep the database awake | A GitHub job calls `/readyz` twice a day. Not built: there is no live database to keep awake |
@@ -1909,12 +1909,20 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 |---|---|---|
 | 1-5 | Claude | Done: decisions, request log, `/readyz`, container, database commands |
 | 6 | Claude | Done: recorded mode, and the guide [docs/DEPLOY.md](docs/DEPLOY.md) |
-| 7 | **Owner** | Push, and wait until CI is green |
-| 8 | **Owner** | Create a free Cloudflare account |
-| 9 | **Owner** | Connect the repo and enter the build settings |
+| 7 | **Owner** | Done: Cloudflare account, and the repo connected. The first build failed (see the next part) |
+| 8 | **Owner** | Enter the build settings of [docs/DEPLOY.md](docs/DEPLOY.md), part 2 |
+| 9 | **Owner** | Push, and wait until the build and CI are green |
 | 10 | Both | Check the live page |
 | 11 | Claude | Put the address into the README and the results into this entry |
 
-**Cloudflare Pages stays the choice.** Its documentation (read on 2027-01-02) now recommends "Workers Builds" for new projects. Pages still works and needs no extra file, package or deploy token for a folder of static files. If Cloudflare ends Pages one day, the same `out/` folder can move.
-
 **No key is needed anywhere in these steps.** Phase 11 is planned in [docs/PHASE11_PLAN.md](docs/PHASE11_PLAN.md).
+
+### Cloudflare Workers instead of Pages (2027-01-02)
+- **What happened:** the dashboard created a Workers project, not a Pages project. The build failed with "Could not detect a directory containing static files": no build command, the root directory was `/`, and the repo had no Wrangler file.
+- **Decision: stay with Workers.** Cloudflare recommends it for new projects, and static files are free there too. The cost is one small file, `frontend/wrangler.jsonc`.
+- **Static files only:** no script, no binding, no variable, no secret. A test compares the whole file, so none of these can be added unnoticed. `preview_urls` is off, so old versions get no public address.
+- **404:** `not_found_handling: "404-page"` sends our `404.html` with status 404. The default is an empty reply.
+- **`compatibility_date` is 2026-12-17,** the date of the runtime inside Wrangler 4.177.0. It chooses the behaviour of Worker scripts, and we have none.
+- **Wrangler is pinned in the deploy command** (`npx wrangler@4.177.0 deploy`), not in `package.json`: the page and CI do not need it. Trade-off: the packages that Wrangler itself needs are not in our lockfile.
+- **Node:** Cloudflare reads `.nvmrc`, and `NODE_VERSION` is the other way. Its default today is 24.22.1. With any version but 24.4.1 the install stops with `EBADENGINE`, because `.npmrc` has `engine-strict=true`. So a wrong version is an error, not a surprise.
+- **Tested without an account, in a clean copy:** `npm ci --ignore-scripts` (also with npm 10.9.2, Cloudflare's default), the recorded build, and `deploy --dry-run`. Then Cloudflare's local runtime (`wrangler dev`) served the page: every file came back unchanged, `/how-it-works` led to `/how-it-works/`, unknown addresses got our 404 page, and the browser tests of the recorded mode passed. **Not tested: the real build on Cloudflare.**

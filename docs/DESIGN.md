@@ -126,7 +126,7 @@ Limits below come from the sources listed in section 15. Free tiers change often
 | Judge LLM | A **different** provider/model than the answer LLM | Avoids a model grading itself | One more key to manage |
 | Reranker | Decided in Phase 4 (small cross-encoder vs LLM rerank) | Reranking often helps recall at the top | A local model needs RAM and CPU; free hosts are weak |
 | Backend host | None in public. Render free web service is prepared, not deployed (D-036) | The free Gemini key may not serve a public page in the UK, the EEA and Switzerland | Sleeps after inactivity (cold start of tens of seconds); 512 MB RAM, 0.1 vCPU |
-| Frontend host | Cloudflare Pages, static files with recorded examples (D-036) | Free, no backend needed | Visitors cannot ask their own question |
+| Frontend host | Cloudflare Worker with static files only, recorded examples (D-036) | Free, no backend needed | Visitors cannot ask their own question |
 | CI | GitHub Actions | Free for public repos | Eval smoke test must be tiny and use no paid calls |
 
 ### Free-tier facts that shape the design
