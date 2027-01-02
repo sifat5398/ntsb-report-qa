@@ -128,7 +128,7 @@ def export(conn: Conn, table: str, columns: list[str]) -> bytes:
         return b"".join(bytes(part) for part in copy)
 
 
-def _sha(data: bytes) -> str:
+def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
@@ -150,7 +150,7 @@ def dump(source: str, folder: Path) -> dict[str, Any]:
         "made": datetime.now(UTC).isoformat(timespec="seconds"),
         "columns": columns,
         "rows": {t: data[t].count(b"\n") for t in TABLES},  # COPY writes a line break as \n
-        "sha256": {t: _sha(data[t]) for t in TABLES},
+        "sha256": {t: sha256(data[t]) for t in TABLES},
     }
     (folder / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta
@@ -162,9 +162,27 @@ def read_dump(folder: Path) -> tuple[dict[str, Any], dict[str, bytes]]:
         data = {t: (folder / f"{t}.copy").read_bytes() for t in TABLES}
     except FileNotFoundError:
         raise DeployError("There is no dump yet. Run: make deploy-dump") from None
-    if {t: _sha(rows) for t, rows in data.items()} != meta["sha256"]:
+    if {t: sha256(rows) for t, rows in data.items()} != meta["sha256"]:
         raise DeployError("The dump was changed or is not complete. Run: make deploy-dump")
     return meta, data
+
+
+def insert(conn: Conn, meta: dict[str, Any], data: dict[str, bytes]) -> None:
+    for table in TABLES:
+        query = sql.SQL("COPY {} ({}) FROM STDIN").format(
+            sql.Identifier(table), _list(meta["columns"][table])
+        )
+        with conn.cursor() as cur, cur.copy(query) as copy:
+            copy.write(data[table])
+
+
+def different_table(conn: Conn, meta: dict[str, Any]) -> str | None:
+    """The first table that is not the same as in the dump."""
+    conn.execute("SET TimeZone = 'UTC'")
+    for table in TABLES:
+        if sha256(export(conn, table, meta["columns"][table])) != meta["sha256"][table]:
+            return table
+    return None
 
 
 def load(admin: str, folder: Path, *, replace: bool) -> None:
@@ -180,12 +198,7 @@ def load(admin: str, folder: Path, *, replace: bool) -> None:
                     " make deploy-load ARGS=--replace"
                 )
             conn.execute("TRUNCATE chunks, documents")
-        for table in TABLES:
-            query = sql.SQL("COPY {} ({}) FROM STDIN").format(
-                sql.Identifier(table), _list(meta["columns"][table])
-            )
-            with conn.cursor() as cur, cur.copy(query) as copy:
-                copy.write(data[table])
+        insert(conn, meta, data)
         _close_the_web_api(conn)
     with psycopg.connect(admin, autocommit=True) as conn:
         conn.execute("ANALYZE documents, chunks")
@@ -239,15 +252,13 @@ def check(admin: str, reader: str, folder: Path) -> list[str]:
     """What was checked. Raises at the first difference."""
     meta, _ = read_dump(folder)
     with psycopg.connect(admin) as conn:
-        conn.execute("SET TimeZone = 'UTC'")
-        for table in TABLES:
-            if _sha(export(conn, table, meta["columns"][table])) != meta["sha256"][table]:
-                raise DeployError(f"The table {table} is not the same as in the dump.")
+        if table := different_table(conn, meta):
+            raise DeployError(f"The table {table} is not the same as in the dump.")
     found = complete_reports(reader)
     if found != len(REPORTS):
         raise DeployError(f"Only {found} of {len(REPORTS)} reports are complete.")
     with psycopg.connect(reader, autocommit=True) as conn:
-        _check_search(conn)
+        check_search(conn)
         _check_read_only(conn)
     return [
         f"{meta['rows']['documents']} reports and {meta['rows']['chunks']} chunks,"
@@ -257,7 +268,7 @@ def check(admin: str, reader: str, folder: Path) -> list[str]:
     ]
 
 
-def _check_search(conn: Conn) -> None:
+def check_search(conn: Conn) -> None:
     """A stored vector must find its own chunk: no model is needed for this."""
     row = conn.execute(
         "SELECT embedding::text, embedding_model, count(*) OVER () FROM chunks"

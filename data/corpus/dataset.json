@@ -1,0 +1,9 @@
+{
+  "url": "https://github.com/sifat5398/ntsb-report-qa/releases/download/reports-v1/ntsb-reports-v1.tar.xz",
+  "sha256": "0c67216d849e1a143001d8fbed4547d2e5d62664f49ecd8a7c6bd19d0fed15ff",
+  "bytes": 2934800,
+  "rows": {
+    "documents": 24,
+    "chunks": 1150
+  }
+}

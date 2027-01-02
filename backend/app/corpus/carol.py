@@ -154,7 +154,10 @@ def load_exports(folder: Path, expected: dict[str, str] = EXPORTS) -> Pool:
     for name, sha in expected.items():
         path = folder / name
         if not path.is_file():
-            raise ExportError(f"{path} is missing. Put the CAROL export there (see D-026).")
+            raise ExportError(
+                f"{path} is missing. This command only chose the reports, and you"
+                " do not need it to run the app: use `make load-reports` (D-037)."
+            )
         actual = file_sha256(path)
         if actual != sha:
             raise ExportError(

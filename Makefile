@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked deploy-dump deploy-load deploy-check web-setup web-browser web-check web-run
+.PHONY: setup lint format test test-int test-corpus test-held-out eval-smoke run db-up db-down migrate ingest api-types page-data page-data-check record-blocked load-reports reports-pack deploy-dump deploy-load deploy-check web-setup web-browser web-check web-run
 
 # Install backend dependencies (needs: uv)
 setup:
@@ -52,7 +52,17 @@ ingest:
 	cd backend && uv run python -m app.ingestion.cli $(ARGS)
 
 db-up:
-	docker compose up -d db
+	docker compose up -d --wait db
+
+# Fill the empty local database with the 24 reports and their vectors (D-037). Downloads one
+# file of about 3 MB from our GitHub Release and checks its sha256. No key, no model call.
+#   make load-reports ARGS=/path/to/ntsb-reports-v1.tar.xz     use a file you already have
+load-reports:
+	cd backend && uv run python -m app.db.reports load $(ARGS)
+
+# Owner only: make that file from data/deploy/ (run make deploy-dump first)
+reports-pack:
+	cd backend && uv run python -m app.db.reports pack
 
 db-down:
 	docker compose down
