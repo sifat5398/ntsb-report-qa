@@ -1,5 +1,7 @@
 # Put the public demo online (free)
 
+**Live since 2027-01-02:** <https://ntsb-report-qa.lumorafluxstudio.workers.dev>
+
 The public demo is a folder of static files: no backend, no database, no key. You do every step here yourself, in the browser. It needs no payment. **If a page asks for an API key or a card, stop: you are in the wrong place.**
 
 The button names come from Cloudflare's documentation, read on 2027-01-02. They may look a little different.

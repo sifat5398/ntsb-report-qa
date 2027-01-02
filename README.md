@@ -2,26 +2,89 @@
 
 Ask questions about NTSB aviation accident reports. Every answer cites the exact source passage, and the app says "I don't know" when the documents do not contain the answer.
 
-> **Status: work in progress.** The app, its safety rules and its evaluation are finished and run locally. The public demo is a static page with recorded examples. The results table and the case study come in Phase 11; until then, the measured results are in [DECISIONS.md](DECISIONS.md).
+**Public demo: <https://ntsb-report-qa.lumorafluxstudio.workers.dev>** (recorded examples; live questions work when you run the app yourself).
+
+> **Status: work in progress.** The app, its safety rules and its evaluation are finished. The results table, the case study and a demo video come next; until then, the measured results are in [DECISIONS.md](DECISIONS.md).
 
 ## Run it locally
 
-> This is the short version. The full guide, from a fresh clone to your first question, comes in Phase 11.
+Ask your own questions about the 24 reports, on your own computer. The only key you need is your own Gemini API key. You do not need the PDF files: one command loads the text and the search vectors.
 
-Needs: [uv](https://docs.astral.sh/uv/), Docker (for the database), the Node version in `frontend/.nvmrc`, and for live questions your own Gemini API key. The keys go into `backend/.env` only (copy [.env.example](.env.example)); that file is git-ignored.
+**You need**
+
+- [Git](https://git-scm.com/), `make`, and [Docker](https://docs.docker.com/get-started/get-docker/) (running)
+- [uv](https://docs.astral.sh/uv/) for the backend. It installs the right Python by itself
+- [nvm](https://github.com/nvm-sh/nvm) for the web page, which needs exactly the Node version in `frontend/.nvmrc`
+- a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
+
+Tested on macOS only. Ports 5432, 8000 and 3000 must be free.
+
+**1. Get the code and install the backend**
 
 ```bash
-make setup      # install the backend
-make db-up      # start Postgres + pgvector
-make lint       # ruff + mypy
-make test       # unit tests (no database, no key)
-make test-int   # integration tests, in their own database
-make run        # the API: http://localhost:8000/healthz
+git clone https://github.com/sifat5398/ntsb-report-qa.git
+cd ntsb-report-qa
+make setup
 ```
 
-The web page: see [frontend/README.md](frontend/README.md). It also shows how to try every state of the page with a fake backend, without a key.
+**2. Put your key into `backend/.env`**
 
-The report PDFs are not in this repo, so a fresh clone has no reports to ask about yet.
+```bash
+cp .env.example backend/.env
+```
+
+Open `backend/.env` in an editor and replace `your-key-here` after `GEMINI_API_KEY=`. Change nothing else. Git ignores this file. Never put the key into another file, an issue or a chat.
+
+**3. Start the database and load the reports**
+
+```bash
+make db-up          # Postgres in Docker
+make load-reports   # downloads 3 MB, checks the sha256, fills the database; no key needed
+```
+
+The last line must start with `OK: 24 reports`.
+
+**4. Start the API, and leave it running**
+
+```bash
+make run
+```
+
+<http://localhost:8000/readyz> must show `"reports":24`.
+
+**5. Start the web page in a second terminal**
+
+```bash
+cd ntsb-report-qa/frontend
+nvm install         # the Node version of this project
+cd ..
+make web-setup
+make web-run
+```
+
+**6. Ask** on <http://localhost:3000>, for example:
+
+> What engine RPM did the Quickie reach on its test flight, versus what the pilot expected?
+
+Compare the answer with the first recorded example on the same page. The wording can differ; the quotes must come from the report.
+
+**What a question costs:** 1 embedding text and usually 2 requests to the answer model, at most 4. Google's free tier was enough for our tests, but its limits change. The app stops at 50 questions per day.
+
+**What Google sees:** your question and passages from the reports. On the free tier, Google may use them to improve its products, so do not type personal information. Google has special rules for apps offered to people in the European Economic Area, Switzerland and the United Kingdom: read the [terms](https://ai.google.dev/gemini-api/terms) before you let others use your copy.
+
+**If something does not work**
+
+| You see | Do this |
+|---|---|
+| `no connection to the database` | Start Docker, then `make db-up` |
+| `port is already allocated` | Another Postgres uses port 5432. Stop it first |
+| `The database already has other reports` | The command never deletes anything. Use an empty database |
+| `EBADENGINE` | Run `nvm use` in `frontend/` |
+| "Something went wrong" or "Not available right now" on the page | Check the key in `backend/.env` and start `make run` again. Its terminal shows the reason, never your question |
+
+**Stop it:** Ctrl+C in both terminals, then `make db-down`. The reports stay in a Docker volume; `docker compose down -v` deletes them too.
+
+**Without a key:** everything except a real answer works. [frontend/README.md](frontend/README.md) shows how to see every state of the page with a fake backend. The checks are `make lint`, `make test` and `make test-int`.
 
 ## Docs
 
@@ -58,4 +121,8 @@ The app does not log questions or addresses: one line per question holds only th
 
 ## Data and licence
 
-Reports are from the US National Transportation Safety Board. [NTSB text is not subject to copyright](https://www.ntsb.gov/about/Policies); photos and illustrations inside reports may be, so this project uses text only. Code is MIT licensed.
+Courtesy: National Transportation Safety Board.
+
+The reports are from the US National Transportation Safety Board (NTSB). [The NTSB says](https://www.ntsb.gov/about/Policies) that text written by its staff is not subject to copyright and may be freely copied. Photos and illustrations inside reports can belong to others, so this project uses text only, and the PDF files are not in this repo. `make load-reports` loads extracted text in pieces, not the complete reports: the page links every report to its original at the NTSB. The NTSB does not endorse this project.
+
+The code is MIT licensed.

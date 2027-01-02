@@ -1910,10 +1910,10 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 | 1-5 | Claude | Done: decisions, request log, `/readyz`, container, database commands |
 | 6 | Claude | Done: recorded mode, and the guide [docs/DEPLOY.md](docs/DEPLOY.md) |
 | 7 | **Owner** | Done: Cloudflare account, and the repo connected. The first build failed (see the next part) |
-| 8 | **Owner** | Enter the build settings of [docs/DEPLOY.md](docs/DEPLOY.md), part 2 |
-| 9 | **Owner** | Push, and wait until the build and CI are green |
-| 10 | Both | Check the live page |
-| 11 | Claude | Put the address into the README and the results into this entry |
+| 8 | **Owner** | Done: the build settings of [docs/DEPLOY.md](docs/DEPLOY.md), part 2 |
+| 9 | **Owner** | Done: pushed, the Cloudflare build is green |
+| 10 | Both | Done: the live page is checked, see "The public demo is live" |
+| 11 | Claude | Done: the address is in the README and here |
 
 **No key is needed anywhere in these steps.** Phase 11 is planned in [docs/PHASE11_PLAN.md](docs/PHASE11_PLAN.md).
 
@@ -1925,4 +1925,39 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 - **`compatibility_date` is 2026-12-17,** the date of the runtime inside Wrangler 4.177.0. It chooses the behaviour of Worker scripts, and we have none.
 - **Wrangler is pinned in the deploy command** (`npx wrangler@4.177.0 deploy`), not in `package.json`: the page and CI do not need it. Trade-off: the packages that Wrangler itself needs are not in our lockfile.
 - **Node:** Cloudflare reads `.nvmrc`, and `NODE_VERSION` is the other way. Its default today is 24.22.1. With any version but 24.4.1 the install stops with `EBADENGINE`, because `.npmrc` has `engine-strict=true`. So a wrong version is an error, not a surprise.
-- **Tested without an account, in a clean copy:** `npm ci --ignore-scripts` (also with npm 10.9.2, Cloudflare's default), the recorded build, and `deploy --dry-run`. Then Cloudflare's local runtime (`wrangler dev`) served the page: every file came back unchanged, `/how-it-works` led to `/how-it-works/`, unknown addresses got our 404 page, and the browser tests of the recorded mode passed. **Not tested: the real build on Cloudflare.**
+- **Tested without an account, in a clean copy:** `npm ci --ignore-scripts` (also with npm 10.9.2, Cloudflare's default), the recorded build, and `deploy --dry-run`. Then Cloudflare's local runtime (`wrangler dev`) served the page: every file came back unchanged, `/how-it-works` led to `/how-it-works/`, unknown addresses got our 404 page, and the browser tests of the recorded mode passed. The real build came later, see the next part.
+
+### The public demo is live (2027-01-02)
+**<https://ntsb-report-qa.lumorafluxstudio.workers.dev>**, recorded mode, free plan, no backend, no key. The owner reported a green Cloudflare build. Checked with plain requests from our computer: `/` and `/how-it-works/` answer 200 and say that live questions are off; `/how-it-works` leads to `/how-it-works/`; `/nope`, `/healthz` and `/wrangler.jsonc` answer 404. @@LIVE@@
+
+## D-037: The reports for a fresh clone, as one file in a GitHub Release (2027-01-02)
+**Problem:** a fresh clone had no reports. The PDFs are not in the repo, `download_reports.py` stopped at a missing file, and embedding all chunks again would take most of a day's free quota.
+
+**Decision:** one archive, `ntsb-reports-v1.tar.xz` (2.9 MB), with the 24 reports, their 1,150 chunks and the vectors, as an asset of the GitHub Release `reports-v1`. `make load-reports` downloads it and fills an empty local database. No PDF, no key, no model call, no quota.
+
+| Other way | Why not |
+|---|---|
+| Commit the file to the repo | Every clone would carry every version of it for ever |
+| Download the PDFs again and embed | Quota, about a day of waiting, and the NTSB makes each PDF new on request, so its sha256 can change |
+| One report only | Needs quota too, and most questions would have no answer |
+
+**How it is protected**
+- `data/corpus/dataset.json` in the repo has the address, size and sha256. The command refuses every other file before it unpacks anything, so somebody who changes the release cannot change what people load.
+- The archive is read in memory, and only three known names are used.
+- It fills only an empty database, in one transaction, and compares both tables with the file afterwards. It never deletes. A second run only says that the reports are already there.
+- The same content gives the same bytes: no dates and no user names in the archive.
+
+**May we publish it? Yes, for the text.** Read on 2027-01-02:
+- [NTSB, Policies](https://www.ntsb.gov/about/Policies): text in reports "was prepared by employees of the United States Government as part of their official duties and, therefore, is not subject to copyright", and "may be freely copied and, at your discretion, credited to the NTSB with a 'Courtesy: National Transportation Safety Board' notation. The Board requests that uses of its material be accurate and complete." US law says the same: [17 U.S.C. 105](https://www.law.cornell.edu/uscode/text/17/105).
+- **Exceptions in that policy:** copyrighted photos, illustrations and text of others, and the NTSB logo and seal. The file has text only. A search for copyright marks and words like "with permission" in all chunks found nothing. We do not use the logo.
+- **Our notice** (`NOTICE.txt` in the archive, and the README) has the credit line, although it is optional. Because the NTSB asks for accurate and complete use, it also says that this is extracted text in pieces, without photos, and where the originals are. It says that the NTSB does not endorse the project.
+- **Names:** the reports name investigators and other participants, as the NTSB published them. We change nothing. The search found no email address and no phone number.
+- **The vectors** were made with Gemini. [Google's terms](https://ai.google.dev/gemini-api/terms) say that Google "won't claim ownership" of generated content, and forbid using the service to develop competing models. We found no rule against publishing vectors. This is our reading, not legal advice.
+
+**`download_reports.py` is not needed, so we did not change what it does.** It *chose* the reports from three search exports of the NTSB (24 MB, not in the repo). It is pinned to the sha256 of those three files, and a new export from the NTSB would differ. So nobody else can run it again exactly. Its error message now says so and names `make load-reports`. The list of the chosen reports with their links is in `data/corpus/manifest.csv`.
+
+**Small changes for the guide:** `make db-up` now waits until Postgres answers, and `.env.example` names the answer model that we measured, so the key is the only thing to fill in.
+
+**A new version of the file:** `make deploy-dump`, `make reports-pack`, a new name and release (`v2`). Never replace the file of an old release: old clones would refuse it.
+
+@@TEST@@
