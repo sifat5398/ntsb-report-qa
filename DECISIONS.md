@@ -1928,7 +1928,7 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 - **Tested without an account, in a clean copy:** `npm ci --ignore-scripts` (also with npm 10.9.2, Cloudflare's default), the recorded build, and `deploy --dry-run`. Then Cloudflare's local runtime (`wrangler dev`) served the page: every file came back unchanged, `/how-it-works` led to `/how-it-works/`, unknown addresses got our 404 page, and the browser tests of the recorded mode passed. The real build came later, see the next part.
 
 ### The public demo is live (2027-01-02)
-**<https://ntsb-report-qa.lumorafluxstudio.workers.dev>**, recorded mode, free plan, no backend, no key. The owner reported a green Cloudflare build. Checked with plain requests from our computer: `/` and `/how-it-works/` answer 200 and say that live questions are off; `/how-it-works` leads to `/how-it-works/`; `/nope`, `/healthz` and `/wrangler.jsonc` answer 404. @@LIVE@@
+**<https://ntsb-report-qa.lumorafluxstudio.workers.dev>**, recorded mode, free plan, no backend, no key. The owner reported a green Cloudflare build. Checked with plain requests from our computer: `/` and `/how-it-works/` answer 200 and say that live questions are off; `/how-it-works` leads to `/how-it-works/`; `/nope`, `/healthz` and `/wrangler.jsonc` answer 404. Then a real browser opened every example, visited both pages and reloaded: 36 requests, all to the page's own address, no form, no error in the page.
 
 ## D-037: The reports for a fresh clone, as one file in a GitHub Release (2027-01-02)
 **Problem:** a fresh clone had no reports. The PDFs are not in the repo, `download_reports.py` stopped at a missing file, and embedding all chunks again would take most of a day's free quota.
@@ -1960,4 +1960,19 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 
 **A new version of the file:** `make deploy-dump`, `make reports-pack`, a new name and release (`v2`). Never replace the file of an old release: old clones would refuse it.
 
-@@TEST@@
+**Tested on 2027-01-02** in a fresh clone in a temporary folder, with its own Docker project, an empty volume and no key. Port 5433 instead of 5432, because the owner's database was running; nothing else was different from the guide.
+
+| Step of the guide | Result |
+|---|---|
+| `make setup`, `backend/.env` | Works, and Git does not see the file |
+| `make db-up` on an empty volume | Works, and waits until Postgres is ready |
+| `make load-reports` from GitHub | **Not yet: HTTP 404, because the release is not published** |
+| The same download from a local web server, and from a file | Works: 24 reports, 1,150 chunks |
+| `make run`, `/readyz` | Works: 24 reports |
+| `make web-setup`, `make web-run` | Works: the page lists 24 reports |
+| A question that a safety rule blocks | Works, without a model call |
+| A real question | **Not tested: needs a key and a model call.** Without a key the page says "Something went wrong" and the API's terminal says that the key is not set |
+| `make db-down` and `make db-up` | The reports are still there |
+| `make lint`, `test`, `test-int`, `eval-smoke`, `web-check` in the clone | All pass |
+
+Known limits of this test: one Mac, where Docker, uv and npm already had their downloads, and the browser for `web-check` was installed. So first-time download times are not measured, and Linux and Windows are not tested.
