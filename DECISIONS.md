@@ -1973,8 +1973,18 @@ Render and Supabase would both be in Frankfurt, because every question needs the
 | `make run`, `/readyz` | Works: 24 reports |
 | `make web-setup`, `make web-run` | Works: the page lists 24 reports |
 | A question that a safety rule blocks | Works, without a model call |
-| A real question | **Not tested: needs a key and a model call.** Without a key the page says "Something went wrong" and the API's terminal says that the key is not set |
+| A real question | **Not in the fresh clone**, see the next part. Without a key the page says "Something went wrong" and the API's terminal says that the key is not set |
 | `make db-down` and `make db-up` | The reports are still there |
 | `make lint`, `test`, `test-int`, `eval-smoke`, `web-check` in the clone | All pass |
 
-Known limits of this test: one Mac, where Docker, uv and npm already had their downloads, and the browser for `web-check` was installed. So first-time download times are not measured, and Linux and Windows are not tested.
+**One real question (2027-01-02), on the author's own local database, not in the fresh clone.** The fresh clone covered the install, `make load-reports`, the API, the web page and a blocked question. The author's database holds the same 24 reports. The question went once through the local API, with empty caches, so the answer was new.
+- **Question:** "What engine RPM did the Quickie reach on its test flight, versus what the pilot expected?"
+- **Answer:** "During the test flight, the airplane engine speed only reached 2,600 to 2,690 rpm. The expected engine speed was 3,300 to 3,400 rpm." Source: CEN11LA527, page 3.
+- **Quote:** matches the source chunk word for word. Only line breaks differ, which the quote check allows (D-017).
+- **Requests:** 4 in 6.8 seconds: 1 embedding, 1 rerank, 1 answer that failed with a 503 ("high demand"), and the app's own retry, which worked.
+- **Ledgers afterwards:** 1 of 900 embedding texts and 3 of 450 answer model requests used that day.
+- **Limits of this run:** a temporary script allowed 1 embedding try and 5 requests. The app itself allows more: 3 embedding tries, 1 rerank and 3 answer tries, so at most 7 requests and 3 embedding texts.
+
+This is one question, not a measurement of quality.
+
+Known limits of the fresh-clone test: one Mac, where Docker, uv and npm already had their downloads, and the browser for `web-check` was installed. So first-time download times are not measured, and Linux and Windows are not tested.

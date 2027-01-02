@@ -68,7 +68,7 @@ make web-run
 
 Compare the answer with the first recorded example on the same page. The wording can differ; the quotes must come from the report.
 
-**What a question costs:** 1 embedding text and usually 2 requests to the answer model, at most 4. Google's free tier was enough for our tests, but its limits change. The app stops at 50 questions per day.
+**What a question costs:** usually 1 embedding text and 2 requests to the answer model. In the worst case, when Google is busy and the app tries again: 3 embedding texts and 7 Gemini requests in total. A free key has daily limits, and Google can change them. The app stops at 50 questions per day.
 
 **What Google sees:** your question and passages from the reports. On the free tier, Google may use them to improve its products, so do not type personal information. Google has special rules for apps offered to people in the European Economic Area, Switzerland and the United Kingdom: read the [terms](https://ai.google.dev/gemini-api/terms) before you let others use your copy.
 
